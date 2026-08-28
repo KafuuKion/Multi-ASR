@@ -12,10 +12,16 @@ struct TranscriptSegment: Identifiable, Sendable {
 struct ASRModel: Identifiable, Sendable {
     let id: String
     let displayName: String
+    let kind: String
     let downloadState: String
     let validationState: String
+    let expectedDownloadBytes: Int
+    let enabled: Bool
+    let supportsStreaming: Bool
+    let roles: [String]
 
     var isAvailable: Bool { downloadState == "available" }
+    var canDownload: Bool { enabled && !isAvailable }
 }
 
 enum TimeDisplayPrecision: Int, CaseIterable, Identifiable {
@@ -70,16 +76,20 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var exportState = "尚未导出"
     @Published private(set) var isExporting = false
     @Published private(set) var exportedFiles: [String] = []
+    @Published private(set) var downloadingModelID: String?
+    @Published private(set) var modelDownloadState = "尚未下载"
 
     private let backend: BackendClient?
     private let store: TranscriptStore?
+    private let modelTasks: ModelTaskCoordinator
     private var documentID: String?
     private var autosaveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
     private var transcriptionInvocation: BackendInvocation?
     private var cancellationRequested = false
 
-    init() {
+    init(modelTasks: ModelTaskCoordinator = ModelTaskCoordinator()) {
+        self.modelTasks = modelTasks
         do {
             backend = try BackendClient()
         } catch {
@@ -95,9 +105,14 @@ final class AppViewModel: ObservableObject {
         Task { await refreshModels() }
     }
 
-    init(backend: BackendClient, store: TranscriptStore) {
+    init(
+        backend: BackendClient,
+        store: TranscriptStore,
+        modelTasks: ModelTaskCoordinator = ModelTaskCoordinator()
+    ) {
         self.backend = backend
         self.store = store
+        self.modelTasks = modelTasks
         Task { await refreshModels() }
     }
 
@@ -147,6 +162,37 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func downloadModel(_ modelID: String) {
+        guard let backend,
+              let model = models.first(where: { $0.id == modelID }),
+              model.canDownload,
+              downloadingModelID == nil,
+              modelTasks.acquire(.modelDownload) else { return }
+        downloadingModelID = modelID
+        modelDownloadState = "正在下载 · \(model.displayName)"
+        errorMessage = nil
+        Task {
+            defer {
+                downloadingModelID = nil
+                modelTasks.release(.modelDownload)
+            }
+            do {
+                for try await message in backend.events(arguments: ["model.download", modelID]) {
+                    if message.event == "model.download.result" {
+                        modelDownloadState = "下载完成 · \(model.displayName)"
+                        await refreshModels()
+                    } else if message.event == "model.download.error" {
+                        modelDownloadState = "下载失败"
+                        errorMessage = message.errorMessage ?? "模型下载失败。"
+                    }
+                }
+            } catch {
+                modelDownloadState = "下载失败"
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     func setSelectionStart(seconds: Double) {
         let upperBound = max(0, parsedSelectionEnd - 0.001)
         selectionStart = Self.formatTimestamp(min(max(seconds, 0), upperBound))
@@ -168,6 +214,10 @@ final class AppViewModel: ObservableObject {
             return
         }
 
+        guard modelTasks.acquire(.fileTranscription) else {
+            errorMessage = "另一个模型任务正在运行，请先结束后再开始文件转录。"
+            return
+        }
         autosaveTask?.cancel()
         revisionTask?.cancel()
         cancellationRequested = false
@@ -180,6 +230,7 @@ final class AppViewModel: ObservableObject {
             defer {
                 transcriptionInvocation = nil
                 isWorking = false
+                modelTasks.release(.fileTranscription)
             }
             if !segments.isEmpty {
                 await createRevision(reason: "重新转录前")
@@ -243,9 +294,14 @@ final class AppViewModel: ObservableObject {
 
     func startAlignment() {
         guard canAlign, let backend, let importedURL else { return }
+        guard modelTasks.acquire(.alignment) else {
+            errorMessage = "另一个模型任务正在运行，请先结束后再生成字词时间。"
+            return
+        }
         guard let language = segments.first?.language,
               !language.isEmpty, language != "自动" else {
             errorMessage = "当前转录没有可用于字词对齐的语言信息。"
+            modelTasks.release(.alignment)
             return
         }
         isAligning = true
@@ -254,7 +310,10 @@ final class AppViewModel: ObservableObject {
         errorMessage = nil
 
         Task {
-            defer { isAligning = false }
+            defer {
+                isAligning = false
+                modelTasks.release(.alignment)
+            }
             let accessed = importedURL.startAccessingSecurityScopedResource()
             defer { if accessed { importedURL.stopAccessingSecurityScopedResource() } }
             do {
@@ -436,7 +495,7 @@ final class AppViewModel: ObservableObject {
 
     var canTranscribe: Bool {
         importedURL != nil && selectedModel?.isAvailable == true && !isWorking
-            && !isAligning && !isExporting && documentID != nil
+            && !isAligning && !isExporting && documentID != nil && modelTasks.isIdle
     }
 
     var canAlign: Bool {
@@ -444,7 +503,7 @@ final class AppViewModel: ObservableObject {
             $0.id == "qwen3-forced-aligner-0.6b-fp16" && $0.isAvailable
         }
         return importedURL != nil && !segments.isEmpty && alignerAvailable
-            && !isWorking && !isAligning && !isExporting
+            && !isWorking && !isAligning && !isExporting && modelTasks.isIdle
     }
 
     var fullTranscriptText: String {
@@ -637,8 +696,13 @@ final class AppViewModel: ObservableObject {
         return ASRModel(
             id: id,
             displayName: displayName,
+            kind: object["kind"]?.stringValue ?? "unknown",
             downloadState: object["downloadState"]?.stringValue ?? "unknown",
-            validationState: object["validationState"]?.stringValue ?? "unverified"
+            validationState: object["validationState"]?.stringValue ?? "unverified",
+            expectedDownloadBytes: object["expectedDownloadBytes"]?.intValue ?? 0,
+            enabled: object["enabled"]?.boolValue ?? false,
+            supportsStreaming: object["supportsStreaming"]?.boolValue ?? false,
+            roles: object["roles"]?.arrayValue?.compactMap(\.stringValue) ?? []
         )
     }
 

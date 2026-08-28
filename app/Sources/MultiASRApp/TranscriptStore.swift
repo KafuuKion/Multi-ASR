@@ -20,6 +20,20 @@ struct RestoredRevision: Sendable {
     let createdRevision: RevisionSummary
 }
 
+struct RealtimeSessionSummary: Identifiable, Sendable {
+    let id: String
+    let createdAt: Date
+    let modelID: String
+    let durationSeconds: Double
+    let segmentCount: Int
+    let preview: String
+}
+
+struct StoredRealtimeSession: Sendable {
+    let summary: RealtimeSessionSummary
+    let segments: [RealtimeTranscriptSegment]
+}
+
 enum TranscriptStoreError: LocalizedError, Sendable {
     case openFailed(String)
     case database(String)
@@ -114,6 +128,26 @@ actor TranscriptStore {
                     language TEXT NOT NULL,
                     PRIMARY KEY (revision_id, segment_id)
                 );
+                CREATE TABLE IF NOT EXISTS realtime_sessions (
+                    id TEXT PRIMARY KEY,
+                    created_at REAL NOT NULL,
+                    model_id TEXT NOT NULL,
+                    duration_seconds REAL NOT NULL,
+                    preview TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS realtime_sessions_created
+                    ON realtime_sessions(created_at DESC);
+                CREATE TABLE IF NOT EXISTS realtime_segments (
+                    id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL REFERENCES realtime_sessions(id) ON DELETE CASCADE,
+                    ordinal INTEGER NOT NULL,
+                    start_seconds REAL NOT NULL,
+                    end_seconds REAL NOT NULL,
+                    text TEXT NOT NULL,
+                    language TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS realtime_segments_session_ordinal
+                    ON realtime_segments(session_id, ordinal);
                 """
             )
         } catch {
@@ -250,6 +284,104 @@ actor TranscriptStore {
             )
         }
         return revisions
+    }
+
+    func saveRealtimeSession(
+        id: String,
+        modelID: String,
+        durationSeconds: Double,
+        segments: [RealtimeTranscriptSegment]
+    ) throws {
+        guard !segments.isEmpty else { return }
+        let preview = segments.map(\.text).joined(separator: " ").prefix(160)
+        try transaction {
+            let session = try prepare(
+                "INSERT OR REPLACE INTO realtime_sessions (id, created_at, model_id, duration_seconds, preview) VALUES (?, ?, ?, ?, ?)"
+            )
+            defer { sqlite3_finalize(session) }
+            bind(id, to: session, at: 1)
+            sqlite3_bind_double(session, 2, Date().timeIntervalSince1970)
+            bind(modelID, to: session, at: 3)
+            sqlite3_bind_double(session, 4, durationSeconds)
+            bind(String(preview), to: session, at: 5)
+            try stepDone(session)
+
+            let delete = try prepare("DELETE FROM realtime_segments WHERE session_id = ?")
+            defer { sqlite3_finalize(delete) }
+            bind(id, to: delete, at: 1)
+            try stepDone(delete)
+
+            let insert = try prepare(
+                "INSERT INTO realtime_segments (id, session_id, ordinal, start_seconds, end_seconds, text, language) VALUES (?, ?, ?, ?, ?, ?, ?)"
+            )
+            defer { sqlite3_finalize(insert) }
+            for (ordinal, segment) in segments.enumerated() {
+                sqlite3_reset(insert)
+                sqlite3_clear_bindings(insert)
+                bind(segment.id, to: insert, at: 1)
+                bind(id, to: insert, at: 2)
+                sqlite3_bind_int(insert, 3, Int32(ordinal))
+                sqlite3_bind_double(insert, 4, segment.startSeconds)
+                sqlite3_bind_double(insert, 5, segment.endSeconds)
+                bind(segment.text, to: insert, at: 6)
+                bind(segment.language, to: insert, at: 7)
+                try stepDone(insert)
+            }
+        }
+    }
+
+    func loadRealtimeSessions(limit: Int = 100) throws -> [RealtimeSessionSummary] {
+        let statement = try prepare(
+            """
+            SELECT s.id, s.created_at, s.model_id, s.duration_seconds, s.preview,
+                   COUNT(g.id)
+            FROM realtime_sessions s
+            LEFT JOIN realtime_segments g ON g.session_id = s.id
+            GROUP BY s.id
+            ORDER BY s.created_at DESC
+            LIMIT ?
+            """
+        )
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_int(statement, 1, Int32(max(1, limit)))
+        var sessions: [RealtimeSessionSummary] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            sessions.append(
+                RealtimeSessionSummary(
+                    id: columnText(statement, at: 0),
+                    createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 1)),
+                    modelID: columnText(statement, at: 2),
+                    durationSeconds: sqlite3_column_double(statement, 3),
+                    segmentCount: Int(sqlite3_column_int(statement, 5)),
+                    preview: columnText(statement, at: 4)
+                )
+            )
+        }
+        return sessions
+    }
+
+    func loadRealtimeSession(id: String) throws -> StoredRealtimeSession? {
+        guard let summary = try loadRealtimeSessions(limit: 500).first(where: { $0.id == id }) else {
+            return nil
+        }
+        let statement = try prepare(
+            "SELECT id, start_seconds, end_seconds, text, language FROM realtime_segments WHERE session_id = ? ORDER BY ordinal"
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(id, to: statement, at: 1)
+        var segments: [RealtimeTranscriptSegment] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            segments.append(
+                RealtimeTranscriptSegment(
+                    id: columnText(statement, at: 0),
+                    startSeconds: sqlite3_column_double(statement, 1),
+                    endSeconds: sqlite3_column_double(statement, 2),
+                    text: columnText(statement, at: 3),
+                    language: columnText(statement, at: 4)
+                )
+            )
+        }
+        return StoredRealtimeSession(summary: summary, segments: segments)
     }
 
     static func defaultDatabaseURL() throws -> URL {

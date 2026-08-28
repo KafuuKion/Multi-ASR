@@ -15,9 +15,11 @@ private enum FileImporterPurpose {
 
 struct ContentView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @StateObject private var viewModel = AppViewModel()
+    @ObservedObject private var runtime: AppRuntime
+    @ObservedObject private var viewModel: AppViewModel
+    @ObservedObject private var realtime: RealtimeViewModel
+    @ObservedObject private var memoryPressure: MemoryPressureMonitor
     @StateObject private var playback = PlaybackController()
-    @StateObject private var memoryPressure = MemoryPressureMonitor()
     @State private var showingFileImporter = false
     @State private var fileImporterPurpose = FileImporterPurpose.media
     @State private var isDropTargeted = false
@@ -26,26 +28,36 @@ struct ContentView: View {
     @State private var draggingSelectionHandle: SelectionHandle?
     @State private var isAutoFollowEnabled = true
 
+    init(runtime: AppRuntime = .shared) {
+        _runtime = ObservedObject(wrappedValue: runtime)
+        _viewModel = ObservedObject(wrappedValue: runtime.fileViewModel)
+        _realtime = ObservedObject(wrappedValue: runtime.realtimeViewModel)
+        _memoryPressure = ObservedObject(wrappedValue: runtime.memoryPressure)
+    }
+
     var body: some View {
         NavigationSplitView {
             sidebar
                 .navigationSplitViewColumnWidth(min: 176, ideal: 190, max: 220)
         } content: {
-            workspace
+            selectedWorkspace
                 .navigationSplitViewColumnWidth(min: 580, ideal: 760)
         } detail: {
-            inspector
+            selectedInspector
                 .navigationSplitViewColumnWidth(min: 270, ideal: 300, max: 340)
         }
         .tint(accent)
         .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("导入文件", systemImage: "plus") {
-                    presentMediaImporter()
+            if runtime.selectedSection == .fileTranscription {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("导入文件", systemImage: "plus") {
+                        presentMediaImporter()
+                    }
                 }
             }
         }
+        .background(MainWindowAccessor(runtime: runtime))
         .fileImporter(
             isPresented: $showingFileImporter,
             allowedContentTypes: fileImporterPurpose == .media ? [.audio, .movie] : [.folder],
@@ -80,13 +92,23 @@ struct ContentView: View {
     }
 
     private var sidebar: some View {
-        List {
-            Label("文件转录", systemImage: "doc.text.waveform").listItemTint(accent)
-            Label("实时转录", systemImage: "waveform.badge.mic").foregroundStyle(.secondary)
-            Label("历史记录", systemImage: "clock.arrow.circlepath").foregroundStyle(.secondary)
-            Label("模型管理", systemImage: "shippingbox").foregroundStyle(.secondary)
-            Spacer(minLength: 24)
-            Label("设置", systemImage: "gearshape").foregroundStyle(.secondary)
+        List(
+            selection: Binding<WorkspaceSection?>(
+                get: { runtime.selectedSection },
+                set: { if let section = $0 { runtime.selectedSection = section } }
+            )
+        ) {
+            Label("文件转录", systemImage: "doc.text.waveform")
+                .tag(WorkspaceSection.fileTranscription)
+            Label("实时转录", systemImage: "waveform.badge.mic")
+                .tag(WorkspaceSection.realtime)
+            Label("历史记录", systemImage: "clock.arrow.circlepath")
+                .tag(WorkspaceSection.history)
+            Label("模型管理", systemImage: "shippingbox")
+                .tag(WorkspaceSection.models)
+            Divider()
+            Label("设置", systemImage: "gearshape")
+                .tag(WorkspaceSection.settings)
         }
         .navigationTitle("Multi-ASR")
         .safeAreaInset(edge: .bottom) {
@@ -95,6 +117,72 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .padding()
         }
+    }
+
+    @ViewBuilder
+    private var selectedWorkspace: some View {
+        switch runtime.selectedSection {
+        case .fileTranscription:
+            workspace
+        case .realtime:
+            RealtimeWorkspaceView(realtime: realtime)
+        case .history:
+            HistoryWorkspaceView(
+                fileViewModel: viewModel,
+                realtime: realtime,
+                openRealtime: { runtime.selectedSection = .realtime }
+            )
+        case .models:
+            ModelManagementView(viewModel: viewModel, memoryPressure: memoryPressure)
+        case .settings:
+            SettingsWorkspaceView(shortcuts: runtime.shortcuts)
+        }
+    }
+
+    @ViewBuilder
+    private var selectedInspector: some View {
+        switch runtime.selectedSection {
+        case .fileTranscription:
+            inspector
+        case .realtime:
+            RealtimeInspectorView(
+                realtime: realtime,
+                fileViewModel: viewModel,
+                memoryPressure: memoryPressure
+            )
+        case .history:
+            supplementaryInspector(
+                title: "历史记录",
+                message: "实时会话结束后自动保存；文件文字修订仍可在文件工作台恢复。",
+                systemImage: "clock.arrow.circlepath"
+            )
+        case .models:
+            supplementaryInspector(
+                title: "模型边界",
+                message: "只下载目录中已启用且固定 revision 的模型。ASR、实时会话和 ForcedAligner 不同时驻留。",
+                systemImage: "shippingbox"
+            )
+        case .settings:
+            supplementaryInspector(
+                title: "快捷键",
+                message: "默认没有全局组合。保存时若系统报告冲突，原设置保持不变。",
+                systemImage: "keyboard"
+            )
+        }
+    }
+
+    private func supplementaryInspector(title: String, message: String, systemImage: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+            Text(title).font(.headline)
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding()
     }
 
     private var workspace: some View {

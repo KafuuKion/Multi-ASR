@@ -1,0 +1,106 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class MenuBarController: NSObject {
+    private let statusItem: NSStatusItem
+    private let popover = NSPopover()
+
+    init<Content: View>(content: Content) {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        super.init()
+        if let button = statusItem.button {
+            button.image = NSImage(systemSymbolName: "waveform.badge.mic", accessibilityDescription: "Multi-ASR")
+            button.toolTip = "Multi-ASR 实时转录"
+            button.target = self
+            button.action = #selector(togglePopover)
+        }
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentSize = NSSize(width: 360, height: 430)
+        popover.contentViewController = NSHostingController(rootView: content)
+    }
+
+    @objc func togglePopover() {
+        if popover.isShown {
+            popover.performClose(nil)
+            return
+        }
+        guard let button = statusItem.button else { return }
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+}
+
+struct MenuBarPanelView: View {
+    @ObservedObject var realtime: RealtimeViewModel
+    @ObservedObject var fileViewModel: AppViewModel
+    @ObservedObject var memoryPressure: MemoryPressureMonitor
+    let openMainWindow: () -> Void
+
+    private let accent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Multi-ASR").font(.headline)
+                    Text(realtime.state.label).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Circle()
+                    .fill(realtime.state == .listening ? Color.red : Color.secondary.opacity(0.35))
+                    .frame(width: 9, height: 9)
+            }
+
+            GroupBox {
+                VStack(alignment: .leading, spacing: 8) {
+                    LabeledContent("语言", value: realtime.detectedLanguage)
+                    LabeledContent(
+                        "模型",
+                        value: fileViewModel.models.first(where: { $0.id == realtime.selectedModelID })?.displayName
+                            ?? realtime.selectedModelID
+                    )
+                    LabeledContent("内存压力", value: memoryPressure.label)
+                }
+                .font(.caption)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("最近转录").font(.caption.bold())
+                Text(realtime.latestText.isEmpty ? "尚无实时转录文字" : realtime.latestText)
+                    .font(.body)
+                    .foregroundStyle(realtime.latestText.isEmpty ? .secondary : .primary)
+                    .lineLimit(6)
+                    .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
+                    .padding(10)
+                    .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 10))
+            }
+
+            HStack {
+                if realtime.state == .listening {
+                    Button("暂停", systemImage: "pause.fill") { realtime.pause() }
+                    Button("停止", systemImage: "stop.fill") { realtime.stop() }
+                } else if realtime.state == .paused {
+                    Button("继续", systemImage: "play.fill") { realtime.resume() }
+                    Button("停止", systemImage: "stop.fill") { realtime.stop() }
+                } else if realtime.isSessionActive {
+                    Button("停止", systemImage: "stop.fill") { realtime.stop() }
+                } else {
+                    Button("开始实时转录", systemImage: "mic.fill") { realtime.start() }
+                        .buttonStyle(.borderedProminent)
+                        .tint(accent)
+                        .disabled(!realtime.canStart)
+                }
+                Spacer()
+            }
+
+            Divider()
+            Button("打开主窗口", systemImage: "macwindow") { openMainWindow() }
+                .buttonStyle(.plain)
+        }
+        .padding(16)
+        .frame(width: 340)
+    }
+}

@@ -156,6 +156,34 @@ Swift 对当前 `transcription.start` 监督进程发送 SIGTERM。监督进程�
 - `ffmpeg_failed`
 - `transcription_failed`
 
+### `realtime.start`
+
+用途：启动一个监督式麦克风近实时会话。监督进程转发双向 JSONL；隐藏 worker 只加载一次 ASR 模型，并在持续静音后确认片段。
+
+启动：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend realtime.start --model-id qwen3-asr-0.6b-fp16
+```
+
+进程启动后，Swift 向 stdin 逐行写入 JSON：
+
+- `audio.append`：`pcm16` 为 base64 little-endian 单声道 PCM16，`sampleRate` 固定为 `16000`。
+- `realtime.pause`：完成当前尾段并暂停接收。
+- `realtime.resume`：恢复接收并从新片段开始。
+- `realtime.stop`：完成尾段，输出完成事件并正常退出。
+
+stdout 事件顺序和含义：
+
+1. `realtime.loading`：worker 正在加载固定模型。
+2. `realtime.started`：模型可用，可以开始发送 PCM。
+3. 零个或多个 `realtime.partial`：包含 `stableText`、`unstableText`、完整 `text`、语言和音频时长。
+4. 每次持续静音后输出 `realtime.segment`：包含确认正文、开始、结束和该片段语言。
+5. 暂停/继续分别输出 `realtime.paused`、`realtime.resumed`。
+6. 正常停止输出 `realtime.complete`；SIGTERM 输出 `realtime.canceled`；失败输出 `realtime.error`。
+
+每个确认片段后建立新的 streaming state，以便下一段重新自动识别语言。ASR 模型对象在整个会话中复用；实时会话不得与文件 ASR 或 ForcedAligner 同时运行。
+
 ### `alignment.start`
 
 用途：在 ASR 进程结束后，使用独立 ForcedAligner 进程将已确认文本对齐到媒体选区，输出字词级时间。ASR 与对齐器不得同时驻留。
@@ -207,6 +235,6 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/p
 当前一命令一进程模式已通过进程生命周期实现取消，并保持 ASR 与 ForcedAligner 不共存。后续协议包括：
 
 1. `model.unload`：仅在未来改成长驻子进程时显式卸载当前模型并报告内存状态。
-2. 后续流式麦克风会话事件。
+2. 若未来改成长驻通用后端，再加入跨任务的资源状态和显式模型卸载事件。
 
 每个命令的字段必须在实现前补入本文档，不能只存在于代码中。

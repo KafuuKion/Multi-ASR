@@ -1,0 +1,440 @@
+import SwiftUI
+
+private let secondaryAccent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
+
+struct RealtimeWorkspaceView: View {
+    @ObservedObject var realtime: RealtimeViewModel
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("REALTIME TRANSCRIPTION")
+                        .font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
+                    Text("麦克风近实时转录").font(.title2.bold())
+                    Text("音频只在本机处理；停顿后确认片段并重新判断语言。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                sessionControls
+            }
+
+            HStack {
+                Label(realtime.state.label, systemImage: stateSymbol)
+                    .font(.headline)
+                Spacer()
+                Text(AppViewModel.formatTimestamp(realtime.elapsedSeconds))
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(realtime.detectedLanguage)
+                    .font(.caption.bold()).foregroundStyle(secondaryAccent)
+            }
+            .cardStyle()
+
+            Group {
+                if realtime.segments.isEmpty && realtime.partialText.isEmpty {
+                    ContentUnavailableView(
+                        realtime.isSessionActive ? "正在等待完整语音" : "尚无实时转录",
+                        systemImage: realtime.isSessionActive ? "waveform.badge.mic" : "mic",
+                        description: Text("开始后会显示临时文字；持续停顿后形成已确认片段。")
+                    )
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 10) {
+                            ForEach(realtime.segments) { segment in
+                                VStack(alignment: .leading, spacing: 5) {
+                                    HStack {
+                                        Text(AppViewModel.formatTimestamp(segment.startSeconds))
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(secondaryAccent)
+                                        Text(segment.language)
+                                            .font(.caption2.bold()).foregroundStyle(.secondary)
+                                        Spacer()
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundStyle(secondaryAccent)
+                                    }
+                                    Text(segment.text).textSelection(.enabled)
+                                }
+                                .padding(12)
+                                .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 12))
+                            }
+                            if !realtime.partialText.isEmpty {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Label("临时结果", systemImage: "ellipsis.bubble")
+                                        .font(.caption.bold()).foregroundStyle(.secondary)
+                                    partialText
+                                }
+                                .padding(12)
+                                .background(secondaryAccent.opacity(0.10), in: .rect(cornerRadius: 12))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .stroke(secondaryAccent.opacity(0.35), style: StrokeStyle(dash: [5, 4]))
+                                }
+                            }
+                        }
+                        .padding(10)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .cardStyle(padding: 0)
+        }
+        .padding(18)
+        .alert(
+            "实时转录无法继续",
+            isPresented: Binding(
+                get: { realtime.errorMessage != nil },
+                set: { if !$0 { realtime.dismissError() } }
+            )
+        ) {
+            Button("好") { realtime.dismissError() }
+        } message: {
+            Text(realtime.errorMessage ?? "未知错误")
+        }
+    }
+
+    private var sessionControls: some View {
+        HStack {
+            if realtime.state == .listening {
+                Button("暂停", systemImage: "pause.fill") { realtime.pause() }
+                Button("停止", systemImage: "stop.fill") { realtime.stop() }
+                    .buttonStyle(.borderedProminent).tint(.red)
+            } else if realtime.state == .paused {
+                Button("继续", systemImage: "play.fill") { realtime.resume() }
+                    .buttonStyle(.borderedProminent).tint(secondaryAccent)
+                Button("停止", systemImage: "stop.fill") { realtime.stop() }
+            } else if realtime.isSessionActive {
+                ProgressView().controlSize(.small)
+                Button("结束", systemImage: "stop.fill") { realtime.stop() }
+            } else {
+                Button("开始", systemImage: "mic.fill") { realtime.start() }
+                    .buttonStyle(.borderedProminent).tint(secondaryAccent)
+                    .disabled(!realtime.canStart)
+                if !realtime.segments.isEmpty {
+                    Button("清空", systemImage: "clear") { realtime.clearTranscript() }
+                }
+            }
+        }
+    }
+
+    private var partialText: Text {
+        let full = realtime.partialText
+        let stable = realtime.stableText
+        guard !stable.isEmpty, full.hasPrefix(stable) else {
+            return Text(full).italic()
+        }
+        return Text(stable).bold()
+            + Text(String(full.dropFirst(stable.count)))
+    }
+
+    private var stateSymbol: String {
+        switch realtime.state {
+        case .listening: "waveform.badge.mic"
+        case .paused: "pause.circle"
+        case .loading, .requestingPermission: "hourglass"
+        case .failed: "exclamationmark.triangle"
+        default: "mic.circle"
+        }
+    }
+}
+
+struct RealtimeInspectorView: View {
+    @ObservedObject var realtime: RealtimeViewModel
+    @ObservedObject var fileViewModel: AppViewModel
+    @ObservedObject var memoryPressure: MemoryPressureMonitor
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                inspectorCard("实时会话", value: realtime.state.label) {
+                    LabeledContent("确认片段", value: "\(realtime.segments.count)")
+                    LabeledContent("当前语言", value: realtime.detectedLanguage)
+                    LabeledContent(
+                        "音频时长",
+                        value: AppViewModel.formatTimestamp(realtime.elapsedSeconds)
+                    )
+                    .font(.caption)
+                }
+                inspectorCard("识别模型", value: selectedModel?.isAvailable == true ? "本地可用" : "不可用") {
+                    Picker("模型", selection: $realtime.selectedModelID) {
+                        ForEach(streamingModels) { model in
+                            Text(model.isAvailable ? model.displayName : "\(model.displayName) · 未下载")
+                                .tag(model.id)
+                        }
+                    }
+                    .disabled(realtime.isSessionActive)
+                    Label(
+                        "内存压力：\(memoryPressure.label)",
+                        systemImage: memoryPressure.isElevated ? "memorychip.fill" : "memorychip"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(memoryPressure.isElevated ? Color.orange : Color.secondary)
+                    Text("一个会话只加载一次模型；每个停顿片段重新自动识别语言。")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                inspectorCard("结果状态", value: "确认/临时分离") {
+                    Label("实线卡片：已确认", systemImage: "checkmark.circle")
+                    Label("虚线卡片：仍可能变化", systemImage: "ellipsis.bubble")
+                    Text("实时路径不加载 ForcedAligner；需要精细时间时可在文件工作台处理录音文件。")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            .padding(14)
+        }
+    }
+
+    private var streamingModels: [ASRModel] {
+        fileViewModel.models.filter { $0.kind == "asr" && $0.supportsStreaming }
+    }
+
+    private var selectedModel: ASRModel? {
+        streamingModels.first(where: { $0.id == realtime.selectedModelID })
+    }
+}
+
+struct HistoryWorkspaceView: View {
+    @ObservedObject var fileViewModel: AppViewModel
+    @ObservedObject var realtime: RealtimeViewModel
+    let openRealtime: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("HISTORY").font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
+                    Text("历史记录").font(.title2.bold())
+                    Text("文件修订不会覆盖旧版本；实时会话在结束后保存。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+
+                section("实时会话") {
+                    if realtime.history.isEmpty {
+                        Text("尚无已保存的实时会话。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(realtime.history) { session in
+                            Button {
+                                realtime.loadHistory(session)
+                                openRealtime()
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(session.preview.isEmpty ? "无文字" : session.preview)
+                                            .lineLimit(2).foregroundStyle(.primary)
+                                        Text("\(session.createdAt.formatted()) · \(session.segmentCount) 段 · \(AppViewModel.formatTimestamp(session.durationSeconds))")
+                                            .font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                        }
+                    }
+                }
+
+                section("当前文件修订") {
+                    if fileViewModel.revisions.isEmpty {
+                        Text("导入文件并形成修订后在此显示。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(fileViewModel.revisions) { revision in
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(revision.reason).font(.callout.bold())
+                                    Text(revision.createdAt.formatted())
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text("\(revision.segmentCount) 段").font(.caption)
+                            }
+                            Divider()
+                        }
+                    }
+                }
+            }
+            .padding(18)
+        }
+        .task { await realtime.refreshHistory() }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
+    }
+}
+
+struct ModelManagementView: View {
+    @ObservedObject var viewModel: AppViewModel
+    @ObservedObject var memoryPressure: MemoryPressureMonitor
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("MODEL MANAGEMENT").font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
+                    Text("模型管理").font(.title2.bold())
+                    Text("来源和 revision 由项目目录固定；不会在应用启动时自动下载。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Label("内存压力：\(memoryPressure.label)", systemImage: "memorychip")
+                    .foregroundStyle(memoryPressure.isElevated ? Color.orange : Color.secondary)
+                ForEach(viewModel.models) { model in
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(model.displayName).font(.headline)
+                                Text(model.id).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(model.downloadState == "available" ? "本地可用" : "未下载")
+                                .font(.caption.bold())
+                                .foregroundStyle(model.isAvailable ? secondaryAccent : .secondary)
+                        }
+                        HStack {
+                            Text(ByteCountFormatter.string(fromByteCount: Int64(model.expectedDownloadBytes), countStyle: .file))
+                            Text(model.validationState)
+                            if model.supportsStreaming { Label("支持实时", systemImage: "waveform.badge.mic") }
+                        }
+                        .font(.caption2).foregroundStyle(.secondary)
+                        HStack {
+                            ForEach(model.roles, id: \.self) { role in
+                                Text(role).font(.caption2).padding(.horizontal, 6).padding(.vertical, 3)
+                                    .background(secondaryAccent.opacity(0.10), in: .capsule)
+                            }
+                            Spacer()
+                            if viewModel.downloadingModelID == model.id {
+                                ProgressView().controlSize(.small)
+                                Text("正在下载").font(.caption)
+                            } else if model.canDownload {
+                                Button("下载", systemImage: "arrow.down.circle") {
+                                    viewModel.downloadModel(model.id)
+                                }
+                            } else if !model.enabled && !model.isAvailable {
+                                Text("目录中停用").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .cardStyle()
+                }
+            }
+            .padding(18)
+        }
+    }
+}
+
+struct SettingsWorkspaceView: View {
+    @ObservedObject var shortcuts: GlobalShortcutManager
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("SETTINGS").font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
+                    Text("设置").font(.title2.bold())
+                    Text("全局快捷键默认未分配；保存前由系统检查冲突。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(GlobalShortcutAction.allCases) { action in
+                    ShortcutEditorRow(action: action, manager: shortcuts)
+                }
+                if let error = shortcuts.errorMessage {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange).font(.caption)
+                }
+            }
+            .padding(18)
+        }
+    }
+}
+
+private struct ShortcutEditorRow: View {
+    let action: GlobalShortcutAction
+    @ObservedObject var manager: GlobalShortcutManager
+    @State private var modifierFlags: UInt32
+    @State private var keyCode: UInt32
+
+    init(action: GlobalShortcutAction, manager: GlobalShortcutManager) {
+        self.action = action
+        self.manager = manager
+        let current = manager.definition(for: action)
+        _modifierFlags = State(initialValue: current?.modifiers ?? GlobalShortcutManager.modifierChoices[0].flags)
+        _keyCode = State(initialValue: current?.keyCode ?? GlobalShortcutManager.keyChoices[0].keyCode)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(action.label).font(.headline)
+                    Text(manager.definition(for: action)?.displayLabel ?? "未分配")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if manager.definition(for: action) != nil {
+                    Button("清除") { _ = manager.update(action, definition: nil) }
+                }
+            }
+            HStack {
+                Picker("修饰键", selection: $modifierFlags) {
+                    ForEach(GlobalShortcutManager.modifierChoices) { choice in
+                        Text(choice.label).tag(choice.flags)
+                    }
+                }
+                Picker("按键", selection: $keyCode) {
+                    ForEach(GlobalShortcutManager.keyChoices) { choice in
+                        Text(choice.label).tag(choice.keyCode)
+                    }
+                }
+                Button("保存") {
+                    let modifier = GlobalShortcutManager.modifierChoices.first { $0.flags == modifierFlags }
+                    let key = GlobalShortcutManager.keyChoices.first { $0.keyCode == keyCode }
+                    guard let modifier, let key else { return }
+                    _ = manager.update(
+                        action,
+                        definition: GlobalShortcutDefinition(
+                            keyCode: key.keyCode,
+                            modifiers: modifier.flags,
+                            displayLabel: modifier.label + key.label
+                        )
+                    )
+                }
+                .buttonStyle(.borderedProminent).tint(secondaryAccent)
+            }
+        }
+        .cardStyle()
+    }
+}
+
+private func inspectorCard<Content: View>(
+    _ title: String,
+    value: String,
+    @ViewBuilder content: () -> Content
+) -> some View {
+    VStack(alignment: .leading, spacing: 9) {
+        HStack {
+            Text(title).font(.caption.bold())
+            Spacer()
+            Text(value).font(.caption2).foregroundStyle(.secondary)
+        }
+        content()
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .cardStyle()
+}
+
+private extension View {
+    func cardStyle(padding: CGFloat = 12) -> some View {
+        self
+            .padding(padding)
+            .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 1)
+            }
+    }
+}

@@ -1,6 +1,6 @@
 # Multi-ASR
 
-Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Apple Silicon Mac 上提供可播放、可编辑、可追溯的文件转录，并在后续支持麦克风近实时转录。
+Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Apple Silicon Mac 上提供可播放、可编辑、可追溯的文件转录和麦克风近实时转录。
 
 ## 目标语言
 
@@ -19,10 +19,12 @@ Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Ap
 - 直接修改转录结果，自动保存并回退到任意已保存版本
 - 根据最近一段语音自动识别语言并切换转录语言
 - 支持用户选择识别模型，并根据内存压力给出安全提示
+- 麦克风临时/确认文字、停顿分段和分段语言重判
+- 菜单栏快速面板、实时历史和默认未分配的可配置全局快捷键
 
 ## 当前阶段
 
-文件转录 MVP 的实现与自动化门禁已完成，当前等待原生界面集中复验和用户真实目标语言样本验收；麦克风近实时工作流属于下一阶段。
+文件转录 MVP 已完成并通过既有自动化门禁；ニコカラ前的实时转录、实时历史、模型管理、菜单栏和快捷键代码也已接入。按用户要求，新增模块的编译、自动化、原生交互和真实语言测试延期到用户回来后分阶段进行。
 
 ## 项目文档
 
@@ -33,6 +35,8 @@ Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Ap
 - [原生工作台集中人工验收](docs/MANUAL_ACCEPTANCE.md)
 - [本机 App 构建与使用](docs/LOCAL_APP.md)
 - [文件转录工作流规格](docs/FILE_TRANSCRIPTION_SPEC.md)
+- [麦克风近实时转录规格](docs/REALTIME_TRANSCRIPTION_SPEC.md)
+- [延期分阶段验收计划](docs/DEFERRED_ACCEPTANCE_PLAN.md)
 - [歌词打轴与ニコカラ能力评估](docs/KARAOKE_AUTHORING_ASSESSMENT.md)
 - [设计系统](docs/DESIGN_SYSTEM.md)
 - [模型策略](docs/MODEL_STRATEGY.md)

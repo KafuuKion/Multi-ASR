@@ -32,3 +32,9 @@
 脚本为后端和 Swift 测试分别设置硬超时；超时会结束整个测试进程组。最近结果写入：
 
 `/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/mvp-check-latest.json`
+
+## 麦克风与菜单栏
+
+实时转录首次开始时由 macOS 请求麦克风权限，Info.plist 中的用途说明明确音频只在本机转录。关闭主窗口后 App 继续以菜单栏图标运行；菜单栏可重新打开主窗口。全局快捷键默认未分配，需在「设置」工作区明确保存。
+
+截至 2026-08-29，新增实时、菜单栏和快捷键代码尚未重新打包或运行，恢复验证顺序见 `DEFERRED_ACCEPTANCE_PLAN.md`。

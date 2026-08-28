@@ -11,15 +11,17 @@
 3. `docs/DECISIONS.md`
 4. `docs/STATUS.md`
 5. `docs/FILE_TRANSCRIPTION_SPEC.md`
-6. 处理歌词或ニコカラ范围时阅读 `docs/KARAOKE_AUTHORING_ASSESSMENT.md`
-7. 本文件
+6. `docs/REALTIME_TRANSCRIPTION_SPEC.md`
+7. `docs/DEFERRED_ACCEPTANCE_PLAN.md`
+8. 处理歌词或ニコカラ范围时阅读 `docs/KARAOKE_AUTHORING_ASSESSMENT.md`
+9. 本文件
 
 ## 目录规划
 
 | 路径 | 职责 | 当前状态 |
 |---|---|---|
-| `app/` | SwiftUI macOS 文件工作台、播放、编辑和后续麦克风界面 | 文件 MVP 已接入真实波形选区、可取消转录、播放同步、SQLite 修订、字词对齐、六种导出和内存压力提示 |
-| `backend/` | Python 3.12 MLX 转录、时间对齐与模型管理 | 已建立文件/波形探测、监督式可取消 MLX worker、字词对齐和六种导出 |
+| `app/` | SwiftUI macOS 文件、实时、历史、模型和设置工作区 | 文件 MVP 已通过既有门禁；实时、菜单栏和快捷键代码已接入，待延期验收 |
+| `backend/` | Python 3.12 MLX 文件/实时转录、时间对齐与模型管理 | 已建立文件与实时监督 worker、波形、字词对齐和六种导出；实时路径待延期验收 |
 | `backend/pyproject.toml` | 后端 Python 版本与精确依赖清单 | 已建立 |
 | `backend/uv.lock` | 可复现的后端依赖锁文件 | 已建立 |
 | `backend/model_catalog.json` | 固定模型来源、revision、体积、能力和本地目录 | 已建立 |
@@ -27,6 +29,8 @@
 | `docs/` | 项目章程、决策、状态和功能规格 | 已建立 |
 | `docs/BACKEND_PROTOCOL.md` | SwiftUI 与 Python 的逐行 JSON 子进程协议 | 已建立 |
 | `docs/FILE_TRANSCRIPTION_SPEC.md` | 文件选区、播放同步、时间戳、导出、编辑与历史规格 | 已建立 |
+| `docs/REALTIME_TRANSCRIPTION_SPEC.md` | 麦克风采集、流式状态、语言切换、实时历史和菜单栏规格 | 已建立 |
+| `docs/DEFERRED_ACCEPTANCE_PLAN.md` | 用户回来后的分阶段硬超时验收顺序 | 已建立 |
 | `docs/MANUAL_ACCEPTANCE.md` | 原生工作台导入、播放、转录、编辑、对齐与导出集中人工验收 | 首轮问题已修复，待用户复验 |
 | `docs/LOCAL_APP.md` | 本机 `.app` 构建、运行条件和统一检查说明 | 已建立 |
 | `docs/KARAOKE_AUTHORING_ASSESSMENT.md` | 歌词打轴、ニコカラ现有工具与是否自研评估 | 已建立 |
@@ -53,7 +57,8 @@
 - 转录文字编辑、自动保存、修订历史和恢复
 - 时间戳显示、精度设置和多格式导出
 - 模型选择、下载状态和内存压力提示
-- 后续实时转录与麦克风控制
+- 实时转录、麦克风控制、确认/临时结果和分段语言重判
+- 菜单栏快速面板、实时历史和可配置全局快捷键
 - MVP 后「歌词打轴 / ニコカラ」独立工作区；参考成熟 Windows 工具流程，面向 Apple Silicon macOS 实现
 
 ### 本地识别进程

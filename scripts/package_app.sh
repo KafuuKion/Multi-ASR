@@ -23,6 +23,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Multi-ASR 使用麦克风在本机进行近实时语音转录，音频不会上传到云端。</string>
 </dict></plist>
 PLIST
 codesign --force --deep --sign - "$APP"

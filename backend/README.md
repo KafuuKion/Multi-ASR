@@ -11,6 +11,7 @@
 - 已固定三个官方模型条目的来源、revision、预计下载体积和项目内路径。
 - 已下载并真实加载验证 Qwen3-ASR-0.6B FP16 和 Qwen3-ForcedAligner-0.6B FP16；尚未下载 1.7B。
 - 文件转录由监督进程管理独立 MLX worker，可输出进度、段落、完成与及时取消事件；独立对齐进程可输出字词时间。
+- 麦克风实时路径使用监督进程和长驻 MLX worker，支持 PCM JSONL 输入、临时/确认文字、停顿分段、暂停/继续和分段语言重判；代码待延期验收。
 - 已实现同一数据源的纯 TXT、段落时间 TXT、字词 TSV、JSON、SRT 和 VTT 导出。
 
 ## 建立环境
@@ -54,6 +55,14 @@ PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend transcripti
 ```
 
 该命令通过 FFmpeg 提取选区，使用已下载的 0.6B 模型输出 JSONL 任务、进度、段落和完成事件。段落时间会加回选区起点，保持原文件时间轴。
+
+## 麦克风实时协议
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend realtime.start --model-id qwen3-asr-0.6b-fp16
+```
+
+该命令从 stdin 接收 `audio.append`、`realtime.pause`、`realtime.resume` 和 `realtime.stop` JSONL。音频必须为 base64 little-endian mono 16 kHz PCM16。模型在隐藏 worker 中只加载一次。
 
 ## 字词级时间对齐
 

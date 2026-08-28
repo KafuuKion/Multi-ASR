@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import uuid
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,6 +20,7 @@ from .exporters import ExportError, write_exports
 from .media_probe import MediaProbeError, build_file_probe_result
 from .model_catalog import build_model_list_result
 from .model_download import ModelDownloadError, download_model
+from .realtime import RealtimeError, run_realtime
 from .transcription import TranscriptionCancelled, TranscriptionError, run_transcription
 from .waveform import WaveformError, extract_waveform
 
@@ -98,6 +100,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     waveform_parser.add_argument("path", help="Path to a local audio or video file")
     waveform_parser.add_argument("--samples", type=int, default=160)
+    for command, hidden in (("realtime.start", False), ("_realtime.worker", True)):
+        realtime_parser = subparsers.add_parser(
+            command,
+            help=argparse.SUPPRESS if hidden else "Start a supervised microphone streaming session",
+        )
+        realtime_parser.add_argument("--model-id", default="qwen3-asr-0.6b-fp16")
+        realtime_parser.add_argument("--language")
+        realtime_parser.add_argument("--chunk-seconds", type=float, default=2.0)
+        realtime_parser.add_argument("--max-context-seconds", type=float, default=30.0)
+        realtime_parser.add_argument("--silence-seconds", type=float, default=0.8)
+        realtime_parser.add_argument("--energy-threshold", type=float, default=0.012)
     return parser
 
 
@@ -185,6 +198,118 @@ def _run_supervised_transcription(args: argparse.Namespace) -> int:
         shutil.rmtree(working_directory, ignore_errors=True)
 
 
+def _realtime_worker_command(args: argparse.Namespace) -> list[str]:
+    command = [
+        sys.executable,
+        "-m",
+        "multi_asr_backend",
+        "_realtime.worker",
+        "--model-id",
+        args.model_id,
+        "--chunk-seconds",
+        str(args.chunk_seconds),
+        "--max-context-seconds",
+        str(args.max_context_seconds),
+        "--silence-seconds",
+        str(args.silence_seconds),
+        "--energy-threshold",
+        str(args.energy_threshold),
+    ]
+    if args.language is not None:
+        command.extend(["--language", args.language])
+    return command
+
+
+def _run_realtime_worker(args: argparse.Namespace) -> int:
+    try:
+        run_realtime(
+            model_id=args.model_id,
+            language=args.language,
+            chunk_seconds=args.chunk_seconds,
+            max_context_seconds=args.max_context_seconds,
+            silence_seconds=args.silence_seconds,
+            energy_threshold=args.energy_threshold,
+            input_stream=sys.stdin,
+            emit=_write_event,
+        )
+        return 0
+    except RealtimeError as error:
+        _write_event(error.as_event())
+        return 2
+
+
+def _run_supervised_realtime(args: argparse.Namespace) -> int:
+    worker: subprocess.Popen[str] | None = None
+    previous_handler = signal.getsignal(signal.SIGTERM)
+    canceled = False
+
+    def cancel_realtime(_signum: int, _frame: object) -> None:
+        nonlocal canceled
+        canceled = True
+        if worker is not None and worker.poll() is None:
+            worker.kill()
+
+    signal.signal(signal.SIGTERM, cancel_realtime)
+    try:
+        worker = subprocess.Popen(
+            _realtime_worker_command(args),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=sys.stderr,
+            text=True,
+            bufsize=1,
+        )
+        assert worker.stdin is not None
+        assert worker.stdout is not None
+        if canceled:
+            worker.kill()
+
+        def forward_input() -> None:
+            try:
+                for line in sys.stdin:
+                    if worker is None or worker.poll() is not None:
+                        break
+                    worker.stdin.write(line)
+                    worker.stdin.flush()
+            except (BrokenPipeError, OSError):
+                pass
+            finally:
+                try:
+                    worker.stdin.close()
+                except (BrokenPipeError, OSError):
+                    pass
+
+        threading.Thread(target=forward_input, daemon=True).start()
+        for line in worker.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        status = worker.wait()
+        if canceled:
+            _write_event(
+                {
+                    "protocolVersion": 1,
+                    "event": "realtime.canceled",
+                    "reason": "user",
+                }
+            )
+            return 130
+        if status < 0:
+            _write_event(
+                RealtimeError(
+                    "worker_terminated",
+                    "The realtime worker stopped unexpectedly.",
+                ).as_event()
+            )
+            return 2
+        return status
+    finally:
+        signal.signal(signal.SIGTERM, previous_handler)
+        if worker is not None and worker.poll() is None:
+            worker.kill()
+            worker.wait()
+
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -206,6 +331,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "transcription.start":
         return _run_supervised_transcription(args)
+
+    if args.command == "realtime.start":
+        return _run_supervised_realtime(args)
+
+    if args.command == "_realtime.worker":
+        return _run_realtime_worker(args)
 
     if args.command == "_transcription.worker":
         return _run_transcription_worker(args)

@@ -9,5 +9,6 @@ let package = Package(
     ],
     targets: [
         .executableTarget(name: "MultiASRApp"),
+        .testTarget(name: "MultiASRAppTests", dependencies: ["MultiASRApp"]),
     ]
 )

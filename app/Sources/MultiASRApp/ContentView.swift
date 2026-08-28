@@ -3,27 +3,12 @@ import UniformTypeIdentifiers
 
 private let accent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
 
-struct TranscriptSegment: Identifiable {
-    let id = UUID()
-    let start: String
-    let end: String
-    var text: String
-    let language: String
-    var isActive = false
-}
-
 struct ContentView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var importedURL: URL?
+    @StateObject private var viewModel = AppViewModel()
     @State private var showingImporter = false
-    @State private var selectionStart = "00:00:00.000"
-    @State private var selectionEnd = "00:00:00.000"
     @State private var playbackRate = 1.0
     @State private var showTimestamps = true
-    @State private var segments = [
-        TranscriptSegment(start: "00:00.00", end: "00:08.42", text: "导入文件后，已完成的转录段会按顺序显示在这里。", language: "示例", isActive: true),
-        TranscriptSegment(start: "00:08.42", end: "00:16.20", text: "点击时间可跳转播放，点击正文可直接编辑。", language: "示例"),
-    ]
 
     var body: some View {
         NavigationSplitView {
@@ -51,10 +36,21 @@ struct ContentView: View {
             allowsMultipleSelection: false
         ) { result in
             if case let .success(urls) = result, let url = urls.first {
-                importedURL = url
-                selectionStart = "00:00:00.000"
-                selectionEnd = "读取时长中"
+                viewModel.importFile(url)
+            } else if case let .failure(error) = result {
+                viewModel.errorMessage = error.localizedDescription
             }
+        }
+        .alert(
+            "无法完成操作",
+            isPresented: Binding(
+                get: { viewModel.errorMessage != nil },
+                set: { if !$0 { viewModel.errorMessage = nil } }
+            )
+        ) {
+            Button("好", role: .cancel) { viewModel.errorMessage = nil }
+        } message: {
+            Text(viewModel.errorMessage ?? "未知错误")
         }
     }
 
@@ -81,8 +77,8 @@ struct ContentView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("FILE TRANSCRIPTION").font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
-                    Text(importedURL?.lastPathComponent ?? "尚未导入文件").font(.title2.bold())
-                    Text(importedURL == nil ? "支持本地音频和含音轨视频" : "原文件保持不变")
+                    Text(viewModel.importedURL?.lastPathComponent ?? "尚未导入文件").font(.title2.bold())
+                    Text(viewModel.importedURL == nil ? "支持本地音频和含音轨视频" : "原文件保持不变")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -95,15 +91,15 @@ struct ContentView: View {
                     HStack {
                         Text("转录范围").font(.headline)
                         Spacer()
-                        TextField("开始", text: $selectionStart).frame(width: 112)
+                        TextField("开始", text: $viewModel.selectionStart).frame(width: 112)
                         Image(systemName: "arrow.right")
-                        TextField("结束", text: $selectionEnd).frame(width: 112)
+                        TextField("结束", text: $viewModel.selectionEnd).frame(width: 112)
                     }
                     waveform
                     HStack {
                         Text("默认处理完整文件")
                         Spacer()
-                        Text("拖动选区将在接入波形数据后启用")
+                        Text(viewModel.mediaDurationSeconds > 0 ? "已读取文件时长" : "导入后读取时长")
                     }
                     .font(.caption2).foregroundStyle(.secondary)
                 }
@@ -118,13 +114,22 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     Divider()
-                    ScrollView {
-                        LazyVStack(spacing: 4) {
-                            ForEach($segments) { $segment in
-                                transcriptRow(segment: $segment)
+                    if viewModel.segments.isEmpty {
+                        ContentUnavailableView(
+                            viewModel.isWorking ? "正在生成转录" : "尚无转录结果",
+                            systemImage: viewModel.isWorking ? "waveform" : "text.page",
+                            description: Text(viewModel.importedURL == nil ? "先导入一个本地音频或视频文件。" : "确认范围和模型后开始转录。")
+                        )
+                        .frame(maxHeight: .infinity)
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: 4) {
+                                ForEach($viewModel.segments) { $segment in
+                                    transcriptRow(segment: $segment)
+                                }
                             }
+                            .padding(8)
                         }
-                        .padding(8)
                     }
                 }
             }
@@ -135,7 +140,7 @@ struct ContentView: View {
     }
 
     private var waveform: some View {
-        GeometryReader { geometry in
+        GeometryReader { _ in
             Canvas { context, size in
                 let mid = size.height / 2
                 var path = Path()
@@ -159,8 +164,8 @@ struct ContentView: View {
                 Button {
                 } label: {
                     VStack(alignment: .leading) {
-                        Text(segment.wrappedValue.start).foregroundStyle(accent).bold()
-                        Text(segment.wrappedValue.end).foregroundStyle(.secondary)
+                        Text(AppViewModel.formatTimestamp(segment.wrappedValue.startSeconds)).foregroundStyle(accent).bold()
+                        Text(AppViewModel.formatTimestamp(segment.wrappedValue.endSeconds)).foregroundStyle(.secondary)
                     }
                     .font(.caption2.monospacedDigit())
                 }
@@ -176,7 +181,9 @@ struct ContentView: View {
         .padding(10)
         .background(segment.wrappedValue.isActive ? accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12))
         .overlay(alignment: .leading) {
-            if segment.wrappedValue.isActive { RoundedRectangle(cornerRadius: 2).fill(accent).frame(width: 3).padding(.vertical, 5) }
+            if segment.wrappedValue.isActive {
+                RoundedRectangle(cornerRadius: 2).fill(accent).frame(width: 3).padding(.vertical, 5)
+            }
         }
     }
 
@@ -188,10 +195,13 @@ struct ContentView: View {
                 Button("播放", systemImage: "play.fill") {}.buttonStyle(.glassProminent)
                 Button("前进 5 秒", systemImage: "goforward.5") {}
                 Slider(value: .constant(0.0), in: 0...1)
-                Text("00:00.000 / 00:00.000").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text("00:00.000 / \(AppViewModel.formatTimestamp(viewModel.mediaDurationSeconds))")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 Button("段尾", systemImage: "forward.end") {}
                 Picker("倍速", selection: $playbackRate) {
-                    ForEach([0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { Text("\($0, specifier: "%.2f")×") }
+                    ForEach([0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) {
+                        Text("\($0, specifier: "%.2f")×")
+                    }
                 }
                 .labelsHidden().frame(width: 84)
             }
@@ -201,31 +211,50 @@ struct ContentView: View {
     private var inspector: some View {
         ScrollView {
             VStack(spacing: 10) {
-                inspectorCard("转录任务", value: importedURL == nil ? "等待文件" : "准备就绪") {
-                    ProgressView(value: 0)
-                    Text("播放与转录分别控制").font(.caption).foregroundStyle(.secondary)
-                    Button("开始转录", systemImage: "text.badge.plus") {}.disabled(importedURL == nil)
-                }
-                inspectorCard("识别模型", value: "内存正常") {
-                    Picker("模型", selection: .constant("qwen3-asr-0.6b-fp16")) {
-                        Text("自动 · Qwen3-ASR-0.6B · FP16").tag("qwen3-asr-0.6b-fp16")
+                inspectorCard("转录任务", value: viewModel.taskState) {
+                    ProgressView(value: viewModel.progress)
+                    Text(viewModel.isWorking ? "结果会在后端返回段落时加入工作区" : "播放与转录分别控制")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button("开始转录", systemImage: "text.badge.plus") {
+                        viewModel.startTranscription()
                     }
-                    Text("始终显示当前实际模型；对齐时先卸载 ASR。")
+                    .disabled(!viewModel.canTranscribe)
+                }
+                inspectorCard(
+                    "识别模型",
+                    value: viewModel.selectedModel?.isAvailable == true ? "本地可用" : "不可用"
+                ) {
+                    Picker("模型", selection: $viewModel.selectedModelID) {
+                        if viewModel.models.isEmpty {
+                            Text("正在读取模型目录").tag(viewModel.selectedModelID)
+                        } else {
+                            ForEach(viewModel.models.filter { $0.id.contains("asr") }) { model in
+                                Text(model.isAvailable ? model.displayName : "\(model.displayName) · 未下载")
+                                    .tag(model.id)
+                            }
+                        }
+                    }
+                    Text("始终显示当前实际模型；对齐时使用独立进程。")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
-                inspectorCard("时间戳", value: "字词级") {
+                inspectorCard("时间戳", value: "段落级") {
                     Toggle("结果中显示", isOn: $showTimestamps)
-                    Picker("显示精度", selection: .constant("10ms")) { Text("10 毫秒").tag("10ms") }
+                    Picker("显示精度", selection: .constant("1ms")) { Text("1 毫秒").tag("1ms") }
                     Text("显示位数不代表真实对齐准确度。")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 inspectorCard("导出", value: "当前编辑版本") {
-                    HStack { ForEach(["TXT", "TSV", "JSON", "SRT", "VTT"], id: \.self) { Text($0).font(.caption2.bold()).padding(5).background(accent.opacity(0.12), in: .rect(cornerRadius: 6)) } }
+                    HStack {
+                        ForEach(["TXT", "TSV", "JSON", "SRT", "VTT"], id: \.self) {
+                            Text($0).font(.caption2.bold()).padding(5)
+                                .background(accent.opacity(0.12), in: .rect(cornerRadius: 6))
+                        }
+                    }
                     Picker("时间轴", selection: .constant("source")) { Text("保留原文件时间").tag("source") }
                     Button("导出所选格式", systemImage: "square.and.arrow.up") {}
                 }
-                inspectorCard("版本历史", value: "已自动保存") {
-                    Label("当前版本", systemImage: "circle.fill").foregroundStyle(accent)
+                inspectorCard("版本历史", value: "尚未接入") {
+                    Label("当前工作副本", systemImage: "circle.fill").foregroundStyle(accent)
                     Text("历史将在 SQLite 数据层接入后显示。")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
@@ -237,7 +266,11 @@ struct ContentView: View {
     private func inspectorCard<Content: View>(_ title: String, value: String, @ViewBuilder content: () -> Content) -> some View {
         glassCard {
             VStack(alignment: .leading, spacing: 9) {
-                HStack { Text(title).font(.caption.bold()); Spacer(); Text(value).font(.caption2).foregroundStyle(.secondary) }
+                HStack {
+                    Text(title).font(.caption.bold())
+                    Spacer()
+                    Text(value).font(.caption2).foregroundStyle(.secondary)
+                }
                 content()
             }
             .frame(maxWidth: .infinity, alignment: .leading)

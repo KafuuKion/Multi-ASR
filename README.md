@@ -30,6 +30,7 @@ Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Ap
 - [项目地图](docs/PROJECT_MAP.md)
 - [决策记录](docs/DECISIONS.md)
 - [最新状态](docs/STATUS.md)
+- [原生工作台集中人工验收](docs/MANUAL_ACCEPTANCE.md)
 - [文件转录工作流规格](docs/FILE_TRANSCRIPTION_SPEC.md)
 - [歌词打轴与ニコカラ能力评估](docs/KARAOKE_AUTHORING_ASSESSMENT.md)
 - [设计系统](docs/DESIGN_SYSTEM.md)

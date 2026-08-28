@@ -27,6 +27,7 @@
 | `docs/` | 项目章程、决策、状态和功能规格 | 已建立 |
 | `docs/BACKEND_PROTOCOL.md` | SwiftUI 与 Python 的逐行 JSON 子进程协议 | 已建立 |
 | `docs/FILE_TRANSCRIPTION_SPEC.md` | 文件选区、播放同步、时间戳、导出、编辑与历史规格 | 已建立 |
+| `docs/MANUAL_ACCEPTANCE.md` | 原生工作台导入、播放、转录、编辑、对齐与导出集中人工验收 | 待用户执行 |
 | `docs/KARAOKE_AUTHORING_ASSESSMENT.md` | 歌词打轴、ニコカラ现有工具与是否自研评估 | 已建立 |
 | `docs/DESIGN_SYSTEM.md` | Liquid Glass、色彩、回退与可访问性规范 | 已建立 |
 | `docs/MODEL_STRATEGY.md` | 模型目录、显示规则和未来换模流程 | 已建立 |

@@ -6,14 +6,7 @@ final class PlaybackController: ObservableObject {
     @Published private(set) var currentTimeSeconds = 0.0
     @Published private(set) var durationSeconds = 0.0
     @Published private(set) var isPlaying = false
-    @Published var playbackRate = 1.0 {
-        didSet {
-            playbackRate = min(max(playbackRate, 0.5), 3.0)
-            if isPlaying {
-                player.rate = Float(playbackRate)
-            }
-        }
-    }
+    @Published private(set) var playbackRate = 1.0
 
     private let player = AVPlayer()
     private var timeObserver: Any?
@@ -55,6 +48,13 @@ final class PlaybackController: ObservableObject {
                 guard scopedURL == url else { return }
                 durationSeconds = 0
             }
+        }
+    }
+
+    func setPlaybackRate(_ rate: Double) {
+        playbackRate = min(max(rate, 0.5), 3.0)
+        if isPlaying {
+            player.rate = Float(playbackRate)
         }
     }
 

@@ -1,6 +1,6 @@
 # Multi-ASR 后端子进程协议
 
-更新日期：2026-08-28
+更新日期：2026-08-29
 协议版本：1
 
 ## 1. 目标
@@ -71,6 +71,18 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend file.probe "/absolute/pat
 - `ffprobe_failed`
 - `ffprobe_invalid_output`
 
+### `waveform.extract`
+
+用途：通过 FFmpeg 流式读取媒体音轨，返回固定数量的归一化峰值，用于原生波形和拖动选区；不加载 ASR 模型。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend waveform.extract "/absolute/path/to/media.m4a" --samples 160
+```
+
+成功返回 `waveform.result`，包含 `durationSeconds`、`sampleCount` 和数值范围 0～1 的 `samples`。失败返回 `waveform.error`。
+
 ### `model.list`
 
 用途：读取版本化模型目录并检查项目内权重文件状态，不访问网络、不导入 MLX，也不加载模型。
@@ -130,7 +142,7 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend transcription.start "/abs
 
 段落的 `startSeconds` 和 `endSeconds` 使用原文件时间轴，即已加回选区和应用分块起点。`transcription.progress` 的 `chunkIndex`、`totalChunks`、`processedAudioSeconds` 和 `audioDurationSeconds` 使用整个选区口径，不使用上游分块的局部口径。
 
-取消不是启动另一个无关的 CLI 进程。Swift 对当前 `transcription.start` 子进程发送 SIGTERM；后端捕获后退出当前推理、离开临时目录作用域、输出 `transcription.canceled`，并以状态码 `130` 结束。应用保留取消前已经发布的段落。若原生推理暂时不能响应 Python 信号，取消会在控制权返回 Python 时完成。
+Swift 对当前 `transcription.start` 监督进程发送 SIGTERM。监督进程不加载 MLX；实际推理由独立 worker 执行。收到取消后，监督进程立即结束 worker、删除本轮临时目录、输出 `transcription.canceled`，并以状态码 `130` 结束。应用保留取消前已经发布的段落。
 
 失败时返回 `transcription.error`，退出码为 `2`。当前错误码：
 
@@ -170,7 +182,7 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend alignment.start "/absolut
 
 ### `export.write`
 
-用途：从同一份结构化转录数据导出 TXT、字词级 TSV、JSON、SRT 和 WebVTT。
+用途：从同一份结构化转录数据导出纯 TXT、段落时间 TXT、字词级 TSV、JSON、SRT 和 WebVTT。
 
 输入 JSON 至少包含 `text`、`selectionStartSeconds` 和 `segments`；字词 TSV 还必须包含真实 `words`。每个段落或字词包含 `text`、`startSeconds`、`endSeconds`。
 

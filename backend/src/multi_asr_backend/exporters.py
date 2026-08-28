@@ -8,7 +8,7 @@ from typing import Any
 
 from . import PROTOCOL_VERSION
 
-EXPORT_FORMATS = ("txt", "tsv", "json", "srt", "vtt")
+EXPORT_FORMATS = ("txt", "txt_timed", "tsv", "json", "srt", "vtt")
 
 
 class ExportError(RuntimeError):
@@ -69,6 +69,14 @@ def _timeline_items(
         previous_start = start
         items.append({"text": text, "startSeconds": start, "endSeconds": end})
     return items
+
+
+def _render_timed_text(segments: list[dict[str, Any]]) -> str:
+    return "".join(
+        f"[{_timestamp(segment['startSeconds'], '.')} --> "
+        f"{_timestamp(segment['endSeconds'], '.')}] {segment['text']}\n"
+        for segment in segments
+    )
 
 
 def _render_srt(segments: list[dict[str, Any]]) -> str:
@@ -148,13 +156,19 @@ def write_exports(
     output_path = Path(output).expanduser().resolve()
     if export_format == "all":
         output_path.mkdir(parents=True, exist_ok=True)
-        targets = {item: output_path / f"{source_path.stem}.{item}" for item in formats}
+        targets = {
+            item: output_path / (
+                f"{source_path.stem}.timestamps.txt" if item == "txt_timed" else f"{source_path.stem}.{item}"
+            )
+            for item in formats
+        }
     else:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         targets = {export_format: output_path}
 
     renderers = {
         "txt": lambda: data["text"].rstrip() + "\n",
+        "txt_timed": lambda: _render_timed_text(segments),
         "tsv": lambda: _render_tsv(words),
         "json": lambda: json.dumps(transformed, ensure_ascii=False, indent=2) + "\n",
         "srt": lambda: _render_srt(segments),

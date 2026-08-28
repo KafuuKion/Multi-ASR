@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import signal
+import subprocess
+import sys
+import tempfile
 import uuid
 from collections.abc import Sequence
+from pathlib import Path
 
 from .alignment import AlignmentError, run_alignment
 from .diagnostics import build_doctor_result
@@ -15,6 +20,28 @@ from .media_probe import MediaProbeError, build_file_probe_result
 from .model_catalog import build_model_list_result
 from .model_download import ModelDownloadError, download_model
 from .transcription import TranscriptionCancelled, TranscriptionError, run_transcription
+from .waveform import WaveformError, extract_waveform
+
+
+def _add_transcription_arguments(parser: argparse.ArgumentParser, *, worker: bool = False) -> None:
+    parser.add_argument("path", help="Path to a local audio or video file")
+    parser.add_argument(
+        "--model-id",
+        default="qwen3-asr-0.6b-fp16",
+        help="Stable ASR model ID from model.list",
+    )
+    parser.add_argument("--start-seconds", type=float, default=0.0)
+    parser.add_argument("--end-seconds", type=float)
+    parser.add_argument("--language")
+    parser.add_argument(
+        "--chunk-seconds",
+        type=float,
+        default=120.0,
+        help="Application-level chunk duration used for progressive segment output",
+    )
+    if worker:
+        parser.add_argument("--task-id", required=True)
+        parser.add_argument("--working-directory", required=True)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,28 +51,16 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("model.list", help="List catalog models and local download state")
     model_download_parser = subparsers.add_parser(
         "model.download",
-        help="Download a catalog model at its pinned revision without loading it",
+        help="Download a model at its pinned revision without loading it",
     )
     model_download_parser.add_argument("model_id", help="Stable model ID from model.list")
     transcription_parser = subparsers.add_parser(
         "transcription.start",
         help="Transcribe a selected range with a downloaded local ASR model",
     )
-    transcription_parser.add_argument("path", help="Path to a local audio or video file")
-    transcription_parser.add_argument(
-        "--model-id",
-        default="qwen3-asr-0.6b-fp16",
-        help="Stable ASR model ID from model.list",
-    )
-    transcription_parser.add_argument("--start-seconds", type=float, default=0.0)
-    transcription_parser.add_argument("--end-seconds", type=float)
-    transcription_parser.add_argument("--language")
-    transcription_parser.add_argument(
-        "--chunk-seconds",
-        type=float,
-        default=120.0,
-        help="Application-level chunk duration used for progressive segment output",
-    )
+    _add_transcription_arguments(transcription_parser)
+    worker_parser = subparsers.add_parser("_transcription.worker", help=argparse.SUPPRESS)
+    _add_transcription_arguments(worker_parser, worker=True)
     alignment_parser = subparsers.add_parser(
         "alignment.start",
         help="Align confirmed text to a selected range with the downloaded aligner",
@@ -67,7 +82,7 @@ def build_parser() -> argparse.ArgumentParser:
     export_parser.add_argument("input", help="Path to structured transcript JSON")
     export_parser.add_argument(
         "--format",
-        choices=("all", "txt", "tsv", "json", "srt", "vtt"),
+        choices=("all", "txt", "txt_timed", "tsv", "json", "srt", "vtt"),
         default="all",
     )
     export_parser.add_argument("--output", required=True)
@@ -77,11 +92,97 @@ def build_parser() -> argparse.ArgumentParser:
         help="Inspect a local audio or video file without loading a model",
     )
     file_probe_parser.add_argument("path", help="Path to a local audio or video file")
+    waveform_parser = subparsers.add_parser(
+        "waveform.extract",
+        help="Extract a fixed-size normalized waveform without loading an ASR model",
+    )
+    waveform_parser.add_argument("path", help="Path to a local audio or video file")
+    waveform_parser.add_argument("--samples", type=int, default=160)
     return parser
 
 
 def _write_event(event: dict[str, object]) -> None:
     print(json.dumps(event, ensure_ascii=False, separators=(",", ":")), flush=True)
+
+
+def _worker_command(args: argparse.Namespace, task_id: str, working_directory: Path) -> list[str]:
+    command = [
+        sys.executable,
+        "-m",
+        "multi_asr_backend",
+        "_transcription.worker",
+        args.path,
+        "--model-id",
+        args.model_id,
+        "--start-seconds",
+        str(args.start_seconds),
+        "--chunk-seconds",
+        str(args.chunk_seconds),
+        "--task-id",
+        task_id,
+        "--working-directory",
+        str(working_directory),
+    ]
+    if args.end_seconds is not None:
+        command.extend(["--end-seconds", str(args.end_seconds)])
+    if args.language is not None:
+        command.extend(["--language", args.language])
+    return command
+
+
+def _run_transcription_worker(args: argparse.Namespace) -> int:
+    try:
+        run_transcription(
+            args.path,
+            model_id=args.model_id,
+            start_seconds=args.start_seconds,
+            end_seconds=args.end_seconds,
+            language=args.language,
+            chunk_seconds=args.chunk_seconds,
+            task_id=args.task_id,
+            working_directory=args.working_directory,
+            emit=_write_event,
+        )
+        return 0
+    except TranscriptionError as error:
+        _write_event(error.as_event(args.task_id))
+        return 2
+
+
+def _run_supervised_transcription(args: argparse.Namespace) -> int:
+    task_id = str(uuid.uuid4())
+    working_directory = Path(tempfile.mkdtemp(prefix="multi-asr-"))
+    worker: subprocess.Popen[bytes] | None = None
+    previous_handler = signal.getsignal(signal.SIGTERM)
+
+    def cancel_transcription(_signum: int, _frame: object) -> None:
+        if worker is not None and worker.poll() is None:
+            worker.kill()
+        raise TranscriptionCancelled(task_id, args.path)
+
+    signal.signal(signal.SIGTERM, cancel_transcription)
+    try:
+        worker = subprocess.Popen(_worker_command(args, task_id, working_directory))
+        status = worker.wait()
+        if status < 0:
+            _write_event(
+                TranscriptionError(
+                    "worker_terminated",
+                    "The transcription worker stopped unexpectedly.",
+                    Path(args.path),
+                ).as_event(task_id)
+            )
+            return 2
+        return status
+    except TranscriptionCancelled as canceled:
+        _write_event(canceled.as_event())
+        return 130
+    finally:
+        signal.signal(signal.SIGTERM, previous_handler)
+        if worker is not None and worker.poll() is None:
+            worker.kill()
+            worker.wait()
+        shutil.rmtree(working_directory, ignore_errors=True)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -104,33 +205,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
 
     if args.command == "transcription.start":
-        task_id = str(uuid.uuid4())
-        previous_handler = signal.getsignal(signal.SIGTERM)
+        return _run_supervised_transcription(args)
 
-        def cancel_transcription(_signum: int, _frame: object) -> None:
-            raise TranscriptionCancelled(task_id, args.path)
-
-        signal.signal(signal.SIGTERM, cancel_transcription)
-        try:
-            run_transcription(
-                args.path,
-                model_id=args.model_id,
-                start_seconds=args.start_seconds,
-                end_seconds=args.end_seconds,
-                language=args.language,
-                chunk_seconds=args.chunk_seconds,
-                task_id=task_id,
-                emit=_write_event,
-            )
-            return 0
-        except TranscriptionCancelled as canceled:
-            _write_event(canceled.as_event())
-            return 130
-        except TranscriptionError as error:
-            _write_event(error.as_event(task_id))
-            return 2
-        finally:
-            signal.signal(signal.SIGTERM, previous_handler)
+    if args.command == "_transcription.worker":
+        return _run_transcription_worker(args)
 
     if args.command == "alignment.start":
         try:
@@ -168,6 +246,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write_event(build_file_probe_result(args.path))
             return 0
         except MediaProbeError as error:
+            _write_event(error.as_event())
+            return 2
+
+    if args.command == "waveform.extract":
+        try:
+            _write_event(extract_waveform(args.path, sample_count=args.samples))
+            return 0
+        except WaveformError as error:
             _write_event(error.as_event())
             return 2
 

@@ -3,13 +3,27 @@ import UniformTypeIdentifiers
 
 private let accent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
 
+private enum SelectionHandle {
+    case start
+    case end
+}
+
+private enum FileImporterPurpose {
+    case media
+    case exportDirectory
+}
+
 struct ContentView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @StateObject private var viewModel = AppViewModel()
     @StateObject private var playback = PlaybackController()
-    @State private var showingImporter = false
-    @State private var showingExportDirectory = false
+    @StateObject private var memoryPressure = MemoryPressureMonitor()
+    @State private var showingFileImporter = false
+    @State private var fileImporterPurpose = FileImporterPurpose.media
+    @State private var isDropTargeted = false
     @State private var showTimestamps = true
+    @State private var displayPrecision = TimeDisplayPrecision.milliseconds
+    @State private var draggingSelectionHandle: SelectionHandle?
     @State private var isAutoFollowEnabled = true
 
     var body: some View {
@@ -24,35 +38,28 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 270, ideal: 300, max: 340)
         }
         .tint(accent)
-        .background {
-            ZStack {
-                Color(nsColor: .windowBackgroundColor)
-                Circle().fill(accent.opacity(0.16)).frame(width: 520).blur(radius: 90).offset(x: 420, y: -300)
-                Circle().fill(Color.pink.opacity(0.09)).frame(width: 500).blur(radius: 100).offset(x: -480, y: 360)
-            }
-            .ignoresSafeArea()
-        }
-        .fileImporter(
-            isPresented: $showingImporter,
-            allowedContentTypes: [.audio, .movie],
-            allowsMultipleSelection: false
-        ) { result in
-            if case let .success(urls) = result, let url = urls.first {
-                playback.load(url)
-                viewModel.importFile(url)
-                isAutoFollowEnabled = true
-            } else if case let .failure(error) = result {
-                viewModel.errorMessage = error.localizedDescription
+        .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("导入文件", systemImage: "plus") {
+                    presentMediaImporter()
+                }
             }
         }
         .fileImporter(
-            isPresented: $showingExportDirectory,
-            allowedContentTypes: [.folder],
+            isPresented: $showingFileImporter,
+            allowedContentTypes: fileImporterPurpose == .media ? [.audio, .movie] : [.folder],
             allowsMultipleSelection: false
         ) { result in
-            if case let .success(urls) = result, let directory = urls.first {
-                viewModel.exportTranscript(to: directory)
-            } else if case let .failure(error) = result {
+            switch result {
+            case let .success(urls):
+                guard let url = urls.first else { return }
+                if fileImporterPurpose == .media {
+                    _ = importMedia(url)
+                } else {
+                    viewModel.exportTranscript(to: url)
+                }
+            case let .failure(error):
                 viewModel.errorMessage = error.localizedDescription
             }
         }
@@ -100,8 +107,10 @@ struct ContentView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("导入文件", systemImage: "plus") { showingImporter = true }
-                    .buttonStyle(.glassProminent)
+                Button("导入文件", systemImage: "plus") { presentMediaImporter() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(accent)
+                    .foregroundStyle(Color.black.opacity(0.82))
             }
 
             glassCard {
@@ -130,6 +139,30 @@ struct ContentView: View {
             playerBar
         }
         .padding(18)
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(accent.opacity(0.14))
+                    .stroke(accent, style: StrokeStyle(lineWidth: 3, dash: [9, 7]))
+                    .overlay {
+                        Label("松开以导入音频或视频", systemImage: "square.and.arrow.down")
+                            .font(.title3.bold())
+                            .padding(16)
+                            .background(.regularMaterial, in: .capsule)
+                    }
+                    .padding(8)
+                    .allowsHitTesting(false)
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first(where: isSupportedMedia) else {
+                viewModel.errorMessage = "仅支持本地音频文件或含音轨视频。"
+                return false
+            }
+            return importMedia(url)
+        } isTargeted: { targeted in
+            isDropTargeted = targeted
+        }
     }
 
     private var transcriptResults: some View {
@@ -187,22 +220,74 @@ struct ContentView: View {
     }
 
     private var waveform: some View {
-        GeometryReader { _ in
-            Canvas { context, size in
-                let mid = size.height / 2
-                var path = Path()
-                for index in 0..<80 {
-                    let x = size.width * CGFloat(index) / 79
-                    let amplitude = CGFloat((index * 37) % 19 + 5)
-                    path.move(to: CGPoint(x: x, y: mid - amplitude))
-                    path.addLine(to: CGPoint(x: x, y: mid + amplitude))
+        GeometryReader { geometry in
+            let duration = max(viewModel.mediaDurationSeconds, 0.001)
+            let startFraction = min(max(viewModel.parsedSelectionStart / duration, 0), 1)
+            let endFraction = min(max(viewModel.parsedSelectionEnd / duration, 0), 1)
+            let startX = geometry.size.width * startFraction
+            let endX = geometry.size.width * endFraction
+            ZStack {
+                Canvas { context, size in
+                    let mid = size.height / 2
+                    let samples = viewModel.waveformSamples
+                    if samples.isEmpty {
+                        var center = Path()
+                        center.move(to: CGPoint(x: 0, y: mid))
+                        center.addLine(to: CGPoint(x: size.width, y: mid))
+                        context.stroke(center, with: .color(.secondary.opacity(0.45)), lineWidth: 1)
+                    } else {
+                        var bars = Path()
+                        for (index, sample) in samples.enumerated() {
+                            let x = size.width * CGFloat(index) / CGFloat(max(samples.count - 1, 1))
+                            let amplitude = max(1, CGFloat(sample) * (mid - 4))
+                            bars.move(to: CGPoint(x: x, y: mid - amplitude))
+                            bars.addLine(to: CGPoint(x: x, y: mid + amplitude))
+                        }
+                        context.stroke(bars, with: .color(accent.opacity(0.85)), lineWidth: 1.5)
+                    }
+                    context.fill(
+                        Path(CGRect(x: 0, y: 0, width: startX, height: size.height)),
+                        with: .color(.black.opacity(0.24))
+                    )
+                    context.fill(
+                        Path(CGRect(x: endX, y: 0, width: max(0, size.width - endX), height: size.height)),
+                        with: .color(.black.opacity(0.24))
+                    )
+                    for x in [startX, endX] {
+                        var handle = Path()
+                        handle.move(to: CGPoint(x: x, y: 0))
+                        handle.addLine(to: CGPoint(x: x, y: size.height))
+                        context.stroke(handle, with: .color(accent), lineWidth: 3)
+                    }
                 }
-                context.stroke(path, with: .color(accent.opacity(0.75)), lineWidth: 2)
+                if viewModel.waveformSamples.isEmpty {
+                    Text(viewModel.waveformState)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let x = min(max(value.location.x, 0), geometry.size.width)
+                        if draggingSelectionHandle == nil {
+                            draggingSelectionHandle = abs(x - startX) <= abs(x - endX) ? .start : .end
+                        }
+                        let seconds = Double(x / max(geometry.size.width, 1)) * duration
+                        if draggingSelectionHandle == .start {
+                            viewModel.setSelectionStart(seconds: seconds)
+                        } else {
+                            viewModel.setSelectionEnd(seconds: seconds)
+                        }
+                    }
+                    .onEnded { _ in draggingSelectionHandle = nil }
+            )
         }
         .frame(height: 64)
-        .background(.black.opacity(0.06), in: .rect(cornerRadius: 14))
-        .overlay(alignment: .center) { Rectangle().fill(accent.opacity(0.08)).padding(.horizontal, 70) }
+        .background(Color(nsColor: .textBackgroundColor).opacity(0.45), in: .rect(cornerRadius: 12))
+        .accessibilityLabel("转录范围波形")
+        .accessibilityHint("拖动左右边界调整转录开始和结束时间")
     }
 
     private func transcriptRow(segment: TranscriptSegment) -> some View {
@@ -212,8 +297,8 @@ struct ContentView: View {
                     playback.play(from: segment.startSeconds)
                 } label: {
                     VStack(alignment: .leading) {
-                        Text(AppViewModel.formatTimestamp(segment.startSeconds)).foregroundStyle(accent).bold()
-                        Text(AppViewModel.formatTimestamp(segment.endSeconds)).foregroundStyle(.secondary)
+                        Text(AppViewModel.formatTimestamp(segment.startSeconds, precision: displayPrecision)).foregroundStyle(accent).bold()
+                        Text(AppViewModel.formatTimestamp(segment.endSeconds, precision: displayPrecision)).foregroundStyle(.secondary)
                     }
                     .font(.caption2.monospacedDigit())
                 }
@@ -265,7 +350,7 @@ struct ContentView: View {
                     ),
                     in: 0...max(playbackDuration, 0.001)
                 )
-                Text("\(AppViewModel.formatTimestamp(playback.currentTimeSeconds)) / \(AppViewModel.formatTimestamp(playbackDuration))")
+                Text("\(AppViewModel.formatTimestamp(playback.currentTimeSeconds, precision: displayPrecision)) / \(AppViewModel.formatTimestamp(playbackDuration, precision: displayPrecision))")
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 Button("段尾", systemImage: "forward.end") {
                     playback.playSegmentTail(
@@ -274,7 +359,13 @@ struct ContentView: View {
                         fallbackEnd: viewModel.parsedSelectionEnd
                     )
                 }
-                Picker("倍速", selection: $playback.playbackRate) {
+                Picker(
+                    "倍速",
+                    selection: Binding(
+                        get: { playback.playbackRate },
+                        set: { playback.setPlaybackRate($0) }
+                    )
+                ) {
                     ForEach(playbackRates, id: \.self) { rate in
                         Text("\(rate, specifier: "%.2f")×").tag(rate)
                     }
@@ -289,9 +380,17 @@ struct ContentView: View {
         ScrollView {
             VStack(spacing: 10) {
                 inspectorCard("转录任务", value: viewModel.taskState) {
-                    ProgressView(value: viewModel.progress)
-                    Text(viewModel.isWorking ? "结果会在后端返回段落时加入工作区" : "播放与转录分别控制")
-                        .font(.caption).foregroundStyle(.secondary)
+                    if viewModel.isWorking && viewModel.progress == 0 {
+                        ProgressView()
+                    } else {
+                        ProgressView(value: viewModel.progress)
+                    }
+                    Text(
+                        viewModel.isWorking && viewModel.progress == 0
+                            ? "正在启动后端或加载模型；首次运行可能需要稍候"
+                            : "播放与转录分别控制"
+                    )
+                    .font(.caption).foregroundStyle(.secondary)
                     if viewModel.isWorking {
                         Button("取消转录", systemImage: "stop.circle") {
                             viewModel.cancelTranscription()
@@ -317,12 +416,23 @@ struct ContentView: View {
                             }
                         }
                     }
+                    .disabled(viewModel.isWorking || viewModel.isAligning || viewModel.isExporting)
+                    Label(
+                        "内存压力：\(memoryPressure.label)",
+                        systemImage: memoryPressure.isElevated ? "memorychip.fill" : "memorychip"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(memoryPressure.isElevated ? Color.orange : Color.secondary)
                     Text("始终显示当前实际模型；对齐时使用独立进程。")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 inspectorCard("时间戳", value: viewModel.alignmentState) {
                     Toggle("结果中显示", isOn: $showTimestamps)
-                    Picker("显示精度", selection: .constant("1ms")) { Text("1 毫秒").tag("1ms") }
+                    Picker("显示精度", selection: $displayPrecision) {
+                        ForEach(TimeDisplayPrecision.allCases) { precision in
+                            Text(precision.label).tag(precision)
+                        }
+                    }
                     if viewModel.isAligning {
                         HStack {
                             ProgressView().controlSize(.small)
@@ -340,7 +450,7 @@ struct ContentView: View {
                 }
                 inspectorCard("导出", value: viewModel.exportState) {
                     HStack {
-                        ForEach(["TXT", "TSV", "JSON", "SRT", "VTT"], id: \.self) { format in
+                        ForEach(["TXT", "TXT+TIME", "TSV", "JSON", "SRT", "VTT"], id: \.self) { format in
                             Text(format).font(.caption2.bold()).padding(5)
                                 .background(accent.opacity(0.12), in: .rect(cornerRadius: 6))
                                 .opacity(format == "TSV" && viewModel.words.isEmpty ? 0.4 : 1)
@@ -355,7 +465,8 @@ struct ContentView: View {
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                     Button("选择目录并导出", systemImage: "square.and.arrow.up") {
-                        showingExportDirectory = true
+                        fileImporterPurpose = .exportDirectory
+                        showingFileImporter = true
                     }
                     .disabled(viewModel.segments.isEmpty || viewModel.isExporting)
                 }
@@ -389,6 +500,32 @@ struct ContentView: View {
         }
     }
 
+    private func presentMediaImporter() {
+        fileImporterPurpose = .media
+        showingFileImporter = true
+    }
+
+    @discardableResult
+    private func importMedia(_ url: URL) -> Bool {
+        guard isSupportedMedia(url) else {
+            viewModel.errorMessage = "仅支持本地音频文件或含音轨视频。"
+            return false
+        }
+        playback.load(url)
+        viewModel.importFile(url)
+        isAutoFollowEnabled = true
+        return true
+    }
+
+    private func isSupportedMedia(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        if let contentType = try? url.resourceValues(forKeys: [.contentTypeKey]).contentType {
+            return contentType.conforms(to: .audio) || contentType.conforms(to: .movie)
+        }
+        guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
+        return type.conforms(to: .audio) || type.conforms(to: .movie)
+    }
+
     private var playbackDuration: Double {
         playback.durationSeconds > 0 ? playback.durationSeconds : viewModel.mediaDurationSeconds
     }
@@ -414,7 +551,10 @@ struct ContentView: View {
     private func glassCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .padding(12)
-            .background(reduceTransparency ? AnyShapeStyle(Color(nsColor: .controlBackgroundColor)) : AnyShapeStyle(.clear))
-            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 1)
+            }
     }
 }

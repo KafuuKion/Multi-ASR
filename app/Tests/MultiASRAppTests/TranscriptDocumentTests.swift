@@ -57,7 +57,7 @@ final class TranscriptDocumentTests: XCTestCase {
         XCTAssertEqual(words.first?["endSeconds"] as? Double, 1.6)
     }
 
-    func testBackendClientWritesAllFiveFormats() async throws {
+    func testBackendClientWritesAllSixFormats() async throws {
         let testFile = URL(fileURLWithPath: #filePath)
         let projectRoot = testFile
             .deletingLastPathComponent()
@@ -113,7 +113,7 @@ final class TranscriptDocumentTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(exportedPaths.count, 5)
+        XCTAssertEqual(exportedPaths.count, 6)
         XCTAssertTrue(exportedPaths.allSatisfy(FileManager.default.fileExists(atPath:)))
     }
 }

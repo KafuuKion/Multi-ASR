@@ -6,12 +6,12 @@
 
 - 已在 `backend/.venv/` 建立 Python 3.12 独立环境。
 - 已固定并安装 `mlx-qwen3-asr==0.3.5`，依赖由 `uv.lock` 锁定。
-- 已建立不加载模型的 `doctor`、`file.probe` 和 `model.list` 命令。
+- 已建立不加载模型的 `doctor`、`file.probe`、`waveform.extract` 和 `model.list` 命令。
 - 已建立固定 revision 的 `model.download` 和指定范围 `transcription.start` 命令。
 - 已固定三个官方模型条目的来源、revision、预计下载体积和项目内路径。
 - 已下载并真实加载验证 Qwen3-ASR-0.6B FP16 和 Qwen3-ForcedAligner-0.6B FP16；尚未下载 1.7B。
-- 文件转录原型可输出进度、段落和完成事件；独立对齐进程可输出字词时间。
-- 已实现同一数据源的 TXT、字词 TSV、JSON、SRT 和 VTT 导出。
+- 文件转录由监督进程管理独立 MLX worker，可输出进度、段落、完成与及时取消事件；独立对齐进程可输出字词时间。
+- 已实现同一数据源的纯 TXT、段落时间 TXT、字词 TSV、JSON、SRT 和 VTT 导出。
 
 ## 建立环境
 

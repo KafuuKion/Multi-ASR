@@ -8,6 +8,7 @@ import tempfile
 import time
 import uuid
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -188,6 +189,7 @@ def run_transcription(
     language: str | None = None,
     chunk_seconds: float = DEFAULT_APPLICATION_CHUNK_SECONDS,
     task_id: str | None = None,
+    working_directory: str | Path | None = None,
     emit: EventWriter,
     transcriber: Transcriber = _default_transcriber,
 ) -> dict[str, Any]:
@@ -239,7 +241,13 @@ def run_transcription(
     segment_index = 0
 
     try:
-        with tempfile.TemporaryDirectory(prefix="multi-asr-") as directory:
+        if working_directory is None:
+            directory_context = tempfile.TemporaryDirectory(prefix="multi-asr-")
+        else:
+            supplied_directory = Path(working_directory).expanduser().resolve()
+            supplied_directory.mkdir(parents=True, exist_ok=True)
+            directory_context = nullcontext(str(supplied_directory))
+        with directory_context as directory:
             for application_index, (chunk_start, chunk_end) in enumerate(application_chunks):
                 chunk_path = Path(directory) / f"chunk-{application_index:05d}.wav"
                 _extract_selection(path, chunk_path, chunk_start, chunk_end)

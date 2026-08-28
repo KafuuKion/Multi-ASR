@@ -30,3 +30,6 @@ outputs/
 logs/
 .tmp/
 *.log
+
+# Local packaged application
+dist/

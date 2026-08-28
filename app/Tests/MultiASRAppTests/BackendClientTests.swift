@@ -32,6 +32,45 @@ final class BackendClientTests: XCTestCase {
         XCTAssertEqual(asr["validationState"]?.stringValue, "smoke_passed")
     }
 
+    func testActualBackendTranscribesSmokeSample() async throws {
+        let testFile = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFile
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sample = projectRoot.appending(path: ".tmp/smoke-english.aiff")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sample.path))
+        let client = BackendClient(
+            configuration: BackendConfiguration(
+                projectRoot: projectRoot,
+                pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+                pythonPath: projectRoot.appending(path: "backend/src").path
+            )
+        )
+        var eventNames: [String] = []
+        var transcript = ""
+
+        for try await message in client.events(
+            arguments: [
+                "transcription.start", sample.path,
+                "--model-id", "qwen3-asr-0.6b-fp16",
+                "--start-seconds", "0",
+                "--end-seconds", "4.773",
+            ]
+        ) {
+            eventNames.append(message.event)
+            if message.event == "transcription.complete" {
+                transcript = message["text"]?.stringValue ?? ""
+            }
+        }
+
+        XCTAssertTrue(eventNames.contains("transcription.started"))
+        XCTAssertTrue(eventNames.contains("transcription.segment"))
+        XCTAssertEqual(eventNames.last, "transcription.complete")
+        XCTAssertFalse(transcript.isEmpty)
+    }
+
     func testCancelableInvocationTerminatesChildAndReceivesCanceledEvent() async throws {
         let testFile = URL(fileURLWithPath: #filePath)
         let projectRoot = testFile
@@ -81,6 +120,8 @@ final class BackendClientTests: XCTestCase {
 
         XCTAssertEqual(eventNames, ["transcription.started", "transcription.canceled"])
     }
+
+
 }
 
 
@@ -95,5 +136,82 @@ final class ActiveSegmentTests: XCTestCase {
         XCTAssertEqual(AppViewModel.activeSegmentID(in: segments, at: 1.5), "first")
         XCTAssertEqual(AppViewModel.activeSegmentID(in: segments, at: 3.0), "first")
         XCTAssertEqual(AppViewModel.activeSegmentID(in: segments, at: 4.5), "second")
+    }
+}
+
+
+@MainActor
+final class PlaybackControllerTests: XCTestCase {
+    func testPlaybackRateChangesWithoutRecursiveMutation() {
+        let playback = PlaybackController()
+
+        playback.setPlaybackRate(0.5)
+        XCTAssertEqual(playback.playbackRate, 0.5)
+        playback.setPlaybackRate(1.0)
+        XCTAssertEqual(playback.playbackRate, 1.0)
+        playback.setPlaybackRate(4.0)
+        XCTAssertEqual(playback.playbackRate, 3.0)
+    }
+}
+
+
+final class TimestampFormattingTests: XCTestCase {
+    func testAllDisplayPrecisionsRoundWithoutChangingSourceTime() {
+        let value = 3_661.2786
+        XCTAssertEqual(AppViewModel.formatTimestamp(value, precision: .seconds), "01:01:01")
+        XCTAssertEqual(AppViewModel.formatTimestamp(value, precision: .hundredMilliseconds), "01:01:01.3")
+        XCTAssertEqual(AppViewModel.formatTimestamp(value, precision: .tenMilliseconds), "01:01:01.28")
+        XCTAssertEqual(AppViewModel.formatTimestamp(value, precision: .milliseconds), "01:01:01.279")
+    }
+}
+
+@MainActor
+final class AppViewModelIntegrationTests: XCTestCase {
+    enum WaitError: Error { case timedOut(String) }
+
+    func testImportAndTranscribeThroughAppViewModel() async throws {
+        let testFile = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFile
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sample = projectRoot.appending(path: ".tmp/smoke-english.aiff")
+        let database = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-view-model-tests", directoryHint: .isDirectory)
+            .appending(path: "\(UUID().uuidString).sqlite3")
+        let backend = BackendClient(
+            configuration: BackendConfiguration(
+                projectRoot: projectRoot,
+                pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+                pythonPath: projectRoot.appending(path: "backend/src").path
+            )
+        )
+        let viewModel = AppViewModel(
+            backend: backend,
+            store: try TranscriptStore(databaseURL: database)
+        )
+
+        viewModel.importFile(sample)
+        try await waitUntil("file import", timeout: 8) { viewModel.canTranscribe }
+        try await waitUntil("waveform", timeout: 8) { viewModel.waveformSamples.count == 160 }
+        viewModel.startTranscription()
+        try await waitUntil("transcription", timeout: 20) { !viewModel.isWorking }
+
+        XCTAssertEqual(viewModel.taskState, "转录完成")
+        XCTAssertFalse(viewModel.segments.isEmpty)
+        XCTAssertEqual(viewModel.progress, 1)
+    }
+
+    private func waitUntil(
+        _ name: String,
+        timeout: TimeInterval,
+        condition: @escaping @MainActor () -> Bool
+    ) async throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            guard Date() < deadline else { throw WaitError.timedOut(name) }
+            try await Task.sleep(for: .milliseconds(50))
+        }
     }
 }

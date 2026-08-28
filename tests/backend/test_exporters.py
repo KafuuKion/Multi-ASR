@@ -38,8 +38,12 @@ class ExportTests(unittest.TestCase):
             output = Path(directory) / "exports"
             result = write_exports(source, output=output, timeline="selection")
 
-            self.assertEqual(len(result["files"]), 5)
+            self.assertEqual(len(result["files"]), 6)
             self.assertEqual((output / "result.txt").read_text(), "Hello world.\n")
+            self.assertIn(
+                "[00:00:00.000 --> 00:00:02.345] Hello world.",
+                (output / "result.timestamps.txt").read_text(),
+            )
             self.assertIn("0.100\t0.500\tHello", (output / "result.tsv").read_text())
             self.assertIn(
                 "00:00:00,000 --> 00:00:02,345",

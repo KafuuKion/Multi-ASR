@@ -18,6 +18,33 @@ struct ASRModel: Identifiable, Sendable {
     var isAvailable: Bool { downloadState == "available" }
 }
 
+enum TimeDisplayPrecision: Int, CaseIterable, Identifiable {
+    case seconds = 1
+    case hundredMilliseconds = 10
+    case tenMilliseconds = 100
+    case milliseconds = 1_000
+
+    var id: Int { rawValue }
+
+    var label: String {
+        switch self {
+        case .seconds: "1 秒"
+        case .hundredMilliseconds: "100 毫秒"
+        case .tenMilliseconds: "10 毫秒"
+        case .milliseconds: "1 毫秒"
+        }
+    }
+
+    var fractionDigits: Int {
+        switch self {
+        case .seconds: 0
+        case .hundredMilliseconds: 1
+        case .tenMilliseconds: 2
+        case .milliseconds: 3
+        }
+    }
+}
+
 @MainActor
 final class AppViewModel: ObservableObject {
     @Published var importedURL: URL?
@@ -30,6 +57,8 @@ final class AppViewModel: ObservableObject {
     @Published var selectedModelID = "qwen3-asr-0.6b-fp16"
     @Published var taskState = "等待文件"
     @Published var progress = 0.0
+    @Published private(set) var waveformSamples: [Double] = []
+    @Published private(set) var waveformState = "尚未读取"
     @Published var isWorking = false
     @Published var errorMessage: String?
     @Published private(set) var saveState = "未保存"
@@ -66,6 +95,12 @@ final class AppViewModel: ObservableObject {
         Task { await refreshModels() }
     }
 
+    init(backend: BackendClient, store: TranscriptStore) {
+        self.backend = backend
+        self.store = store
+        Task { await refreshModels() }
+    }
+
     func importFile(_ url: URL) {
         autosaveTask?.cancel()
         revisionTask?.cancel()
@@ -82,6 +117,8 @@ final class AppViewModel: ObservableObject {
         exportedFiles = []
         activeSegmentID = nil
         progress = 0
+        waveformSamples = []
+        waveformState = "正在读取波形"
         saveState = "读取记录"
         taskState = "读取文件"
         errorMessage = nil
@@ -110,6 +147,17 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func setSelectionStart(seconds: Double) {
+        let upperBound = max(0, parsedSelectionEnd - 0.001)
+        selectionStart = Self.formatTimestamp(min(max(seconds, 0), upperBound))
+    }
+
+    func setSelectionEnd(seconds: Double) {
+        let lowerBound = parsedSelectionStart + 0.001
+        let upperBound = mediaDurationSeconds > 0 ? mediaDurationSeconds : max(lowerBound, seconds)
+        selectionEnd = Self.formatTimestamp(min(max(seconds, lowerBound), upperBound))
+    }
+
     func startTranscription() {
         guard let backend, let importedURL else { return }
         guard let start = Self.parseTimestamp(selectionStart),
@@ -125,7 +173,7 @@ final class AppViewModel: ObservableObject {
         cancellationRequested = false
         isWorking = true
         progress = 0
-        taskState = "正在转录"
+        taskState = "正在准备后端"
         errorMessage = nil
 
         Task {
@@ -161,7 +209,18 @@ final class AppViewModel: ObservableObject {
                 let invocation = backend.start(arguments: arguments)
                 transcriptionInvocation = invocation
                 if cancellationRequested { invocation.cancel() }
+                let startupWatchdog = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(10))
+                    guard !Task.isCancelled, let self,
+                          isWorking, taskState == "正在准备后端" else { return }
+                    cancellationRequested = true
+                    invocation.cancel()
+                    taskState = "启动超时"
+                    errorMessage = "后端在 10 秒内没有返回启动状态，任务已停止。"
+                }
+                defer { startupWatchdog.cancel() }
                 for try await message in invocation.events {
+                    startupWatchdog.cancel()
                     consumeTranscription(message)
                 }
             } catch {
@@ -274,11 +333,12 @@ final class AppViewModel: ObservableObject {
                 )
                 try document.encodedData().write(to: inputURL, options: .atomic)
 
-                let formats = words.isEmpty ? ["txt", "json", "srt", "vtt"] : ["all"]
+                let formats = words.isEmpty ? ["txt", "txt_timed", "json", "srt", "vtt"] : ["all"]
                 for format in formats {
+                    let fileName = format == "txt_timed" ? "\(baseName).timestamps.txt" : "\(baseName).\(format)"
                     let outputPath = format == "all"
                         ? directory.path
-                        : directory.appending(path: "\(baseName).\(format)").path
+                        : directory.appending(path: fileName).path
                     for try await message in backend.events(
                         arguments: [
                             "export.write", inputURL.path,
@@ -300,7 +360,7 @@ final class AppViewModel: ObservableObject {
                     }
                 }
                 exportState = words.isEmpty
-                    ? "已导出 4 个格式 · TSV 需先对齐"
+                    ? "已导出 5 个格式 · TSV 需先对齐"
                     : "已导出 \(exportedFiles.count) 个格式"
             } catch {
                 exportState = "导出失败"
@@ -375,7 +435,8 @@ final class AppViewModel: ObservableObject {
     }
 
     var canTranscribe: Bool {
-        importedURL != nil && selectedModel?.isAvailable == true && !isWorking && documentID != nil
+        importedURL != nil && selectedModel?.isAvailable == true && !isWorking
+            && !isAligning && !isExporting && documentID != nil
     }
 
     var canAlign: Bool {
@@ -407,6 +468,7 @@ final class AppViewModel: ObservableObject {
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         do {
+            var probeSucceeded = false
             for try await message in backend.events(arguments: ["file.probe", url.path]) {
                 if message.event == "file.probe.result",
                    let file = message["file"]?.objectValue,
@@ -425,11 +487,15 @@ final class AppViewModel: ObservableObject {
                         saveState = "保存不可用"
                     }
                     taskState = "准备就绪"
+                    probeSucceeded = true
                 } else if message.event.hasSuffix(".error") {
                     taskState = "文件不可用"
                     saveState = "未保存"
                     errorMessage = message.errorMessage ?? "无法读取媒体文件。"
                 }
+            }
+            if probeSucceeded {
+                await loadWaveform(url, backend: backend)
             }
         } catch {
             taskState = "文件不可用"
@@ -438,10 +504,29 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    private func loadWaveform(_ url: URL, backend: BackendClient) async {
+        do {
+            for try await message in backend.events(
+                arguments: ["waveform.extract", url.path, "--samples", "160"]
+            ) {
+                if message.event == "waveform.result" {
+                    waveformSamples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? []
+                    waveformState = waveformSamples.isEmpty ? "波形不可用" : "已读取波形"
+                } else if message.event == "waveform.error" {
+                    waveformSamples = []
+                    waveformState = "波形不可用"
+                }
+            }
+        } catch {
+            waveformSamples = []
+            waveformState = "波形不可用"
+        }
+    }
+
     private func consumeTranscription(_ message: BackendMessage) {
         switch message.event {
         case "transcription.started":
-            taskState = "模型正在处理"
+            taskState = "正在加载模型并识别"
         case "transcription.progress":
             if let value = message["progress"]?.doubleValue {
                 progress = value > 1 ? value / 100 : value
@@ -557,13 +642,23 @@ final class AppViewModel: ObservableObject {
         )
     }
 
-    static func formatTimestamp(_ seconds: Double) -> String {
-        let milliseconds = max(0, Int((seconds * 1_000).rounded()))
-        let hours = milliseconds / 3_600_000
-        let minutes = (milliseconds / 60_000) % 60
-        let wholeSeconds = (milliseconds / 1_000) % 60
-        let remainder = milliseconds % 1_000
-        return String(format: "%02d:%02d:%02d.%03d", hours, minutes, wholeSeconds, remainder)
+    nonisolated static func formatTimestamp(
+        _ seconds: Double,
+        precision: TimeDisplayPrecision = .milliseconds
+    ) -> String {
+        let scale = precision.rawValue
+        let units = max(0, Int((seconds * Double(scale)).rounded()))
+        let hours = units / (3_600 * scale)
+        let minutes = (units / (60 * scale)) % 60
+        let wholeSeconds = (units / scale) % 60
+        guard precision.fractionDigits > 0 else {
+            return String(format: "%02d:%02d:%02d", hours, minutes, wholeSeconds)
+        }
+        let remainder = units % scale
+        return String(
+            format: "%02d:%02d:%02d.%0*d",
+            hours, minutes, wholeSeconds, precision.fractionDigits, remainder
+        )
     }
 
     static func parseTimestamp(_ value: String) -> Double? {

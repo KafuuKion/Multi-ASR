@@ -146,12 +146,16 @@ private final class BackendProcessHandle: @unchecked Sendable {
     private var process: Process?
     private var cancellationRequested = false
 
-    func attach(_ process: Process) -> Bool {
+    func attach(_ process: Process) {
         lock.lock()
-        defer { lock.unlock() }
-        guard !cancellationRequested else { return false }
         self.process = process
-        return true
+        let shouldCancel = cancellationRequested
+        lock.unlock()
+        if shouldCancel {
+            DispatchQueue.global(qos: .userInitiated).async {
+                process.terminate()
+            }
+        }
     }
 
     func detach() {
@@ -165,8 +169,10 @@ private final class BackendProcessHandle: @unchecked Sendable {
         cancellationRequested = true
         let runningProcess = process
         lock.unlock()
-        if runningProcess?.isRunning == true {
-            runningProcess?.terminate()
+        if let runningProcess {
+            DispatchQueue.global(qos: .userInitiated).async {
+                runningProcess.terminate()
+            }
         }
     }
 
@@ -233,9 +239,7 @@ struct BackendClient: Sendable {
                     process.environment = environment
 
                     try process.run()
-                    if !processHandle.attach(process) {
-                        process.terminate()
-                    }
+                    processHandle.attach(process)
                     let diagnosticTask = Task.detached {
                         stderr.fileHandleForReading.readDataToEndOfFile()
                     }

@@ -1,6 +1,6 @@
 # Multi-ASR 项目地图
 
-更新日期：2026-08-28
+更新日期：2026-08-29
 
 ## 协作入口
 
@@ -18,8 +18,8 @@
 
 | 路径 | 职责 | 当前状态 |
 |---|---|---|
-| `app/` | SwiftUI macOS 文件工作台、播放、编辑和后续麦克风界面 | 已接入可取消转录、播放同步、SQLite 修订、字词对齐与五格式导出；进入集中人工验收 |
-| `backend/` | Python 3.12 MLX 转录、时间对齐与模型管理 | 文件探测、模型管理、应用级逐块转录、SIGTERM 取消、字词对齐和导出已建立 |
+| `app/` | SwiftUI macOS 文件工作台、播放、编辑和后续麦克风界面 | 文件 MVP 已接入真实波形选区、可取消转录、播放同步、SQLite 修订、字词对齐、六种导出和内存压力提示 |
+| `backend/` | Python 3.12 MLX 转录、时间对齐与模型管理 | 已建立文件/波形探测、监督式可取消 MLX worker、字词对齐和六种导出 |
 | `backend/pyproject.toml` | 后端 Python 版本与精确依赖清单 | 已建立 |
 | `backend/uv.lock` | 可复现的后端依赖锁文件 | 已建立 |
 | `backend/model_catalog.json` | 固定模型来源、revision、体积、能力和本地目录 | 已建立 |
@@ -27,13 +27,14 @@
 | `docs/` | 项目章程、决策、状态和功能规格 | 已建立 |
 | `docs/BACKEND_PROTOCOL.md` | SwiftUI 与 Python 的逐行 JSON 子进程协议 | 已建立 |
 | `docs/FILE_TRANSCRIPTION_SPEC.md` | 文件选区、播放同步、时间戳、导出、编辑与历史规格 | 已建立 |
-| `docs/MANUAL_ACCEPTANCE.md` | 原生工作台导入、播放、转录、编辑、对齐与导出集中人工验收 | 待用户执行 |
+| `docs/MANUAL_ACCEPTANCE.md` | 原生工作台导入、播放、转录、编辑、对齐与导出集中人工验收 | 首轮问题已修复，待用户复验 |
+| `docs/LOCAL_APP.md` | 本机 `.app` 构建、运行条件和统一检查说明 | 已建立 |
 | `docs/KARAOKE_AUTHORING_ASSESSMENT.md` | 歌词打轴、ニコカラ现有工具与是否自研评估 | 已建立 |
 | `docs/DESIGN_SYSTEM.md` | Liquid Glass、色彩、回退与可访问性规范 | 已建立 |
 | `docs/MODEL_STRATEGY.md` | 模型目录、显示规则和未来换模流程 | 已建立 |
 | `docs/mockups/selected-b-file-first.html` | 当前文件优先方案 B 视觉规格 | 已建立 |
 | `docs/mockups/` | 原始方案比较与较早视觉迭代 | 已建立 |
-| `scripts/` | 环境检查、模型准备、格式样本和测试数据处理 | 后端初始化和烟雾音频生成脚本已建立 |
+| `scripts/` | 环境检查、模型准备、打包和统一测试 | 已建立后端初始化、烟雾音频、MVP 硬超时检查和本机 App 打包 |
 | `tests/` | 后端、协议、导出、数据层与应用测试 | 后端诊断、媒体、模型、转录、对齐和导出测试已建立 |
 | `data/` | 测试媒体说明、格式矩阵、测试结果与可追溯数据 | 准备说明和首次真实转录、对齐、导出结果已建立 |
 | `data/private/` | 用户本机私有测试音频与视频，不进入 Git | 待用户按需放入 |

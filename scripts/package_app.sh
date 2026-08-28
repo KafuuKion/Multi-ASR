@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP="$ROOT/dist/Multi-ASR.app"
+MACOS="$APP/Contents/MacOS"
+
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+  swift build --package-path "$ROOT/app" --configuration release --disable-sandbox --jobs 1
+mkdir -p "$MACOS"
+cp -f "$ROOT/app/.build/release/MultiASRApp" "$MACOS/MultiASRApp"
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+  <key>CFBundleExecutable</key><string>MultiASRApp</string>
+  <key>CFBundleIdentifier</key><string>local.multi-asr.app</string>
+  <key>CFBundleName</key><string>Multi-ASR</string>
+  <key>CFBundleDisplayName</key><string>Multi-ASR</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+codesign --force --deep --sign - "$APP"
+echo "$APP"

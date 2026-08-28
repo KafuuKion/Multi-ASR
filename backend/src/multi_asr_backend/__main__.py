@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import signal
+import uuid
 from collections.abc import Sequence
 
 from .alignment import AlignmentError, run_alignment
@@ -12,7 +14,7 @@ from .exporters import ExportError, write_exports
 from .media_probe import MediaProbeError, build_file_probe_result
 from .model_catalog import build_model_list_result
 from .model_download import ModelDownloadError, download_model
-from .transcription import TranscriptionError, run_transcription
+from .transcription import TranscriptionCancelled, TranscriptionError, run_transcription
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,6 +40,12 @@ def build_parser() -> argparse.ArgumentParser:
     transcription_parser.add_argument("--start-seconds", type=float, default=0.0)
     transcription_parser.add_argument("--end-seconds", type=float)
     transcription_parser.add_argument("--language")
+    transcription_parser.add_argument(
+        "--chunk-seconds",
+        type=float,
+        default=120.0,
+        help="Application-level chunk duration used for progressive segment output",
+    )
     alignment_parser = subparsers.add_parser(
         "alignment.start",
         help="Align confirmed text to a selected range with the downloaded aligner",
@@ -73,7 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _write_event(event: dict[str, object]) -> None:
-    print(json.dumps(event, ensure_ascii=False, separators=(",", ":")))
+    print(json.dumps(event, ensure_ascii=False, separators=(",", ":")), flush=True)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -96,6 +104,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
 
     if args.command == "transcription.start":
+        task_id = str(uuid.uuid4())
+        previous_handler = signal.getsignal(signal.SIGTERM)
+
+        def cancel_transcription(_signum: int, _frame: object) -> None:
+            raise TranscriptionCancelled(task_id, args.path)
+
+        signal.signal(signal.SIGTERM, cancel_transcription)
         try:
             run_transcription(
                 args.path,
@@ -103,12 +118,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 start_seconds=args.start_seconds,
                 end_seconds=args.end_seconds,
                 language=args.language,
+                chunk_seconds=args.chunk_seconds,
+                task_id=task_id,
                 emit=_write_event,
             )
             return 0
+        except TranscriptionCancelled as canceled:
+            _write_event(canceled.as_event())
+            return 130
         except TranscriptionError as error:
-            _write_event(error.as_event())
+            _write_event(error.as_event(task_id))
             return 2
+        finally:
+            signal.signal(signal.SIGTERM, previous_handler)
 
     if args.command == "alignment.start":
         try:

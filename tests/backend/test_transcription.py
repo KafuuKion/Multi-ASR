@@ -133,6 +133,96 @@ class TranscriptionTests(unittest.TestCase):
             self.assertTrue(output.is_file())
             self.assertGreater(output.stat().st_size, 44)
 
+    def test_application_chunks_emit_segments_before_next_chunk(self) -> None:
+        events: list[dict] = []
+        extracted_ranges: list[tuple[float, float]] = []
+        transcriber_calls = 0
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "sample.wav"
+            source.touch()
+
+            def fake_extract(
+                _source: Path,
+                _output: Path,
+                start: float,
+                end: float,
+            ) -> None:
+                extracted_ranges.append((start, end))
+
+            def fake_transcriber(*_: object, **kwargs: object) -> object:
+                nonlocal transcriber_calls
+                index = transcriber_calls
+                transcriber_calls += 1
+                kwargs["on_progress"](
+                    {
+                        "event": "chunk_completed",
+                        "progress": 1.0,
+                        "processed_audio_sec": 5.0 if index < 2 else 2.0,
+                    }
+                )
+                duration = 5.0 if index < 2 else 2.0
+                return SimpleNamespace(
+                    text=f"part {index}",
+                    language="English",
+                    chunks=[
+                        {
+                            "text": f"part {index}",
+                            "start": 0.0,
+                            "end": duration,
+                            "language": "English",
+                            "finish_reason": "stop",
+                            "truncated": False,
+                        }
+                    ],
+                    finish_reason="stop",
+                    truncated=False,
+                )
+
+            with (
+                patch(
+                    "multi_asr_backend.transcription.build_file_probe_result",
+                    return_value={"file": {"audioStreamCount": 1, "durationSeconds": 30.0}},
+                ),
+                patch(
+                    "multi_asr_backend.transcription._resolve_model",
+                    return_value={"localPath": "/model"},
+                ),
+                patch("multi_asr_backend.transcription._extract_selection", side_effect=fake_extract),
+            ):
+                complete = run_transcription(
+                    source,
+                    start_seconds=10.0,
+                    end_seconds=22.0,
+                    chunk_seconds=5.0,
+                    task_id="task-progressive",
+                    emit=events.append,
+                    transcriber=fake_transcriber,
+                )
+
+        self.assertEqual(extracted_ranges, [(10.0, 15.0), (15.0, 20.0), (20.0, 22.0)])
+        self.assertEqual(
+            [event["event"] for event in events],
+            [
+                "transcription.started",
+                "transcription.progress",
+                "transcription.segment",
+                "transcription.progress",
+                "transcription.segment",
+                "transcription.progress",
+                "transcription.segment",
+                "transcription.complete",
+            ],
+        )
+        segments = [event for event in events if event["event"] == "transcription.segment"]
+        self.assertEqual(
+            [(segment["startSeconds"], segment["endSeconds"]) for segment in segments],
+            [(10.0, 15.0), (15.0, 20.0), (20.0, 22.0)],
+        )
+        progress = [event["progress"] for event in events if event["event"] == "transcription.progress"]
+        self.assertEqual(progress, [5.0 / 12.0, 10.0 / 12.0, 1.0])
+        self.assertEqual(complete["text"], "part 0 part 1 part 2")
+        self.assertEqual(complete["applicationChunkCount"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -280,10 +280,16 @@ struct ContentView: View {
                     ProgressView(value: viewModel.progress)
                     Text(viewModel.isWorking ? "结果会在后端返回段落时加入工作区" : "播放与转录分别控制")
                         .font(.caption).foregroundStyle(.secondary)
-                    Button("开始转录", systemImage: "text.badge.plus") {
-                        viewModel.startTranscription()
+                    if viewModel.isWorking {
+                        Button("取消转录", systemImage: "stop.circle") {
+                            viewModel.cancelTranscription()
+                        }
+                    } else {
+                        Button("开始转录", systemImage: "text.badge.plus") {
+                            viewModel.startTranscription()
+                        }
+                        .disabled(!viewModel.canTranscribe)
                     }
-                    .disabled(!viewModel.canTranscribe)
                 }
                 inspectorCard(
                     "识别模型",

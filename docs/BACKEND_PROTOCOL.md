@@ -121,19 +121,22 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend model.download qwen3-asr-
 PYTHONPATH=backend/src python3.12 -m multi_asr_backend transcription.start "/absolute/path/to/media.m4a" --model-id qwen3-asr-0.6b-fp16 --start-seconds 12.5 --end-seconds 42.5
 ```
 
-`--start-seconds` 默认 `0`；省略 `--end-seconds` 时处理到文件末尾；`--language` 可选，省略时由模型识别。事件顺序：
+`--start-seconds` 默认 `0`；省略 `--end-seconds` 时处理到文件末尾；`--language` 可选，省略时由模型识别。`--chunk-seconds` 默认 `120`，决定应用级顺序分块长度；同一进程内复用已加载模型。事件顺序：
 
 1. `transcription.started`
-2. 零个或多个 `transcription.progress`
-3. 一个或多个 `transcription.segment`
-4. `transcription.complete`
+2. 每个应用分块的零个或多个 `transcription.progress`
+3. 每个应用分块完成后立即输出一个或多个 `transcription.segment`
+4. 全部完成后输出 `transcription.complete`
 
-段落的 `startSeconds` 和 `endSeconds` 使用原文件时间轴，即已加回选区起点。完成事件包含全文、最终语言、耗时、截断状态和模型 ID。当前原型在上游整次调用完成后输出段落；长文件逐块即时输出将在文件原型验证后补齐。
+段落的 `startSeconds` 和 `endSeconds` 使用原文件时间轴，即已加回选区和应用分块起点。`transcription.progress` 的 `chunkIndex`、`totalChunks`、`processedAudioSeconds` 和 `audioDurationSeconds` 使用整个选区口径，不使用上游分块的局部口径。
+
+取消不是启动另一个无关的 CLI 进程。Swift 对当前 `transcription.start` 子进程发送 SIGTERM；后端捕获后退出当前推理、离开临时目录作用域、输出 `transcription.canceled`，并以状态码 `130` 结束。应用保留取消前已经发布的段落。若原生推理暂时不能响应 Python 信号，取消会在控制权返回 Python 时完成。
 
 失败时返回 `transcription.error`，退出码为 `2`。当前错误码：
 
 - `file_not_found`
 - `invalid_range`
+- `invalid_chunk_size`
 - `no_audio_stream`
 - `model_not_found`
 - `model_unavailable`
@@ -189,11 +192,9 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/p
 
 ## 4. 下一批协议
 
-文件转录、对齐和导出原型通过后增加：
+当前一命令一进程模式已通过进程生命周期实现取消，并保持 ASR 与 ForcedAligner 不共存。后续协议包括：
 
-1. `transcription.cancel`：取消正在处理的分块任务并清理临时文件。
-2. `model.unload`：长驻子进程模式下显式卸载当前模型并报告内存状态。
-3. `transcription.segment` 的逐块即时输出：不等待整次上游调用结束。
-4. 后续流式麦克风会话事件。
+1. `model.unload`：仅在未来改成长驻子进程时显式卸载当前模型并报告内存状态。
+2. 后续流式麦克风会话事件。
 
 每个命令的字段必须在实现前补入本文档，不能只存在于代码中。

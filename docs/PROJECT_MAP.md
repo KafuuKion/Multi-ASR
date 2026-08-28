@@ -18,8 +18,8 @@
 
 | 路径 | 职责 | 当前状态 |
 |---|---|---|
-| `app/` | SwiftUI macOS 文件工作台、播放、编辑和后续麦克风界面 | 已接入后端 JSONL、AVFoundation 播放同步、SQLite 自动保存与不可变修订；对齐和导出 UI 待接入 |
-| `backend/` | Python 3.12 MLX 转录、时间对齐与模型管理 | 文件探测、模型管理、选区转录、字词对齐和导出原型已建立 |
+| `app/` | SwiftUI macOS 文件工作台、播放、编辑和后续麦克风界面 | 已接入可取消后端 JSONL、AVFoundation 播放同步、SQLite 自动保存与不可变修订；对齐和导出 UI 待接入 |
+| `backend/` | Python 3.12 MLX 转录、时间对齐与模型管理 | 文件探测、模型管理、应用级逐块转录、SIGTERM 取消、字词对齐和导出已建立 |
 | `backend/pyproject.toml` | 后端 Python 版本与精确依赖清单 | 已建立 |
 | `backend/uv.lock` | 可复现的后端依赖锁文件 | 已建立 |
 | `backend/model_catalog.json` | 固定模型来源、revision、体积、能力和本地目录 | 已建立 |

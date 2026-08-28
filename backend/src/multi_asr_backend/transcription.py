@@ -1,4 +1,4 @@
-"""Synchronous file transcription prototype with JSONL events."""
+"""Progressive selected-range transcription with JSONL events."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from . import PROTOCOL_VERSION
 from .media_probe import MediaProbeError, build_file_probe_result
 from .model_catalog import build_model_list_result
 
+DEFAULT_APPLICATION_CHUNK_SECONDS = 120.0
 EventWriter = Callable[[dict[str, Any]], None]
 Transcriber = Callable[..., Any]
 
@@ -37,6 +38,24 @@ class TranscriptionError(RuntimeError):
         if task_id is not None:
             event["taskId"] = task_id
         return event
+
+
+class TranscriptionCancelled(Exception):
+    """Raised by the CLI SIGTERM handler so temporary files unwind cleanly."""
+
+    def __init__(self, task_id: str, path: str | Path) -> None:
+        super().__init__("Transcription was canceled.")
+        self.task_id = task_id
+        self.path = Path(path).expanduser().resolve()
+
+    def as_event(self) -> dict[str, Any]:
+        return {
+            "protocolVersion": PROTOCOL_VERSION,
+            "event": "transcription.canceled",
+            "taskId": self.task_id,
+            "sourcePath": str(self.path),
+            "reason": "user",
+        }
 
 
 def _default_transcriber(*args: Any, **kwargs: Any) -> Any:
@@ -68,6 +87,18 @@ def _validate_range(start_seconds: float, end_seconds: float | None, duration: f
     if start_seconds < 0 or effective_end <= start_seconds or start_seconds >= duration:
         raise ValueError("Requested time range is outside the media duration.")
     return min(effective_end, duration)
+
+
+def _application_chunks(start_seconds: float, end_seconds: float, chunk_seconds: float) -> list[tuple[float, float]]:
+    if chunk_seconds <= 0:
+        raise ValueError("Application chunk duration must be greater than zero.")
+    chunks: list[tuple[float, float]] = []
+    cursor = start_seconds
+    while cursor < end_seconds:
+        chunk_end = min(cursor + chunk_seconds, end_seconds)
+        chunks.append((cursor, chunk_end))
+        cursor = chunk_end
+    return chunks
 
 
 def _extract_selection(
@@ -109,18 +140,43 @@ def _extract_selection(
         raise TranscriptionError("ffmpeg_failed", message, source_path)
 
 
-def _progress_event(task_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+def _progress_event(
+    task_id: str,
+    payload: dict[str, Any],
+    *,
+    application_chunk_index: int,
+    total_application_chunks: int,
+    chunk_start_seconds: float,
+    selection_start_seconds: float,
+    selection_duration_seconds: float,
+    application_chunk_duration: float,
+) -> dict[str, Any]:
+    local_processed = payload.get("processed_audio_sec")
+    if local_processed is None:
+        local_progress = float(payload.get("progress") or 0.0)
+        local_processed = application_chunk_duration * min(max(local_progress, 0.0), 1.0)
+    processed = min(
+        selection_duration_seconds,
+        chunk_start_seconds - selection_start_seconds + float(local_processed),
+    )
     return {
         "protocolVersion": PROTOCOL_VERSION,
         "event": "transcription.progress",
         "taskId": task_id,
         "stage": payload.get("event"),
-        "progress": payload.get("progress"),
-        "chunkIndex": payload.get("chunk_index"),
-        "totalChunks": payload.get("total_chunks"),
-        "processedAudioSeconds": payload.get("processed_audio_sec"),
-        "audioDurationSeconds": payload.get("audio_duration_sec"),
+        "progress": processed / selection_duration_seconds,
+        "chunkIndex": application_chunk_index,
+        "totalChunks": total_application_chunks,
+        "processedAudioSeconds": processed,
+        "audioDurationSeconds": selection_duration_seconds,
     }
+
+
+def _join_transcripts(parts: list[str], language: str) -> str:
+    cleaned = [part.strip() for part in parts if part.strip()]
+    normalized = language.strip().lower()
+    joiner = "" if normalized in {"chinese", "cantonese", "japanese", "korean", "zh", "yue", "ja", "ko"} else " "
+    return joiner.join(cleaned)
 
 
 def run_transcription(
@@ -130,11 +186,12 @@ def run_transcription(
     start_seconds: float = 0.0,
     end_seconds: float | None = None,
     language: str | None = None,
+    chunk_seconds: float = DEFAULT_APPLICATION_CHUNK_SECONDS,
     task_id: str | None = None,
     emit: EventWriter,
     transcriber: Transcriber = _default_transcriber,
 ) -> dict[str, Any]:
-    """Run one selected-range transcription and emit protocol events."""
+    """Transcribe application chunks serially and emit each result immediately."""
 
     path = Path(input_path).expanduser().resolve()
     task_id = task_id or str(uuid.uuid4())
@@ -152,8 +209,10 @@ def run_transcription(
         raise TranscriptionError("invalid_range", "Media duration is unavailable.", path)
     try:
         effective_end = _validate_range(start_seconds, end_seconds, duration)
+        application_chunks = _application_chunks(start_seconds, effective_end, chunk_seconds)
     except ValueError as error:
-        raise TranscriptionError("invalid_range", str(error), path) from error
+        code = "invalid_chunk_size" if chunk_seconds <= 0 else "invalid_range"
+        raise TranscriptionError(code, str(error), path) from error
 
     model = _resolve_model(model_id)
     emit(
@@ -166,65 +225,94 @@ def run_transcription(
             "startSeconds": start_seconds,
             "endSeconds": effective_end,
             "language": language,
+            "chunkSeconds": chunk_seconds,
+            "totalChunks": len(application_chunks),
         }
     )
 
     started_at = time.monotonic()
+    selection_duration = effective_end - start_seconds
+    transcript_parts: list[str] = []
+    detected_languages: list[str] = []
+    finish_reason: str | None = None
+    truncated = False
+    segment_index = 0
+
     try:
         with tempfile.TemporaryDirectory(prefix="multi-asr-") as directory:
-            selection_path = Path(directory) / "selection.wav"
-            _extract_selection(path, selection_path, start_seconds, effective_end)
-            result = transcriber(
-                str(selection_path),
-                model=model["localPath"],
-                language=language,
-                return_chunks=True,
-                on_progress=lambda payload: emit(_progress_event(task_id, payload)),
-                verbose=False,
-            )
-    except TranscriptionError:
+            for application_index, (chunk_start, chunk_end) in enumerate(application_chunks):
+                chunk_path = Path(directory) / f"chunk-{application_index:05d}.wav"
+                _extract_selection(path, chunk_path, chunk_start, chunk_end)
+                chunk_duration = chunk_end - chunk_start
+                result = transcriber(
+                    str(chunk_path),
+                    model=model["localPath"],
+                    language=language,
+                    return_chunks=True,
+                    on_progress=lambda payload, index=application_index, start=chunk_start, duration=chunk_duration: emit(
+                        _progress_event(
+                            task_id,
+                            payload,
+                            application_chunk_index=index,
+                            total_application_chunks=len(application_chunks),
+                            chunk_start_seconds=start,
+                            selection_start_seconds=start_seconds,
+                            selection_duration_seconds=selection_duration,
+                            application_chunk_duration=duration,
+                        )
+                    ),
+                    verbose=False,
+                )
+                transcript_parts.append(result.text)
+                detected_languages.append(result.language)
+                finish_reason = result.finish_reason or finish_reason
+                truncated = truncated or bool(result.truncated)
+
+                result_chunks = result.chunks or [
+                    {
+                        "text": result.text,
+                        "start": 0.0,
+                        "end": chunk_duration,
+                        "language": result.language,
+                        "finish_reason": result.finish_reason,
+                        "truncated": result.truncated,
+                    }
+                ]
+                for result_chunk in result_chunks:
+                    emit(
+                        {
+                            "protocolVersion": PROTOCOL_VERSION,
+                            "event": "transcription.segment",
+                            "taskId": task_id,
+                            "segmentIndex": segment_index,
+                            "applicationChunkIndex": application_index,
+                            "startSeconds": chunk_start + float(result_chunk["start"]),
+                            "endSeconds": chunk_start + float(result_chunk["end"]),
+                            "text": result_chunk["text"],
+                            "language": result_chunk.get("language") or result.language,
+                            "finishReason": result_chunk.get("finish_reason"),
+                            "truncated": bool(result_chunk.get("truncated", False)),
+                        }
+                    )
+                    segment_index += 1
+    except (TranscriptionError, TranscriptionCancelled):
         raise
     except Exception as error:
         raise TranscriptionError("transcription_failed", str(error), path) from error
 
-    chunks = result.chunks or [
-        {
-            "text": result.text,
-            "start": 0.0,
-            "end": effective_end - start_seconds,
-            "chunk_index": 0,
-            "language": result.language,
-            "finish_reason": result.finish_reason,
-            "truncated": result.truncated,
-        }
-    ]
-    for chunk in chunks:
-        emit(
-            {
-                "protocolVersion": PROTOCOL_VERSION,
-                "event": "transcription.segment",
-                "taskId": task_id,
-                "segmentIndex": int(chunk.get("chunk_index", 0)),
-                "startSeconds": start_seconds + float(chunk["start"]),
-                "endSeconds": start_seconds + float(chunk["end"]),
-                "text": chunk["text"],
-                "language": chunk.get("language") or result.language,
-                "finishReason": chunk.get("finish_reason"),
-                "truncated": bool(chunk.get("truncated", False)),
-            }
-        )
-
+    final_language = detected_languages[-1] if detected_languages else (language or "")
     complete = {
         "protocolVersion": PROTOCOL_VERSION,
         "event": "transcription.complete",
         "taskId": task_id,
         "modelId": model_id,
-        "text": result.text,
-        "language": result.language,
-        "segmentCount": len(chunks),
+        "text": _join_transcripts(transcript_parts, final_language),
+        "language": final_language,
+        "segmentCount": segment_index,
+        "applicationChunkCount": len(application_chunks),
         "elapsedSeconds": time.monotonic() - started_at,
-        "finishReason": result.finish_reason,
-        "truncated": bool(result.truncated),
+        "finishReason": finish_reason,
+        "truncated": truncated,
         "modelLoaded": True,
     }
     emit(complete)

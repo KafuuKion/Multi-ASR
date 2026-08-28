@@ -64,6 +64,10 @@ private struct DynamicCodingKey: CodingKey {
 struct BackendMessage: Decodable, Sendable {
     let values: [String: JSONValue]
 
+    init(values: [String: JSONValue]) {
+        self.values = values
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DynamicCodingKey.self)
         var values: [String: JSONValue] = [:]
@@ -137,6 +141,59 @@ enum BackendClientError: LocalizedError, Sendable {
     }
 }
 
+private final class BackendProcessHandle: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancellationRequested = false
+
+    func attach(_ process: Process) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !cancellationRequested else { return false }
+        self.process = process
+        return true
+    }
+
+    func detach() {
+        lock.lock()
+        process = nil
+        lock.unlock()
+    }
+
+    func cancel() {
+        lock.lock()
+        cancellationRequested = true
+        let runningProcess = process
+        lock.unlock()
+        if runningProcess?.isRunning == true {
+            runningProcess?.terminate()
+        }
+    }
+
+    var wasCancellationRequested: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancellationRequested
+    }
+}
+
+struct BackendInvocation: Sendable {
+    let events: AsyncThrowingStream<BackendMessage, Error>
+    private let processHandle: BackendProcessHandle
+
+    fileprivate init(
+        events: AsyncThrowingStream<BackendMessage, Error>,
+        processHandle: BackendProcessHandle
+    ) {
+        self.events = events
+        self.processHandle = processHandle
+    }
+
+    func cancel() {
+        processHandle.cancel()
+    }
+}
+
 struct BackendClient: Sendable {
     let configuration: BackendConfiguration
 
@@ -149,8 +206,18 @@ struct BackendClient: Sendable {
     }
 
     func events(arguments: [String]) -> AsyncThrowingStream<BackendMessage, Error> {
-        AsyncThrowingStream { continuation in
-            let configuration = configuration
+        start(arguments: arguments).events
+    }
+
+    func start(arguments: [String]) -> BackendInvocation {
+        let processHandle = BackendProcessHandle()
+        let configuration = configuration
+        let stream = AsyncThrowingStream<BackendMessage, Error> { continuation in
+            continuation.onTermination = { termination in
+                if case .cancelled = termination {
+                    processHandle.cancel()
+                }
+            }
             Task.detached {
                 do {
                     let process = Process()
@@ -166,13 +233,17 @@ struct BackendClient: Sendable {
                     process.environment = environment
 
                     try process.run()
+                    if !processHandle.attach(process) {
+                        process.terminate()
+                    }
                     let diagnosticTask = Task.detached {
                         stderr.fileHandleForReading.readDataToEndOfFile()
                     }
 
                     let decoder = JSONDecoder()
                     var pending = Data()
-                    var receivedProtocolError = false
+                    var receivedProtocolFailure = false
+                    var receivedCancellation = false
                     while let chunk = try stdout.fileHandleForReading.read(upToCount: 4_096), !chunk.isEmpty {
                         pending.append(chunk)
                         while let newline = pending.firstIndex(of: 0x0A) {
@@ -181,7 +252,8 @@ struct BackendClient: Sendable {
                             guard !lineData.isEmpty else { continue }
                             do {
                                 let message = try decoder.decode(BackendMessage.self, from: lineData)
-                                receivedProtocolError = receivedProtocolError || message.event.hasSuffix(".error")
+                                receivedProtocolFailure = receivedProtocolFailure || message.event.hasSuffix(".error")
+                                receivedCancellation = receivedCancellation || message.event == "transcription.canceled"
                                 continuation.yield(message)
                             } catch {
                                 let line = String(decoding: lineData, as: UTF8.self)
@@ -191,22 +263,40 @@ struct BackendClient: Sendable {
                     }
                     if !pending.isEmpty {
                         let message = try decoder.decode(BackendMessage.self, from: pending)
-                        receivedProtocolError = receivedProtocolError || message.event.hasSuffix(".error")
+                        receivedProtocolFailure = receivedProtocolFailure || message.event.hasSuffix(".error")
+                        receivedCancellation = receivedCancellation || message.event == "transcription.canceled"
                         continuation.yield(message)
                     }
 
                     process.waitUntilExit()
+                    processHandle.detach()
                     let diagnosticData = await diagnosticTask.value
-                    if process.terminationStatus != 0, !receivedProtocolError {
+                    if processHandle.wasCancellationRequested, !receivedCancellation {
+                        continuation.yield(
+                            BackendMessage(
+                                values: [
+                                    "protocolVersion": .number(1),
+                                    "event": .string("transcription.canceled"),
+                                    "reason": .string("user"),
+                                ]
+                            )
+                        )
+                        receivedCancellation = true
+                    }
+                    if process.terminationStatus != 0,
+                       !receivedProtocolFailure,
+                       !receivedCancellation {
                         let diagnostic = String(decoding: diagnosticData, as: UTF8.self)
                             .trimmingCharacters(in: .whitespacesAndNewlines)
                         throw BackendClientError.processFailed(process.terminationStatus, diagnostic)
                     }
                     continuation.finish()
                 } catch {
+                    processHandle.detach()
                     continuation.finish(throwing: error)
                 }
             }
         }
+        return BackendInvocation(events: stream, processHandle: processHandle)
     }
 }

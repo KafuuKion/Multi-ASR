@@ -40,6 +40,8 @@ final class AppViewModel: ObservableObject {
     private var documentID: String?
     private var autosaveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
+    private var transcriptionInvocation: BackendInvocation?
+    private var cancellationRequested = false
 
     init() {
         do {
@@ -109,23 +111,31 @@ final class AppViewModel: ObservableObject {
 
         autosaveTask?.cancel()
         revisionTask?.cancel()
+        cancellationRequested = false
         isWorking = true
         progress = 0
         taskState = "正在转录"
         errorMessage = nil
 
         Task {
+            defer {
+                transcriptionInvocation = nil
+                isWorking = false
+            }
             if !segments.isEmpty {
                 await createRevision(reason: "重新转录前")
             }
             segments = []
             activeSegmentID = nil
             await saveWorkingCopy()
+            guard !cancellationRequested else {
+                taskState = "已取消"
+                return
+            }
 
             let accessed = importedURL.startAccessingSecurityScopedResource()
             defer {
                 if accessed { importedURL.stopAccessingSecurityScopedResource() }
-                isWorking = false
             }
             do {
                 let arguments = [
@@ -134,14 +144,28 @@ final class AppViewModel: ObservableObject {
                     "--start-seconds", String(start),
                     "--end-seconds", String(end),
                 ]
-                for try await message in backend.events(arguments: arguments) {
+                let invocation = backend.start(arguments: arguments)
+                transcriptionInvocation = invocation
+                if cancellationRequested { invocation.cancel() }
+                for try await message in invocation.events {
                     consumeTranscription(message)
                 }
             } catch {
-                taskState = "转录失败"
-                errorMessage = error.localizedDescription
+                if cancellationRequested {
+                    taskState = "已取消"
+                } else {
+                    taskState = "转录失败"
+                    errorMessage = error.localizedDescription
+                }
             }
         }
+    }
+
+    func cancelTranscription() {
+        guard isWorking else { return }
+        cancellationRequested = true
+        taskState = "正在取消"
+        transcriptionInvocation?.cancel()
     }
 
     func updateSegmentText(id: String, text: String) {
@@ -284,6 +308,13 @@ final class AppViewModel: ObservableObject {
             Task {
                 await saveWorkingCopy()
                 await createRevision(reason: "模型转录")
+            }
+        case "transcription.canceled":
+            taskState = "已取消"
+            autosaveTask?.cancel()
+            Task {
+                await saveWorkingCopy()
+                await createRevision(reason: "取消转录")
             }
         case "transcription.error":
             taskState = "转录失败"

@@ -141,14 +141,59 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend transcription.start "/abs
 - `ffmpeg_failed`
 - `transcription_failed`
 
+### `alignment.start`
+
+用途：在 ASR 进程结束后，使用独立 ForcedAligner 进程将已确认文本对齐到媒体选区，输出字词级时间。ASR 与对齐器不得同时驻留。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend alignment.start "/absolute/path/to/media.m4a" --text "confirmed transcript" --language English --start-seconds 12.5 --end-seconds 42.5
+```
+
+事件顺序为 `alignment.started`、零个或多个 `alignment.word`、`alignment.complete`。每个字词的 `startSeconds` 和 `endSeconds` 使用原文件时间轴。日语和韩语需要安装项目锁定的 `aligner` 可选依赖。
+
+失败时返回 `alignment.error`，退出码为 `2`。当前错误码：
+
+- `file_not_found`
+- `invalid_range`
+- `invalid_text`
+- `no_audio_stream`
+- `model_not_found`
+- `model_unavailable`
+- `ffmpeg_unavailable`
+- `ffmpeg_failed`
+- `alignment_failed`
+
+### `export.write`
+
+用途：从同一份结构化转录数据导出 TXT、字词级 TSV、JSON、SRT 和 WebVTT。
+
+输入 JSON 至少包含 `text`、`selectionStartSeconds` 和 `segments`；字词 TSV 还必须包含真实 `words`。每个段落或字词包含 `text`、`startSeconds`、`endSeconds`。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/path/to/result.json" --format all --output "/absolute/path/to/output-directory" --timeline source
+```
+
+`--timeline source` 保留原文件时间；`--timeline selection` 从所有段落和字词时间中减去 `selectionStartSeconds`。不允许负时间、结束早于开始或倒序。缺少字词时间时，TSV 返回错误而不是伪造。
+
+成功返回 `export.result` 和实际文件路径。失败返回 `export.error`，退出码为 `2`。当前错误码：
+
+- `input_not_found`
+- `invalid_input`
+- `invalid_timeline`
+- `missing_words`
+- `output_failed`
+
 ## 4. 下一批协议
 
-文件探测通过后依次增加：
+文件转录、对齐和导出原型通过后增加：
 
-1. `transcription.start`：按开始、结束时间创建文件转录任务。
-2. `transcription.progress`：报告分块进度。
-3. `transcription.segment`：逐段输出文字、语言和时间。
-4. `transcription.complete`：输出最终状态和资源统计。
-5. `alignment.start`：ASR 卸载后启动字词级时间对齐。
+1. `transcription.cancel`：取消正在处理的分块任务并清理临时文件。
+2. `model.unload`：长驻子进程模式下显式卸载当前模型并报告内存状态。
+3. `transcription.segment` 的逐块即时输出：不等待整次上游调用结束。
+4. 后续流式麦克风会话事件。
 
 每个命令的字段必须在实现前补入本文档，不能只存在于代码中。

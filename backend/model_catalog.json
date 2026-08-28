@@ -32,7 +32,7 @@
         "tokenizer_config.json",
         "vocab.json"
       ],
-      "validationState": "unverified",
+      "validationState": "smoke_passed",
       "enabled": true
     },
     {
@@ -102,7 +102,7 @@
         "tokenizer_config.json",
         "vocab.json"
       ],
-      "validationState": "unverified",
+      "validationState": "smoke_passed",
       "enabled": false
     }
   ]

@@ -9,8 +9,9 @@
 - 已建立不加载模型的 `doctor`、`file.probe` 和 `model.list` 命令。
 - 已建立固定 revision 的 `model.download` 和指定范围 `transcription.start` 命令。
 - 已固定三个官方模型条目的来源、revision、预计下载体积和项目内路径。
-- 已下载并真实加载验证 Qwen3-ASR-0.6B FP16；尚未下载 ForcedAligner 和 1.7B。
-- 文件转录原型已可输出进度、段落和完成事件；字词对齐与导出尚未实现。
+- 已下载并真实加载验证 Qwen3-ASR-0.6B FP16 和 Qwen3-ForcedAligner-0.6B FP16；尚未下载 1.7B。
+- 文件转录原型可输出进度、段落和完成事件；独立对齐进程可输出字词时间。
+- 已实现同一数据源的 TXT、字词 TSV、JSON、SRT 和 VTT 导出。
 
 ## 建立环境
 
@@ -53,6 +54,22 @@ PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend transcripti
 ```
 
 该命令通过 FFmpeg 提取选区，使用已下载的 0.6B 模型输出 JSONL 任务、进度、段落和完成事件。段落时间会加回选区起点，保持原文件时间轴。
+
+## 字词级时间对齐
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend alignment.start "/absolute/path/to/media.m4a" --text "confirmed transcript" --language English
+```
+
+该命令在独立进程中加载 ForcedAligner，输出原文件时间轴上的逐词时间。日语和韩语使用 `aligner` 可选依赖。
+
+## 导出
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend export.write "/absolute/path/to/result.json" --format all --output "/absolute/path/to/output" --timeline source
+```
+
+`source` 保留原文件时间，`selection` 让选区从 0 开始。TSV 只使用真实字词时间；缺少字词数据时返回错误。
 
 ## 模型下载边界
 

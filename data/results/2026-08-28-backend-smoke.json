@@ -35,6 +35,35 @@
       "timelineCorrect": true
     }
   ],
+  "alignment": {
+    "modelId": "qwen3-forced-aligner-0.6b-fp16",
+    "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+    "language": "English",
+    "elapsedSeconds": 3.5628514170093695,
+    "wordCount": 10,
+    "words": [
+      {"text": "Multi", "startSeconds": 0.0, "endSeconds": 0.4},
+      {"text": "A", "startSeconds": 0.4, "endSeconds": 1.04},
+      {"text": "S", "startSeconds": 1.04, "endSeconds": 1.2},
+      {"text": "R", "startSeconds": 1.6, "endSeconds": 1.6},
+      {"text": "can", "startSeconds": 1.6, "endSeconds": 1.76},
+      {"text": "transcribe", "startSeconds": 1.84, "endSeconds": 2.72},
+      {"text": "this", "startSeconds": 2.8, "endSeconds": 3.04},
+      {"text": "short", "startSeconds": 3.04, "endSeconds": 3.44},
+      {"text": "English", "startSeconds": 3.6, "endSeconds": 3.76},
+      {"text": "test", "startSeconds": 4.16, "endSeconds": 4.64}
+    ],
+    "timelineMonotonic": true,
+    "withinAudioDuration": true
+  },
+  "exports": {
+    "formats": ["txt", "tsv", "json", "srt", "vtt"],
+    "timeline": "source",
+    "outputDirectory": "outputs/smoke-source",
+    "allFilesWritten": true,
+    "srtCue": "00:00:00,000 --> 00:00:04,773",
+    "zeroDurationWordPreserved": "R at 1.600 seconds"
+  },
   "conclusion": {
     "pipelineSmokePassed": true,
     "accuracyValidated": false,

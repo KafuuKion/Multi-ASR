@@ -6,7 +6,9 @@ import argparse
 import json
 from collections.abc import Sequence
 
+from .alignment import AlignmentError, run_alignment
 from .diagnostics import build_doctor_result
+from .exporters import ExportError, write_exports
 from .media_probe import MediaProbeError, build_file_probe_result
 from .model_catalog import build_model_list_result
 from .model_download import ModelDownloadError, download_model
@@ -36,6 +38,32 @@ def build_parser() -> argparse.ArgumentParser:
     transcription_parser.add_argument("--start-seconds", type=float, default=0.0)
     transcription_parser.add_argument("--end-seconds", type=float)
     transcription_parser.add_argument("--language")
+    alignment_parser = subparsers.add_parser(
+        "alignment.start",
+        help="Align confirmed text to a selected range with the downloaded aligner",
+    )
+    alignment_parser.add_argument("path", help="Path to a local audio or video file")
+    alignment_parser.add_argument("--text", required=True, help="Confirmed transcript text")
+    alignment_parser.add_argument("--language", required=True)
+    alignment_parser.add_argument(
+        "--model-id",
+        default="qwen3-forced-aligner-0.6b-fp16",
+        help="Stable aligner model ID from model.list",
+    )
+    alignment_parser.add_argument("--start-seconds", type=float, default=0.0)
+    alignment_parser.add_argument("--end-seconds", type=float)
+    export_parser = subparsers.add_parser(
+        "export.write",
+        help="Export structured transcript data to text, subtitles, TSV, or JSON",
+    )
+    export_parser.add_argument("input", help="Path to structured transcript JSON")
+    export_parser.add_argument(
+        "--format",
+        choices=("all", "txt", "tsv", "json", "srt", "vtt"),
+        default="all",
+    )
+    export_parser.add_argument("--output", required=True)
+    export_parser.add_argument("--timeline", choices=("source", "selection"), default="source")
     file_probe_parser = subparsers.add_parser(
         "file.probe",
         help="Inspect a local audio or video file without loading a model",
@@ -79,6 +107,37 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             return 0
         except TranscriptionError as error:
+            _write_event(error.as_event())
+            return 2
+
+    if args.command == "alignment.start":
+        try:
+            run_alignment(
+                args.path,
+                text=args.text,
+                language=args.language,
+                model_id=args.model_id,
+                start_seconds=args.start_seconds,
+                end_seconds=args.end_seconds,
+                emit=_write_event,
+            )
+            return 0
+        except AlignmentError as error:
+            _write_event(error.as_event())
+            return 2
+
+    if args.command == "export.write":
+        try:
+            _write_event(
+                write_exports(
+                    args.input,
+                    output=args.output,
+                    export_format=args.format,
+                    timeline=args.timeline,
+                )
+            )
+            return 0
+        except ExportError as error:
             _write_event(error.as_event())
             return 2
 

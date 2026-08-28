@@ -31,3 +31,18 @@ final class BackendClientTests: XCTestCase {
         XCTAssertEqual(asr["validationState"]?.stringValue, "smoke_passed")
     }
 }
+
+
+final class ActiveSegmentTests: XCTestCase {
+    func testPlaybackPositionUsesMostRecentSegmentAcrossGaps() {
+        let segments = [
+            TranscriptSegment(id: "first", startSeconds: 1, endSeconds: 2, text: "A", language: "English"),
+            TranscriptSegment(id: "second", startSeconds: 4, endSeconds: 5, text: "B", language: "English"),
+        ]
+
+        XCTAssertNil(AppViewModel.activeSegmentID(in: segments, at: 0.5))
+        XCTAssertEqual(AppViewModel.activeSegmentID(in: segments, at: 1.5), "first")
+        XCTAssertEqual(AppViewModel.activeSegmentID(in: segments, at: 3.0), "first")
+        XCTAssertEqual(AppViewModel.activeSegmentID(in: segments, at: 4.5), "second")
+    }
+}

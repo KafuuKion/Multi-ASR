@@ -6,9 +6,10 @@ private let accent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
 struct ContentView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @StateObject private var viewModel = AppViewModel()
+    @StateObject private var playback = PlaybackController()
     @State private var showingImporter = false
-    @State private var playbackRate = 1.0
     @State private var showTimestamps = true
+    @State private var isAutoFollowEnabled = true
 
     var body: some View {
         NavigationSplitView {
@@ -36,10 +37,15 @@ struct ContentView: View {
             allowsMultipleSelection: false
         ) { result in
             if case let .success(urls) = result, let url = urls.first {
+                playback.load(url)
                 viewModel.importFile(url)
+                isAutoFollowEnabled = true
             } else if case let .failure(error) = result {
                 viewModel.errorMessage = error.localizedDescription
             }
+        }
+        .onChange(of: playback.currentTimeSeconds) { _, seconds in
+            viewModel.updateActiveSegment(at: seconds)
         }
         .alert(
             "无法完成操作",
@@ -106,37 +112,66 @@ struct ContentView: View {
             }
 
             glassCard {
-                VStack(spacing: 0) {
-                    HStack {
-                        Text("可编辑转录 · 点击时间跳转播放").font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Toggle("显示时间戳", isOn: $showTimestamps).toggleStyle(.switch).controlSize(.small)
-                    }
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    Divider()
-                    if viewModel.segments.isEmpty {
-                        ContentUnavailableView(
-                            viewModel.isWorking ? "正在生成转录" : "尚无转录结果",
-                            systemImage: viewModel.isWorking ? "waveform" : "text.page",
-                            description: Text(viewModel.importedURL == nil ? "先导入一个本地音频或视频文件。" : "确认范围和模型后开始转录。")
-                        )
-                        .frame(maxHeight: .infinity)
-                    } else {
-                        ScrollView {
-                            LazyVStack(spacing: 4) {
-                                ForEach($viewModel.segments) { $segment in
-                                    transcriptRow(segment: $segment)
-                                }
+                transcriptResults
+            }
+
+            playerBar
+        }
+        .padding(18)
+    }
+
+    private var transcriptResults: some View {
+        ScrollViewReader { proxy in
+            VStack(spacing: 0) {
+                HStack {
+                    Text("可编辑转录 · 点击时间跳转播放").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    if !isAutoFollowEnabled {
+                        Button("继续跟随", systemImage: "location.fill") {
+                            isAutoFollowEnabled = true
+                            if let id = viewModel.activeSegmentID {
+                                withAnimation { proxy.scrollTo(id, anchor: .center) }
                             }
-                            .padding(8)
+                        }
+                        .buttonStyle(.plain)
+                        .font(.caption)
+                        .foregroundStyle(accent)
+                    }
+                    Toggle("显示时间戳", isOn: $showTimestamps).toggleStyle(.switch).controlSize(.small)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                Divider()
+                if viewModel.segments.isEmpty {
+                    ContentUnavailableView(
+                        viewModel.isWorking ? "正在生成转录" : "尚无转录结果",
+                        systemImage: viewModel.isWorking ? "waveform" : "text.page",
+                        description: Text(viewModel.importedURL == nil ? "先导入一个本地音频或视频文件。" : "确认范围和模型后开始转录。")
+                    )
+                    .frame(maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: 4) {
+                            ForEach($viewModel.segments) { $segment in
+                                transcriptRow(segment: $segment)
+                                    .id(segment.id)
+                            }
+                        }
+                        .padding(8)
+                    }
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 3).onChanged { _ in
+                            isAutoFollowEnabled = false
+                        }
+                    )
+                    .onChange(of: viewModel.activeSegmentID) { _, id in
+                        guard isAutoFollowEnabled, let id else { return }
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            proxy.scrollTo(id, anchor: .center)
                         }
                     }
                 }
             }
-
-            player
         }
-        .padding(18)
     }
 
     private var waveform: some View {
@@ -162,6 +197,7 @@ struct ContentView: View {
         HStack(alignment: .top, spacing: 10) {
             if showTimestamps {
                 Button {
+                    playback.play(from: segment.wrappedValue.startSeconds)
                 } label: {
                     VStack(alignment: .leading) {
                         Text(AppViewModel.formatTimestamp(segment.wrappedValue.startSeconds)).foregroundStyle(accent).bold()
@@ -187,24 +223,45 @@ struct ContentView: View {
         }
     }
 
-    private var player: some View {
+    private var playerBar: some View {
         glassCard {
             HStack(spacing: 8) {
-                Button("段首", systemImage: "backward.end") {}
-                Button("后退 5 秒", systemImage: "gobackward.5") {}
-                Button("播放", systemImage: "play.fill") {}.buttonStyle(.glassProminent)
-                Button("前进 5 秒", systemImage: "goforward.5") {}
-                Slider(value: .constant(0.0), in: 0...1)
-                Text("00:00.000 / \(AppViewModel.formatTimestamp(viewModel.mediaDurationSeconds))")
+                Button("段首", systemImage: "backward.end") {
+                    playback.playSegmentStart(viewModel.activeSegment, fallback: viewModel.parsedSelectionStart)
+                }
+                Button("后退 5 秒", systemImage: "gobackward.5") { playback.skip(seconds: -5) }
+                Button(
+                    playback.isPlaying ? "暂停" : "播放",
+                    systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
+                ) {
+                    playback.togglePlayback()
+                }
+                .buttonStyle(.glassProminent)
+                Button("前进 5 秒", systemImage: "goforward.5") { playback.skip(seconds: 5) }
+                Slider(
+                    value: Binding(
+                        get: { playback.currentTimeSeconds },
+                        set: { playback.seek(to: $0) }
+                    ),
+                    in: 0...max(playbackDuration, 0.001)
+                )
+                Text("\(AppViewModel.formatTimestamp(playback.currentTimeSeconds)) / \(AppViewModel.formatTimestamp(playbackDuration))")
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                Button("段尾", systemImage: "forward.end") {}
-                Picker("倍速", selection: $playbackRate) {
-                    ForEach([0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) {
-                        Text("\($0, specifier: "%.2f")×")
+                Button("段尾", systemImage: "forward.end") {
+                    playback.playSegmentTail(
+                        viewModel.activeSegment,
+                        fallbackStart: viewModel.parsedSelectionStart,
+                        fallbackEnd: viewModel.parsedSelectionEnd
+                    )
+                }
+                Picker("倍速", selection: $playback.playbackRate) {
+                    ForEach(playbackRates, id: \.self) { rate in
+                        Text("\(rate, specifier: "%.2f")×").tag(rate)
                     }
                 }
                 .labelsHidden().frame(width: 84)
             }
+            .disabled(viewModel.importedURL == nil)
         }
     }
 
@@ -261,6 +318,14 @@ struct ContentView: View {
             }
             .padding(14)
         }
+    }
+
+    private var playbackDuration: Double {
+        playback.durationSeconds > 0 ? playback.durationSeconds : viewModel.mediaDurationSeconds
+    }
+
+    private var playbackRates: [Double] {
+        (10...60).map { Double($0) / 20 }
     }
 
     private func inspectorCard<Content: View>(_ title: String, value: String, @ViewBuilder content: () -> Content) -> some View {

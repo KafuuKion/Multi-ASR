@@ -25,6 +25,7 @@ final class AppViewModel: ObservableObject {
     @Published var selectionStart = "00:00:00.000"
     @Published var selectionEnd = "00:00:00.000"
     @Published var segments: [TranscriptSegment] = []
+    @Published private(set) var activeSegmentID: String?
     @Published var models: [ASRModel] = []
     @Published var selectedModelID = "qwen3-asr-0.6b-fp16"
     @Published var taskState = "等待文件"
@@ -50,6 +51,7 @@ final class AppViewModel: ObservableObject {
         selectionStart = Self.formatTimestamp(0)
         selectionEnd = "读取时长中"
         segments = []
+        activeSegmentID = nil
         progress = 0
         taskState = "读取文件"
         errorMessage = nil
@@ -82,8 +84,9 @@ final class AppViewModel: ObservableObject {
         guard let backend, let importedURL else { return }
         guard let start = Self.parseTimestamp(selectionStart),
               let end = Self.parseTimestamp(selectionEnd),
-              start >= 0, end > start else {
-            errorMessage = "请输入有效的开始和结束时间。"
+              start >= 0, end > start,
+              mediaDurationSeconds == 0 || end <= mediaDurationSeconds else {
+            errorMessage = "请输入文件时长范围内的有效开始和结束时间。"
             return
         }
 
@@ -92,6 +95,7 @@ final class AppViewModel: ObservableObject {
         taskState = "正在转录"
         errorMessage = nil
         segments = []
+        activeSegmentID = nil
 
         Task {
             let accessed = importedURL.startAccessingSecurityScopedResource()
@@ -116,12 +120,38 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func updateActiveSegment(at seconds: Double) {
+        let nextID = Self.activeSegmentID(in: segments, at: seconds)
+        guard nextID != activeSegmentID else { return }
+        activeSegmentID = nextID
+        for index in segments.indices {
+            segments[index].isActive = segments[index].id == nextID
+        }
+    }
+
     var selectedModel: ASRModel? {
         models.first(where: { $0.id == selectedModelID })
     }
 
+    var activeSegment: TranscriptSegment? {
+        guard let activeSegmentID else { return nil }
+        return segments.first(where: { $0.id == activeSegmentID })
+    }
+
     var canTranscribe: Bool {
         importedURL != nil && selectedModel?.isAvailable == true && !isWorking
+    }
+
+    var parsedSelectionStart: Double {
+        Self.parseTimestamp(selectionStart) ?? 0
+    }
+
+    var parsedSelectionEnd: Double {
+        Self.parseTimestamp(selectionEnd) ?? mediaDurationSeconds
+    }
+
+    nonisolated static func activeSegmentID(in segments: [TranscriptSegment], at seconds: Double) -> String? {
+        segments.last(where: { $0.startSeconds <= seconds })?.id
     }
 
     private func probe(_ url: URL) async {
@@ -210,6 +240,7 @@ final class AppViewModel: ObservableObject {
               let hours = Double(parts[0]),
               let minutes = Double(parts[1]),
               let seconds = Double(parts[2]),
+              hours >= 0,
               minutes >= 0, minutes < 60,
               seconds >= 0, seconds < 60 else { return nil }
         return hours * 3_600 + minutes * 60 + seconds

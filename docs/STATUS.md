@@ -28,6 +28,7 @@
 - 已下载固定 revision 的 Qwen3-ASR-0.6B FP16，并在本机完成 AIFF 全段与指定范围真实转录烟雾验证。
 - 已下载并在独立进程真实验证 Qwen3-ForcedAligner-0.6B FP16，安装锁定的日语/韩语分词依赖。
 - 已实现 TXT、字词 TSV、JSON、SRT、VTT 同源导出及原文件/选区时间轴切换。
+- 已建立 SwiftUI 26 三栏文件工作台骨架，匹配已选方案 B 的侧栏、文件选区、可编辑段落、固定播放条和右侧检查区；串行 debug build 通过。
 
 ## 环境基线
 
@@ -125,3 +126,6 @@
 - `export.write` 4 个定向测试通过；首次发现并修复选区偏移后的浮点噪声。
 - 使用真实对齐结果生成 TXT、TSV、JSON、SRT、VTT 全部成功；SRT 为 `00:00:00,000 --> 00:00:04,773`。
 - 新增对齐与导出后，全部 22 个后端测试通过，耗时 0.529 秒。
+- SwiftUI App 使用 Xcode 26.6、Swift 6.3.3、macOS 26 target 串行 debug build：通过，耗时 6.78 秒。
+- SwiftPM 默认构建沙盒在当前环境返回 `sandbox_apply: Operation not permitted`；项目无依赖和插件，使用官方 `--disable-sandbox` 后编译通过。
+- 当前会话未提供 Computer Use 工具，尚未实际截图核对原生窗口；不能把编译通过视为视觉验收完成。

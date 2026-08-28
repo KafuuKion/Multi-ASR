@@ -32,8 +32,14 @@ final class AppViewModel: ObservableObject {
     @Published var progress = 0.0
     @Published var isWorking = false
     @Published var errorMessage: String?
+    @Published private(set) var saveState = "未保存"
+    @Published private(set) var revisions: [RevisionSummary] = []
 
     private let backend: BackendClient?
+    private let store: TranscriptStore?
+    private var documentID: String?
+    private var autosaveTask: Task<Void, Never>?
+    private var revisionTask: Task<Void, Never>?
 
     init() {
         do {
@@ -42,22 +48,33 @@ final class AppViewModel: ObservableObject {
             backend = nil
             errorMessage = error.localizedDescription
         }
+        do {
+            store = try TranscriptStore.openDefault()
+        } catch {
+            store = nil
+            if errorMessage == nil { errorMessage = error.localizedDescription }
+        }
         Task { await refreshModels() }
     }
 
     func importFile(_ url: URL) {
+        autosaveTask?.cancel()
+        revisionTask?.cancel()
         importedURL = url
+        documentID = nil
         mediaDurationSeconds = 0
         selectionStart = Self.formatTimestamp(0)
         selectionEnd = "读取时长中"
         segments = []
+        revisions = []
         activeSegmentID = nil
         progress = 0
+        saveState = "读取记录"
         taskState = "读取文件"
         errorMessage = nil
 
         Task {
-            await probe(url)
+            await probeAndOpen(url)
         }
     }
 
@@ -90,14 +107,21 @@ final class AppViewModel: ObservableObject {
             return
         }
 
+        autosaveTask?.cancel()
+        revisionTask?.cancel()
         isWorking = true
         progress = 0
         taskState = "正在转录"
         errorMessage = nil
-        segments = []
-        activeSegmentID = nil
 
         Task {
+            if !segments.isEmpty {
+                await createRevision(reason: "重新转录前")
+            }
+            segments = []
+            activeSegmentID = nil
+            await saveWorkingCopy()
+
             let accessed = importedURL.startAccessingSecurityScopedResource()
             defer {
                 if accessed { importedURL.stopAccessingSecurityScopedResource() }
@@ -115,6 +139,45 @@ final class AppViewModel: ObservableObject {
                 }
             } catch {
                 taskState = "转录失败"
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func updateSegmentText(id: String, text: String) {
+        guard let index = segments.firstIndex(where: { $0.id == id }),
+              segments[index].text != text else { return }
+        segments[index].text = text
+        scheduleAutosave()
+        scheduleRevision()
+    }
+
+    func commitPendingRevision() {
+        autosaveTask?.cancel()
+        revisionTask?.cancel()
+        Task {
+            await saveWorkingCopy()
+            await createRevision(reason: "文字编辑")
+        }
+    }
+
+    func restoreRevision(_ revision: RevisionSummary) {
+        guard let store, let documentID else { return }
+        autosaveTask?.cancel()
+        revisionTask?.cancel()
+        saveState = "正在恢复"
+        Task {
+            do {
+                let restored = try await store.restoreRevision(
+                    documentID: documentID,
+                    revisionID: revision.id
+                )
+                segments = restored.segments
+                activeSegmentID = nil
+                revisions.insert(restored.createdRevision, at: 0)
+                saveState = "已保存"
+            } catch {
+                saveState = "保存失败"
                 errorMessage = error.localizedDescription
             }
         }
@@ -139,7 +202,7 @@ final class AppViewModel: ObservableObject {
     }
 
     var canTranscribe: Bool {
-        importedURL != nil && selectedModel?.isAvailable == true && !isWorking
+        importedURL != nil && selectedModel?.isAvailable == true && !isWorking && documentID != nil
     }
 
     var parsedSelectionStart: Double {
@@ -154,7 +217,7 @@ final class AppViewModel: ObservableObject {
         segments.last(where: { $0.startSeconds <= seconds })?.id
     }
 
-    private func probe(_ url: URL) async {
+    private func probeAndOpen(_ url: URL) async {
         guard let backend else { return }
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
@@ -165,14 +228,25 @@ final class AppViewModel: ObservableObject {
                    let duration = file["durationSeconds"]?.doubleValue {
                     mediaDurationSeconds = duration
                     selectionEnd = Self.formatTimestamp(duration)
+                    if let store {
+                        let stored = try await store.openDocument(url: url, durationSeconds: duration)
+                        documentID = stored.id
+                        segments = stored.segments
+                        revisions = stored.revisions
+                        saveState = "已保存"
+                    } else {
+                        saveState = "保存不可用"
+                    }
                     taskState = "准备就绪"
                 } else if message.event.hasSuffix(".error") {
                     taskState = "文件不可用"
+                    saveState = "未保存"
                     errorMessage = message.errorMessage ?? "无法读取媒体文件。"
                 }
             }
         } catch {
             taskState = "文件不可用"
+            saveState = "未保存"
             errorMessage = error.localizedDescription
         }
     }
@@ -202,14 +276,68 @@ final class AppViewModel: ObservableObject {
                     language: message["language"]?.stringValue ?? "自动"
                 )
             )
+            scheduleAutosave()
         case "transcription.complete":
             progress = 1
             taskState = "转录完成"
+            autosaveTask?.cancel()
+            Task {
+                await saveWorkingCopy()
+                await createRevision(reason: "模型转录")
+            }
         case "transcription.error":
             taskState = "转录失败"
             errorMessage = message.errorMessage ?? "转录失败。"
         default:
             break
+        }
+    }
+
+    private func scheduleAutosave() {
+        autosaveTask?.cancel()
+        saveState = "等待保存"
+        autosaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await self?.saveWorkingCopy()
+        }
+    }
+
+    private func scheduleRevision() {
+        revisionTask?.cancel()
+        revisionTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            await saveWorkingCopy()
+            await createRevision(reason: "文字编辑")
+        }
+    }
+
+    private func saveWorkingCopy() async {
+        guard let store, let documentID else { return }
+        autosaveTask = nil
+        saveState = "正在保存"
+        do {
+            try await store.replaceSegments(documentID: documentID, segments: segments)
+            saveState = "已保存"
+        } catch {
+            saveState = "保存失败"
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func createRevision(reason: String) async {
+        guard let store, let documentID, !segments.isEmpty else { return }
+        do {
+            let revision = try await store.createRevision(
+                documentID: documentID,
+                segments: segments,
+                reason: reason
+            )
+            revisions.insert(revision, at: 0)
+        } catch {
+            saveState = "保存失败"
+            errorMessage = error.localizedDescription
         }
     }
 

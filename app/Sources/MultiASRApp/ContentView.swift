@@ -151,8 +151,8 @@ struct ContentView: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 4) {
-                            ForEach($viewModel.segments) { $segment in
-                                transcriptRow(segment: $segment)
+                            ForEach(viewModel.segments) { segment in
+                                transcriptRow(segment: segment)
                                     .id(segment.id)
                             }
                         }
@@ -193,31 +193,39 @@ struct ContentView: View {
         .overlay(alignment: .center) { Rectangle().fill(accent.opacity(0.08)).padding(.horizontal, 70) }
     }
 
-    private func transcriptRow(segment: Binding<TranscriptSegment>) -> some View {
+    private func transcriptRow(segment: TranscriptSegment) -> some View {
         HStack(alignment: .top, spacing: 10) {
             if showTimestamps {
                 Button {
-                    playback.play(from: segment.wrappedValue.startSeconds)
+                    playback.play(from: segment.startSeconds)
                 } label: {
                     VStack(alignment: .leading) {
-                        Text(AppViewModel.formatTimestamp(segment.wrappedValue.startSeconds)).foregroundStyle(accent).bold()
-                        Text(AppViewModel.formatTimestamp(segment.wrappedValue.endSeconds)).foregroundStyle(.secondary)
+                        Text(AppViewModel.formatTimestamp(segment.startSeconds)).foregroundStyle(accent).bold()
+                        Text(AppViewModel.formatTimestamp(segment.endSeconds)).foregroundStyle(.secondary)
                     }
                     .font(.caption2.monospacedDigit())
                 }
                 .buttonStyle(.plain)
                 .help("从该段开始播放")
             }
-            TextField("转录文字", text: segment.text, axis: .vertical)
-                .textFieldStyle(.plain)
-                .lineLimit(2...6)
-            Text(segment.wrappedValue.language)
+            TextField(
+                "转录文字",
+                text: Binding(
+                    get: { segment.text },
+                    set: { viewModel.updateSegmentText(id: segment.id, text: $0) }
+                ),
+                axis: .vertical
+            )
+            .textFieldStyle(.plain)
+            .lineLimit(2...6)
+            .onSubmit { viewModel.commitPendingRevision() }
+            Text(segment.language)
                 .font(.caption2.bold()).foregroundStyle(accent)
         }
         .padding(10)
-        .background(segment.wrappedValue.isActive ? accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12))
+        .background(segment.isActive ? accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 12))
         .overlay(alignment: .leading) {
-            if segment.wrappedValue.isActive {
+            if segment.isActive {
                 RoundedRectangle(cornerRadius: 2).fill(accent).frame(width: 3).padding(.vertical, 5)
             }
         }
@@ -310,10 +318,30 @@ struct ContentView: View {
                     Picker("时间轴", selection: .constant("source")) { Text("保留原文件时间").tag("source") }
                     Button("导出所选格式", systemImage: "square.and.arrow.up") {}
                 }
-                inspectorCard("版本历史", value: "尚未接入") {
-                    Label("当前工作副本", systemImage: "circle.fill").foregroundStyle(accent)
-                    Text("历史将在 SQLite 数据层接入后显示。")
-                        .font(.caption2).foregroundStyle(.secondary)
+                inspectorCard("版本历史", value: viewModel.saveState) {
+                    if viewModel.revisions.isEmpty {
+                        Text("编辑停止 2 秒后会形成第一个版本。")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(viewModel.revisions.prefix(5)) { revision in
+                            Button {
+                                viewModel.restoreRevision(revision)
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(revision.reason).font(.caption.bold())
+                                        Text(revision.createdAt.formatted(date: .omitted, time: .standard))
+                                            .font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Text("\(revision.segmentCount) 段")
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .help("恢复此版本并保留现有历史")
+                        }
+                    }
                 }
             }
             .padding(14)

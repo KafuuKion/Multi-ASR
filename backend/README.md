@@ -1,0 +1,59 @@
+# Multi-ASR Backend
+
+这是 Multi-ASR 的本地 Python 3.12 子进程后端。SwiftUI 应用后续通过标准输入输出逐行 JSON 消息与它通信，不启动常驻 HTTP 服务。
+
+## 当前状态
+
+- 已在 `backend/.venv/` 建立 Python 3.12 独立环境。
+- 已固定并安装 `mlx-qwen3-asr==0.3.5`，依赖由 `uv.lock` 锁定。
+- 已建立不加载模型的 `doctor`、`file.probe` 和 `model.list` 命令。
+- 已建立固定 revision 的 `model.download` 和指定范围 `transcription.start` 命令。
+- 已固定三个官方模型条目的来源、revision、预计下载体积和项目内路径。
+- 已下载并真实加载验证 Qwen3-ASR-0.6B FP16；尚未下载 ForcedAligner 和 1.7B。
+- 文件转录原型已可输出进度、段落和完成事件；字词对齐与导出尚未实现。
+
+## 建立环境
+
+在项目根目录执行：
+
+```bash
+bash scripts/bootstrap_backend.sh
+```
+
+该脚本会在 `backend/.venv/` 创建 Python 3.12 环境、安装固定依赖，并运行诊断。模型权重不会在此步骤下载。
+
+## 运行诊断
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend doctor
+```
+
+输出是一行 JSON。当前已安装环境应返回 `ready:true`、`modelLoaded:false`。
+
+## 探测媒体文件
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend file.probe "/absolute/path/to/media.m4a"
+```
+
+该命令通过 `ffprobe` 输出文件类型、容器、时长和逐音视频流元数据。它不导入 ASR 包，也不下载或加载模型。
+
+## 查看模型目录
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend model.list
+```
+
+该命令读取 `backend/model_catalog.json`，报告官方来源、固定 revision、预计体积、本地路径和 `not_downloaded`、`incomplete` 或 `available` 状态。它不访问网络，也不导入或加载模型。
+
+## 转录指定范围
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend transcription.start "/absolute/path/to/media.m4a" --start-seconds 12.5 --end-seconds 42.5
+```
+
+该命令通过 FFmpeg 提取选区，使用已下载的 0.6B 模型输出 JSONL 任务、进度、段落和完成事件。段落时间会加回选区起点，保持原文件时间轴。
+
+## 模型下载边界
+
+模型下载和首次转录必须在重新检查内存后单独执行。不得在环境初始化、应用启动或会议开始时隐式下载模型。

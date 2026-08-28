@@ -1,0 +1,154 @@
+# Multi-ASR 后端子进程协议
+
+更新日期：2026-08-28
+协议版本：1
+
+## 1. 目标
+
+SwiftUI 应用通过本机子进程调用 Python 后端。双方使用标准输入输出逐行交换 JSON，不启动 HTTP 服务。
+
+## 2. 通道规则
+
+- `stdout`：只输出协议 JSON，每条消息一行。
+- `stderr`：只输出供诊断的日志，不混入协议消息。
+- UTF-8 编码。
+- 每条消息必须包含 `protocolVersion` 和 `event`。
+- 模型下载、加载和转录都必须由显式命令触发。
+
+## 3. 当前命令
+
+### `doctor`
+
+用途：检查 Python、机器架构、FFmpeg 和固定依赖，不导入或加载 ASR 模型。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend doctor
+```
+
+输出示例：
+
+```json
+{"protocolVersion":1,"event":"doctor.result","ready":false,"modelLoaded":false,"checks":[{"id":"python","ok":true,"actual":"3.12.13","expected":"3.12.x"}]}
+```
+
+`ready` 仅表示所有列出的运行条件都满足。缺少模型权重不属于 `doctor` 失败，因为该命令不检查或下载模型。
+
+### `file.probe`
+
+用途：通过 `ffprobe` 读取本地音频或视频的容器、时长和音视频流，不导入或加载 ASR 模型。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend file.probe "/absolute/path/to/media.m4a"
+```
+
+成功时返回一行 `file.probe.result`：
+
+```json
+{"protocolVersion":1,"event":"file.probe.result","file":{"path":"/absolute/path/to/media.m4a","name":"media.m4a","mediaType":"audio","formatNames":["mov","mp4","m4a","3gp","3g2","mj2"],"formatLongName":"QuickTime / MOV","durationSeconds":12.5,"sizeBytes":210000,"bitRateBps":134400,"audioStreamCount":1,"videoStreamCount":0},"streams":[{"index":0,"type":"audio","codecName":"aac","codecLongName":"AAC (Advanced Audio Coding)","durationSeconds":12.5,"language":"und","sampleRateHz":48000,"channels":2,"channelLayout":"stereo","width":null,"height":null}]}
+```
+
+字段规则：
+
+- `mediaType`：存在视频流时为 `video`；否则存在音频流时为 `audio`；没有音视频流时为 `unknown`。
+- `formatNames`：FFmpeg 返回的所有容器名称，按逗号拆分。
+- 不适用于当前流或 FFmpeg 未提供的字段使用 `null`，不省略键。
+- 所有路径在返回前转换为绝对路径；带空格或非 ASCII 字符的本地路径受支持。
+
+失败时返回一行 `file.probe.error`，进程退出码为 `2`：
+
+```json
+{"protocolVersion":1,"event":"file.probe.error","error":{"code":"file_not_found","message":"Input file does not exist.","path":"/absolute/path/to/missing.wav"}}
+```
+
+当前错误码：
+
+- `file_not_found`
+- `ffprobe_unavailable`
+- `ffprobe_failed`
+- `ffprobe_invalid_output`
+
+### `model.list`
+
+用途：读取版本化模型目录并检查项目内权重文件状态，不访问网络、不导入 MLX，也不加载模型。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend model.list
+```
+
+返回一行 `model.list.result`：
+
+```json
+{"protocolVersion":1,"event":"model.list.result","catalogVersion":1,"modelsRoot":"/absolute/project/models","modelLoaded":false,"models":[{"id":"qwen3-asr-0.6b-fp16","displayName":"Qwen3-ASR-0.6B · FP16","family":"Qwen3-ASR","kind":"asr","source":{"provider":"huggingface","repoId":"Qwen/Qwen3-ASR-0.6B","url":"https://huggingface.co/Qwen/Qwen3-ASR-0.6B"},"revision":"5eb144179a02acc5e5ba31e748d22b0cf3e303b0","precision":"FP16","runtime":{"name":"mlx-qwen3-asr","version":"0.3.5"},"roles":["file","balanced","prototype"],"languages":["Chinese","Wu Chinese","English","Japanese","Korean"],"supportsStreaming":true,"supportsTimestamps":false,"expectedDownloadBytes":1880560703,"localDirectory":"qwen3-asr-0.6b-fp16","validationState":"unverified","enabled":true,"localPath":"/absolute/project/models/qwen3-asr-0.6b-fp16","downloadState":"not_downloaded","downloadedBytes":0,"missingFiles":["config.json","model.safetensors"]}]}
+```
+
+`downloadState` 规则：
+
+- `not_downloaded`：本地目录不存在。
+- `incomplete`：目录存在，但缺少目录中声明的一个或多个必要文件。
+- `available`：必要文件全部存在；这只表示可尝试加载，不等于目标语言验证通过。
+
+### `model.download`
+
+用途：按模型目录中的固定来源和 revision，将一个模型显式下载到项目 `models/` 目录。该命令不加载模型。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend model.download qwen3-asr-0.6b-fp16
+```
+
+成功后返回一行 `model.download.result`，包含 `modelId`、`localPath`、`downloadState`、`downloadedBytes`、`expectedDownloadBytes`、`revision` 和 `alreadyAvailable`。下载器自身的进度只写入 `stderr`，不污染 JSONL `stdout`。
+
+失败时返回一行 `model.download.error`，退出码为 `2`。当前错误码：
+
+- `model_not_found`
+- `download_failed`
+- `download_incomplete`
+
+### `transcription.start`
+
+用途：将本地音频或视频的指定时间范围归一化为单声道 16 kHz WAV，使用已下载的 ASR 模型转录，并以 JSONL 输出任务、进度、段落和完成事件。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend transcription.start "/absolute/path/to/media.m4a" --model-id qwen3-asr-0.6b-fp16 --start-seconds 12.5 --end-seconds 42.5
+```
+
+`--start-seconds` 默认 `0`；省略 `--end-seconds` 时处理到文件末尾；`--language` 可选，省略时由模型识别。事件顺序：
+
+1. `transcription.started`
+2. 零个或多个 `transcription.progress`
+3. 一个或多个 `transcription.segment`
+4. `transcription.complete`
+
+段落的 `startSeconds` 和 `endSeconds` 使用原文件时间轴，即已加回选区起点。完成事件包含全文、最终语言、耗时、截断状态和模型 ID。当前原型在上游整次调用完成后输出段落；长文件逐块即时输出将在文件原型验证后补齐。
+
+失败时返回 `transcription.error`，退出码为 `2`。当前错误码：
+
+- `file_not_found`
+- `invalid_range`
+- `no_audio_stream`
+- `model_not_found`
+- `model_unavailable`
+- `ffmpeg_unavailable`
+- `ffmpeg_failed`
+- `transcription_failed`
+
+## 4. 下一批协议
+
+文件探测通过后依次增加：
+
+1. `transcription.start`：按开始、结束时间创建文件转录任务。
+2. `transcription.progress`：报告分块进度。
+3. `transcription.segment`：逐段输出文字、语言和时间。
+4. `transcription.complete`：输出最终状态和资源统计。
+5. `alignment.start`：ASR 卸载后启动字词级时间对齐。
+
+每个命令的字段必须在实现前补入本文档，不能只存在于代码中。

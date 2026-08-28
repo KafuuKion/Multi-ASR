@@ -1,0 +1,48 @@
+{
+  "recordedAt": "2026-08-28T21:35:00+08:00",
+  "purpose": "First local model-load and selected-range transcription smoke test",
+  "model": {
+    "id": "qwen3-asr-0.6b-fp16",
+    "repoId": "Qwen/Qwen3-ASR-0.6B",
+    "revision": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+    "localPath": "models/qwen3-asr-0.6b-fp16"
+  },
+  "sample": {
+    "generator": "scripts/generate_smoke_audio.sh",
+    "macOSVoice": "Albert",
+    "spokenText": "Multi A S R can transcribe this short English test.",
+    "temporaryPath": ".tmp/smoke-english.aiff",
+    "durationSeconds": 4.773061,
+    "committed": false
+  },
+  "runs": [
+    {
+      "selection": {"startSeconds": 0.0, "endSeconds": 4.773061},
+      "language": "English",
+      "elapsedSeconds": 7.242898749987944,
+      "text": "M O D A S R can describe this short English test.",
+      "finishReason": "eos",
+      "truncated": false,
+      "timelineCorrect": true
+    },
+    {
+      "selection": {"startSeconds": 1.0, "endSeconds": 4.0},
+      "language": "English",
+      "elapsedSeconds": 1.9445980829914333,
+      "text": "Sir, can the rats arrive this morning?",
+      "finishReason": "eos",
+      "truncated": false,
+      "timelineCorrect": true
+    }
+  ],
+  "conclusion": {
+    "pipelineSmokePassed": true,
+    "accuracyValidated": false,
+    "notes": [
+      "The model downloaded, loaded, emitted progress, returned text, and exited without a Metal or memory error.",
+      "The selected-range run returned segment times on the original 1.0-4.0 second timeline.",
+      "Synthetic Albert speech was not transcribed exactly; this smoke test does not establish language accuracy.",
+      "Clipping the start of the utterance materially degraded recognition, so the product should support selection playback before transcription."
+    ]
+  }
+}

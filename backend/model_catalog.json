@@ -1,0 +1,109 @@
+{
+  "catalogVersion": 1,
+  "models": [
+    {
+      "id": "qwen3-asr-0.6b-fp16",
+      "displayName": "Qwen3-ASR-0.6B · FP16",
+      "family": "Qwen3-ASR",
+      "kind": "asr",
+      "source": {
+        "provider": "huggingface",
+        "repoId": "Qwen/Qwen3-ASR-0.6B",
+        "url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      },
+      "revision": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+      "precision": "FP16",
+      "runtime": {
+        "name": "mlx-qwen3-asr",
+        "version": "0.3.5"
+      },
+      "roles": ["file", "balanced", "prototype"],
+      "languages": ["Chinese", "Wu Chinese", "English", "Japanese", "Korean"],
+      "supportsStreaming": true,
+      "supportsTimestamps": false,
+      "expectedDownloadBytes": 1880560703,
+      "localDirectory": "qwen3-asr-0.6b-fp16",
+      "requiredFiles": [
+        "config.json",
+        "generation_config.json",
+        "merges.txt",
+        "model.safetensors",
+        "preprocessor_config.json",
+        "tokenizer_config.json",
+        "vocab.json"
+      ],
+      "validationState": "unverified",
+      "enabled": true
+    },
+    {
+      "id": "qwen3-asr-1.7b-fp16",
+      "displayName": "Qwen3-ASR-1.7B · FP16",
+      "family": "Qwen3-ASR",
+      "kind": "asr",
+      "source": {
+        "provider": "huggingface",
+        "repoId": "Qwen/Qwen3-ASR-1.7B",
+        "url": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B"
+      },
+      "revision": "7278e1e70fe206f11671096ffdd38061171dd6e5",
+      "precision": "FP16",
+      "runtime": {
+        "name": "mlx-qwen3-asr",
+        "version": "0.3.5"
+      },
+      "roles": ["file", "high-accuracy"],
+      "languages": ["Chinese", "Wu Chinese", "English", "Japanese", "Korean"],
+      "supportsStreaming": true,
+      "supportsTimestamps": false,
+      "expectedDownloadBytes": 4703055333,
+      "localDirectory": "qwen3-asr-1.7b-fp16",
+      "requiredFiles": [
+        "config.json",
+        "generation_config.json",
+        "merges.txt",
+        "model-00001-of-00002.safetensors",
+        "model-00002-of-00002.safetensors",
+        "model.safetensors.index.json",
+        "preprocessor_config.json",
+        "tokenizer_config.json",
+        "vocab.json"
+      ],
+      "validationState": "unverified",
+      "enabled": false
+    },
+    {
+      "id": "qwen3-forced-aligner-0.6b-fp16",
+      "displayName": "Qwen3-ForcedAligner-0.6B · FP16",
+      "family": "Qwen3-ForcedAligner",
+      "kind": "aligner",
+      "source": {
+        "provider": "huggingface",
+        "repoId": "Qwen/Qwen3-ForcedAligner-0.6B",
+        "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B"
+      },
+      "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+      "precision": "FP16",
+      "runtime": {
+        "name": "mlx-qwen3-asr",
+        "version": "0.3.5"
+      },
+      "roles": ["word-timestamps", "subtitle-export"],
+      "languages": ["Chinese", "Wu Chinese", "English", "Japanese", "Korean"],
+      "supportsStreaming": false,
+      "supportsTimestamps": true,
+      "expectedDownloadBytes": 1840013484,
+      "localDirectory": "qwen3-forced-aligner-0.6b-fp16",
+      "requiredFiles": [
+        "config.json",
+        "generation_config.json",
+        "merges.txt",
+        "model.safetensors",
+        "preprocessor_config.json",
+        "tokenizer_config.json",
+        "vocab.json"
+      ],
+      "validationState": "unverified",
+      "enabled": false
+    }
+  ]
+}

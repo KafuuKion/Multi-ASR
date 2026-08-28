@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Multi-ASR 界面方案</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: #eef1f6;
+      --panel: rgba(255, 255, 255, 0.9);
+      --panel-strong: #ffffff;
+      --text: #18202b;
+      --muted: #667085;
+      --line: rgba(24, 32, 43, 0.12);
+      --accent: #2864dc;
+      --accent-soft: #e8f0ff;
+      --success: #17835c;
+      --success-soft: #e6f6ef;
+      --warning: #a35f00;
+      --warning-soft: #fff2d7;
+      --shadow: 0 20px 55px rgba(29, 38, 55, 0.13);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #11151c;
+        --panel: rgba(30, 36, 47, 0.92);
+        --panel-strong: #222936;
+        --text: #f3f5f8;
+        --muted: #a9b1bf;
+        --line: rgba(255, 255, 255, 0.12);
+        --accent: #79a6ff;
+        --accent-soft: #24395f;
+        --success: #76d6ae;
+        --success-soft: #193d32;
+        --warning: #ffc66d;
+        --warning-soft: #4a3515;
+        --shadow: 0 20px 55px rgba(0, 0, 0, 0.32);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background:
+        radial-gradient(circle at 12% 4%, rgba(40, 100, 220, 0.12), transparent 28rem),
+        var(--page);
+      color: var(--text);
+    }
+    .page { max-width: 1450px; margin: 0 auto; padding: 38px 30px 70px; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    h1 { font-size: 34px; letter-spacing: -0.8px; margin: 0 0 8px; }
+    .intro p { color: var(--muted); margin: 0; max-width: 760px; line-height: 1.6; }
+    .legend { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .option { margin-top: 30px; }
+    .option-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .option-head h2 { font-size: 21px; margin: 0; }
+    .option-head p { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
+    .badge { padding: 6px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+    .window {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+    }
+    .titlebar { height: 44px; display: flex; align-items: center; border-bottom: 1px solid var(--line); padding: 0 16px; gap: 8px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+    .dot:nth-child(2) { background: #febc2e; }
+    .dot:nth-child(3) { background: #28c840; }
+    .title { margin-left: 8px; font-size: 13px; color: var(--muted); }
+    .card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel-strong); }
+    .label { color: var(--muted); font-size: 12px; font-weight: 650; }
+    .select, .field { margin-top: 7px; border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 10px 12px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .caret { color: var(--muted); }
+    .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--success); background: var(--success-soft); padding: 6px 9px; border-radius: 999px; }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .button { background: var(--accent); color: white; border-radius: 10px; padding: 11px 16px; text-align: center; font-weight: 700; font-size: 14px; }
+    .button.secondary { background: var(--panel-strong); color: var(--text); border: 1px solid var(--line); }
+    .transcript { line-height: 1.75; font-size: 15px; }
+    .language { display: inline-block; color: var(--accent); font-size: 11px; font-weight: 750; background: var(--accent-soft); padding: 3px 7px; border-radius: 6px; margin-right: 7px; vertical-align: 1px; }
+    .muted-text { color: var(--muted); }
+
+    .compact-wrap { display: grid; grid-template-columns: 390px 1fr; min-height: 510px; }
+    .compact-pane { padding: 18px; border-right: 1px solid var(--line); }
+    .compact-pane .card { padding: 14px; margin-bottom: 12px; }
+    .compact-transcript { padding: 28px 34px; display: flex; flex-direction: column; justify-content: center; }
+    .wave { display: flex; align-items: center; gap: 4px; height: 48px; margin: 18px 0; }
+    .wave i { display: block; width: 4px; border-radius: 3px; background: var(--accent); opacity: 0.72; }
+
+    .workbench { display: grid; grid-template-columns: 190px minmax(0, 1fr) 285px; min-height: 570px; }
+    .sidebar { padding: 17px 12px; border-right: 1px solid var(--line); }
+    .brand { font-weight: 800; padding: 9px 10px 19px; }
+    .nav { padding: 10px 12px; border-radius: 9px; color: var(--muted); margin-bottom: 4px; font-size: 14px; }
+    .nav.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .main { padding: 22px 26px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .toolbar h3 { margin: 0; font-size: 20px; }
+    .live-card { padding: 24px; min-height: 380px; }
+    .live-head { display: flex; justify-content: space-between; align-items: center; }
+    .live-card .transcript { margin-top: 28px; font-size: 17px; }
+    .controlbar { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-top: 14px; }
+    .inspector { padding: 18px; border-left: 1px solid var(--line); }
+    .inspector .card { padding: 14px; margin-bottom: 12px; }
+    .meter { height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 10px; }
+    .meter span { display: block; width: 58%; height: 100%; background: var(--success); border-radius: inherit; }
+
+    .modebar { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+    .segmented { display: flex; padding: 3px; background: var(--line); border-radius: 9px; }
+    .segment { padding: 7px 14px; color: var(--muted); font-size: 13px; }
+    .segment.active { background: var(--panel-strong); color: var(--text); border-radius: 7px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .focus { padding: 32px; min-height: 520px; }
+    .focus-top { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; }
+    .focus-transcript { padding: 26px; min-height: 310px; }
+    .focus-control { padding: 20px; }
+    .model-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+    .model { padding: 14px; min-height: 105px; }
+    .model.selected { border: 2px solid var(--accent); background: var(--accent-soft); }
+    .model strong { display: block; margin: 7px 0 5px; font-size: 14px; }
+    .model small { color: var(--muted); line-height: 1.35; }
+
+    @media (max-width: 900px) {
+      .page { padding: 24px 14px 50px; }
+      .intro { display: block; }
+      .legend { margin-top: 10px; }
+      .compact-wrap, .workbench, .focus-top { grid-template-columns: 1fr; }
+      .compact-pane, .sidebar, .inspector { border: 0; border-bottom: 1px solid var(--line); }
+      .sidebar { display: flex; gap: 5px; overflow: auto; }
+      .brand { display: none; }
+      .model-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="intro">
+      <div>
+        <h1>Multi-ASR 界面方案</h1>
+        <p>三种方向分别强调轻量常驻、完整工作台和模式驱动。所有方案都支持自动语言识别、模型选择和内存提示。</p>
+      </div>
+      <div class="legend">视觉草案 · macOS 原生实现前确认</div>
+    </header>
+
+    <section class="option">
+      <div class="option-head">
+        <div><h2>方案 A：菜单栏速记</h2><p>最轻量，适合随时打开录音；复杂文件任务放到独立页面。</p></div>
+        <span class="badge">最低界面占用</span>
+      </div>
+      <div class="window">
+        <div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">Multi-ASR · 菜单栏面板</span></div>
+        <div class="compact-wrap">
+          <aside class="compact-pane">
+            <div class="card">
+              <div class="label">识别模式</div>
+              <div class="select"><span>自动选择 · 低内存优先</span><span class="caret">⌄</span></div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center"><span class="label">当前语言</span><span class="status"><span class="pulse"></span>自动识别</span></div>
+              <div style="font-size:22px;font-weight:750;margin-top:12px">中文 · 普通话</div>
+              <div class="muted-text" style="font-size:12px;margin-top:4px">最近 6 秒保持稳定</div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between"><span class="label">内存压力</span><span style="font-size:12px;color:var(--success)">正常</span></div>
+              <div class="meter"><span></span></div>
+            </div>
+            <div class="button">停止并保存</div>
+          </aside>
+          <div class="compact-transcript">
+            <span class="status" style="align-self:flex-start"><span class="pulse"></span>正在聆听</span>
+            <div class="wave" aria-label="音频波形">
+              <i style="height:12px"></i><i style="height:26px"></i><i style="height:40px"></i><i style="height:22px"></i><i style="height:34px"></i><i style="height:46px"></i><i style="height:18px"></i><i style="height:30px"></i><i style="height:14px"></i><i style="height:38px"></i><i style="height:24px"></i><i style="height:12px"></i>
+            </div>
+            <div class="transcript"><span class="language">普通话</span>我们先确认今天的议题，然后切换到英文部分。</div>
+            <div class="transcript" style="margin-top:16px"><span class="language">English</span>Next, let us review the rollout plan and open questions.</div>
+            <div class="transcript muted-text" style="margin-top:16px"><span class="language">检测中</span>次の項目は……</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="option">
+      <div class="option-head">
+        <div><h2>方案 B：转录工作台</h2><p>实时会议与文件转录共用一个清晰窗口，模型和内存状态始终可见。</p></div>
+        <span class="badge">推荐方案</span>
+      </div>
+      <div class="window">
+        <div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">Multi-ASR</span></div>
+        <div class="workbench">
+          <aside class="sidebar">
+            <div class="brand">Multi-ASR</div>
+            <div class="nav active">实时转录</div>
+            <div class="nav">文件转录</div>
+            <div class="nav">历史记录</div>
+            <div class="nav">模型管理</div>
+            <div class="nav">设置</div>
+          </aside>
+          <section class="main">
+            <div class="toolbar"><div><h3>实时转录</h3><div class="muted-text" style="font-size:12px;margin-top:4px">本地处理 · 音频不会上传</div></div><span class="status"><span class="pulse"></span>正在录音 08:42</span></div>
+            <div class="card live-card">
+              <div class="live-head"><span class="label">实时文字</span><span class="muted-text" style="font-size:12px">自动识别语言</span></div>
+              <div class="transcript"><span class="language">上海话</span>阿拉先讲一下今朝个安排，后头再切换到英语。</div>
+              <div class="transcript" style="margin-top:18px"><span class="language">English</span>We will confirm the owners before the end of this meeting.</div>
+              <div class="transcript" style="margin-top:18px"><span class="language">日本語</span>次に、スケジュールを確認します。</div>
+              <div class="transcript muted-text" style="margin-top:18px"><span class="language">识别中</span>현재 진행 상황은……</div>
+            </div>
+            <div class="controlbar"><div class="button">停止并保存</div><div class="button secondary">暂停</div><div class="button secondary">标记重点</div></div>
+          </section>
+          <aside class="inspector">
+            <div class="card">
+              <div class="label">识别模型</div>
+              <div class="select"><span>自动 · 低内存优先</span><span class="caret">⌄</span></div>
+              <div class="muted-text" style="font-size:11px;line-height:1.45;margin-top:8px">当前使用 0.6B 低内存模型。停止录音后可切换。</div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between"><span class="label">内存压力</span><span style="font-size:12px;color:var(--success)">正常</span></div>
+              <div class="meter"><span></span></div>
+              <div class="muted-text" style="font-size:11px;margin-top:8px">高精度模型暂不建议启用</div>
+            </div>
+            <div class="card">
+              <div class="label">语言状态</div>
+              <div style="font-weight:750;margin-top:10px">韩语</div>
+              <div class="muted-text" style="font-size:11px;margin-top:5px">正在确认，上一语言为日语</div>
+            </div>
+            <div class="card">
+              <div class="label">输入设备</div>
+              <div class="select"><span>MacBook 麦克风</span><span class="caret">⌄</span></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="option">
+      <div class="option-head">
+        <div><h2>方案 C：模式驱动</h2><p>把速度、精度和模型档位放在主界面，适合频繁比较模型的用户。</p></div>
+        <span class="badge">模型控制最直观</span>
+      </div>
+      <div class="window">
+        <div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">Multi-ASR · 新转录</span></div>
+        <div class="modebar"><div class="segmented"><div class="segment active">实时麦克风</div><div class="segment">音频文件</div></div><span class="status"><span class="pulse"></span>本地运行</span></div>
+        <div class="focus">
+          <div class="focus-top">
+            <div class="card focus-transcript">
+              <div class="label">转录预览</div>
+              <div class="wave" aria-label="音频波形">
+                <i style="height:18px"></i><i style="height:34px"></i><i style="height:22px"></i><i style="height:45px"></i><i style="height:28px"></i><i style="height:38px"></i><i style="height:16px"></i><i style="height:32px"></i><i style="height:42px"></i><i style="height:20px"></i>
+              </div>
+              <div class="transcript"><span class="language">自动 · English</span>The language changed automatically after the previous speaker finished.</div>
+              <div class="transcript muted-text" style="margin-top:16px">等待下一段完整语音，以确认是否切换语言。</div>
+            </div>
+            <div class="card focus-control">
+              <div class="label">当前会话</div>
+              <div style="font-size:24px;font-weight:780;margin:12px 0 4px">准备就绪</div>
+              <div class="muted-text" style="font-size:12px;line-height:1.5">自动识别普通话、上海话、英语、日语和韩语。</div>
+              <div class="button" style="margin-top:28px">开始转录</div>
+              <div class="button secondary" style="margin-top:9px">选择输入设备</div>
+              <div style="margin-top:22px"><div style="display:flex;justify-content:space-between"><span class="label">内存压力</span><span style="font-size:12px;color:var(--warning)">偏高</span></div><div class="meter"><span style="width:78%;background:var(--warning)"></span></div></div>
+            </div>
+          </div>
+          <div class="model-grid">
+            <div class="card model selected"><span class="label">自动</span><strong>根据内存选择</strong><small>当前将使用低内存模型</small></div>
+            <div class="card model"><span class="label">低内存</span><strong>长时间实时</strong><small>适合日常会议和听写</small></div>
+            <div class="card model"><span class="label">平衡</span><strong>更多识别细节</strong><small>需要更多可用内存</small></div>
+            <div class="card model"><span class="label">高精度</span><strong>会后处理</strong><small>建议关闭大型程序后使用</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

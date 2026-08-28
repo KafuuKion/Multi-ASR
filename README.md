@@ -1,0 +1,47 @@
+# Multi-ASR
+
+Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Apple Silicon Mac 上提供可播放、可编辑、可追溯的文件转录，并在后续支持麦克风近实时转录。
+
+## 目标语言
+
+- 中文：普通话、上海话/吴语
+- 英语：多地区口音
+- 日语
+- 韩语
+
+## 核心能力
+
+- 本地处理音频，模型下载完成后无需把录音上传到云端
+- 指定文件时间范围，边播放边转录
+- 点击转录段跳转播放，并随播放头自动滚动
+- 自定义倍速、段首和段尾快速跳转
+- 可配置段落级与字词级时间戳，并导出 TXT、TSV、JSON、SRT、VTT
+- 直接修改转录结果，自动保存并回退到任意已保存版本
+- 根据最近一段语音自动识别语言并切换转录语言
+- 支持用户选择识别模型，并根据内存压力给出安全提示
+
+## 当前阶段
+
+主界面已选择方案 B「转录工作台」，当前转入「文件转录优先原型」阶段。先验证文件范围、分块结果、时间对齐、播放同步和导出，再实现麦克风近实时工作流。
+
+## 项目文档
+
+- [项目章程](docs/PROJECT_CHARTER.md)
+- [项目地图](docs/PROJECT_MAP.md)
+- [决策记录](docs/DECISIONS.md)
+- [最新状态](docs/STATUS.md)
+- [文件转录工作流规格](docs/FILE_TRANSCRIPTION_SPEC.md)
+- [歌词打轴与ニコカラ能力评估](docs/KARAOKE_AUTHORING_ASSESSMENT.md)
+- [设计系统](docs/DESIGN_SYSTEM.md)
+- [模型策略](docs/MODEL_STRATEGY.md)
+- [后端子进程协议](docs/BACKEND_PROTOCOL.md)
+- [当前方案 B：文件优先 Liquid Glass 工作台](docs/mockups/selected-b-file-first.html)
+- [较早的实时转录版方案 B](docs/mockups/selected-b-liquid-glass.html)
+- [原始界面方案比较](docs/mockups/model-selector-options.html)
+
+## 主要技术来源
+
+- Qwen3-ASR 官方项目：https://github.com/QwenLM/Qwen3-ASR
+- Apple Silicon MLX 移植：https://github.com/moona3k/mlx-qwen3-asr
+- Apple MLX：https://github.com/ml-explore/mlx
+- FFmpeg 格式文档：https://ffmpeg.org/ffmpeg-formats.html

@@ -1,0 +1,119 @@
+# Multi-ASR 项目状态
+
+更新时间：2026-08-28 21:36 +08:00
+
+## 当前阶段
+
+主界面方向和视觉系统已经确定，当前进入「文件转录优先原型」阶段。先完成文件范围、逐段结果、时间对齐、播放同步、编辑历史和多格式导出，再实现麦克风近实时转录。
+
+## 已完成
+
+- 已确认并采用全局 steering 规则。
+- 已确认项目根目录为 `/Users/kion_ct/Documents/Dev/Multi-ASR`。
+- 已初始化本地 Git 仓库，默认分支为 `main`，当前尚无提交。
+- 已完成 Xcode、Swift、Python、uv、FFmpeg、架构和内存环境检查。
+- 已建立项目章程、项目地图、决策日志、状态、设计系统和模型策略文档。
+- 已制作并实际渲染验证三套原始界面方案。
+- 用户已选择方案 B「转录工作台」作为主界面。
+- 用户已确认项目最初期高频场景为文件转录，默认主界面改为「文件转录」。
+- 已建立文件转录工作流规格，覆盖选区、边播放边转录、双向跳转、自动滚动、倍速、段首/段尾、时间戳、导出、编辑与版本历史。
+- 已完成文件优先 Liquid Glass mockup，并通过 macOS WebKit 1440×900 实际渲染检查。
+- 已确认方案 A 后续作为菜单栏快速面板，并保留可配置全局快捷键路线。
+- 已确认模型选单显示实际模型名称，并支持未来按统一验证结果更换模型。
+- 已读取 Unicode-IME 的 Web Glass、原生 SwiftUI Glass和可访问性回退决策。
+- 已核实当前 `mlx-qwen3-asr` 公开实现包含原生 MLX ForcedAligner、字词级时间戳、常用导出格式和 FFmpeg 非 WAV 输入路径。
+- 已确认歌词打轴与ニコカラ不进入 MVP；MVP 完成后作为独立工作区开发，并参考成熟 Windows 工具的功能与流程。
+- 已保留较早的实时转录版方案 B，当前视觉规格切换到文件优先版本。
+- 已建立 Python 3.12 后端骨架、精确依赖与锁文件、JSONL `doctor`、`file.probe`、`model.list`、`model.download` 和 `transcription.start` 协议及测试。
+- 已下载固定 revision 的 Qwen3-ASR-0.6B FP16，并在本机完成 AIFF 全段与指定范围真实转录烟雾验证。
+
+## 环境基线
+
+| 项目 | 结果 |
+|---|---|
+| 机器架构 | arm64 / Apple Silicon |
+| 统一内存 | 16 GB |
+| 最近检查时可用内存 | 首次模型加载前约 4.3 GB；此前低至 2.6 GB，需每次重型步骤前复查 |
+| Xcode | 26.6，Build 17F113 |
+| 当前全局 Developer Directory | Command Line Tools |
+| 项目构建方式 | 使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` |
+| Swift | 6.3.3 |
+| 系统 Python | 3.14.6，不用于项目后端 |
+| Python 3.12 | `backend/.venv/` 已建立，解释器为 3.12.13 |
+| uv | 0.12.3 可用 |
+| ffmpeg | `/opt/homebrew/bin/ffmpeg` |
+
+## 已核实的上游能力
+
+- MLX 移植公开支持 0.6B、1.7B、4-bit、8-bit、长音频分块、字词级时间戳和流式路径。
+- 非 WAV 音频及视频依赖 FFmpeg；WAV 有原生快速路径。
+- 公开输出包括 TXT、JSON、SRT、VTT、TSV。
+- 字词级时间戳由独立 `Qwen/Qwen3-ForcedAligner-0.6B` 提供；日语和韩语需要额外对齐依赖。
+- 上述为上游公开说明，不等于已在目标 M5 Air 上完成本项目验证。
+
+来源：
+
+- https://github.com/moona3k/mlx-qwen3-asr
+- https://github.com/QwenLM/Qwen3-ASR
+- https://ffmpeg.org/ffmpeg-formats.html
+
+## 歌词打轴与ニコカラ评估
+
+- Windows 11 x64 上，「ニコカラメーカー 3 + RhythmicaLyrics」已覆盖传统ニコカラ的歌词时间标签、ルビ、ワイプ、样式预览和视频输出，没必要重复开发同等工具。
+- ニコカラメーカー 3 官方明确不支持 Arm，因此不能把当前 M5 Mac 的 Windows 11 ARM 虚拟机视为可靠替代。
+- Aegisub 3.4.2 提供 macOS 安装包，可从视频读取音轨、逐行/逐音节打轴、处理 furigana 与 karaoke effect，并导出 ASS；最终烧录仍需 mpv、HandBrake 或 FFmpeg。
+- 本次检索未发现 Apple Silicon macOS 上同时集成自动 ASR、版本历史、歌词精细打轴、ワイプ预览和成片输出的一体化工具。
+- 已确认 MVP 后开发完整独立工作区；「ニコカラメーカー 3 + RhythmicaLyrics」只作为功能基准和交互参考，不作为当前 M5 Mac 的可用替代。
+- 详细评估：`docs/KARAOKE_AUTHORING_ASSESSMENT.md`。
+
+## 当前风险
+
+1. 目标机器可用内存较少，首次验证必须从 0.6B 开始，且避免 ASR 与 ForcedAligner 同时驻留。
+2. 尚无用户真实上海话、沪普混说、日语和韩语样本，不能验证实际准确率及字词边界质量。
+3. 0.6B 8-bit 已有上游转换支持，但是否有适合直接下载的固定预量化权重、本机转换峰值资源和最终分发方式仍需核实。
+4. 长文件分块接缝、选区时间偏移和 SRT 单调性尚未在本机验证。
+5. Python 子进程、SQLite 和 SwiftUI 的最终打包方式尚未验证。
+6. 完整 Xcode 可用，但当前系统未全局选中；所有构建命令必须显式指定 `DEVELOPER_DIR`。
+7. Aegisub 3.4.2 在目标 M5/macOS 26.6 上的实际运行和视频解码兼容性尚未试装验证。
+
+## 当前待决事项
+
+- 命令行原型的首个真实测试文件；没有用户样本时先使用可公开追溯的小型样本完成冒烟测试。
+- 文件工作台实现后，应用内播放快捷键的默认组合。
+- 手动调整时间边界、拆段和合段是否进入第二个文件工作流里程碑。
+- 自动人声分离或 off-vocal 制作是否属于未来ニコカラ范围。
+
+## 下一步
+
+1. 下载并单独加载 ForcedAligner，验证字词级时间戳；不得与 ASR 同时驻留。
+2. 实现 TXT、TSV、JSON、SRT、VTT 导出，并验证时间单调性和选区时间轴。
+3. 将当前整次调用后输出段落改为按应用分块逐段即时输出，支持取消。
+4. 用用户真实普通话、上海话/沪普混说、英语、日语、韩语及含音轨视频验证准确率和格式兼容性。
+5. 记录 ForcedAligner 下载、磁盘、峰值内存、卸载后内存和处理耗时。
+6. 文件命令行原型通过后建立 SwiftUI 文件工作台与 SQLite 数据层。
+7. MVP 完成后单独启动歌词打轴工作区的功能规格与 mockup；不阻塞当前原型。
+
+## 验证记录
+
+- 基线文档及原始 mockup 文件存在性检查：通过。
+- 原始三方案 HTML 解析与本地 HTTP：通过。
+- Playwright MCP 在 1440×900 深色模式下实际渲染原始三套方案：通过。
+- 原始三方案浏览器控制台：0 个错误、0 个警告。
+- 文件优先 `selected-b-file-first.html`：HTML 解析、README 链接和关键需求检查通过；本地 HTTP 返回 200。
+- 本轮 Playwright MCP 仍返回 `agent-act-not-authorized`；macOS 应用改动授权不等于 KiroCrew Browser Mode 授权，未绕过。
+- Chrome headless 使用全新临时配置和禁用 GPU 后仍以 `Trace/BPT trap: 5` 退出，确认不是页面代码导致。
+- 改用 macOS 自带 WebKit 在 1440×900 离屏渲染成功，并实际检查截图。
+- 首次截图发现播放条 7 列承载 8 个控件，导致倍速按钮换行；已改为 8 列并复查通过。
+- 最终视觉检查：波形选区、活动段、时间戳、播放条、模型、导出和版本历史均清晰，无可见截断或重叠。
+- 后端 `doctor` 语法检查、2 个定向单元测试和 JSONL 烟雾测试：通过。
+- `scripts/bootstrap_backend.sh` 已成功建立 `backend/.venv/`，安装锁定依赖并生成 `backend/uv.lock`；未下载模型权重。
+- 当前诊断结果：Python 3.12.13、arm64、`/opt/homebrew/bin/ffmpeg`、`mlx-qwen3-asr==0.3.5` 全部通过，`ready:true`、`modelLoaded:false`。
+- `file.probe` 已通过真实生成 WAV、带空格和非 ASCII 路径、含音轨 MP4、单行 JSONL 及缺失文件结构化错误测试。
+- 使用新虚拟环境运行全部 6 个后端定向单元测试：通过。
+
+- `model.list` 已固定 0.6B、1.7B 和 ForcedAligner 的官方来源、revision、预计体积与本地状态；3 个定向测试通过。
+- `model.download` 已通过固定 revision、幂等跳过和未知模型结构化错误测试；官方 0.6B FP16 下载完成，实际目录约 1.88 GB，`model.list` 返回 `available`。
+- `transcription.start` 已通过选区偏移、无效范围和真实 FFmpeg 裁切的 3 个定向测试。
+- macOS Albert 合成 AIFF 全段真实转录：4.773 秒音频，7.243 秒完成，事件链完整、未截断；文本未完全匹配，不作为准确率验证。
+- 同一 AIFF 的 1.0～4.0 秒真实选区转录：1.945 秒完成，段落返回原文件 1.0～4.0 秒时间轴；截断句首后文本明显失真。
+- 原始结果留档：`data/results/2026-08-28-backend-smoke.json`；样本可由 `scripts/generate_smoke_audio.sh` 重建。

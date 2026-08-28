@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Multi-ASR · 文件优先 Liquid Glass 工作台</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --accent: #35c7c3;
+      --accent-deep: #148f8b;
+      --pink: #f178ab;
+      --canvas: #edf3f2;
+      --text: #192423;
+      --muted: #607270;
+      --glass-top: rgb(255 255 255 / .68);
+      --glass-mid: rgb(247 252 251 / .43);
+      --glass-low: rgb(225 237 236 / .31);
+      --edge: rgb(255 255 255 / .82);
+      --shadow: 0 24px 80px rgb(13 58 56 / .17), 0 5px 18px rgb(13 58 56 / .10);
+      --inset: inset 0 1px 0 rgb(255 255 255 / .88), inset 0 -1px 0 rgb(20 79 76 / .09);
+      --field: rgb(255 255 255 / .47);
+      --success: #147c5a;
+      --warning: #8c5b00;
+      --track: rgb(20 143 139 / .15);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #111918;
+        --text: #edf4f4;
+        --muted: #adbfbc;
+        --glass-top: rgb(56 69 67 / .58);
+        --glass-mid: rgb(35 48 46 / .41);
+        --glass-low: rgb(24 35 34 / .32);
+        --edge: rgb(225 255 253 / .21);
+        --shadow: 0 30px 100px rgb(0 0 0 / .50), 0 8px 24px rgb(0 0 0 / .30);
+        --inset: inset 0 1px 0 rgb(255 255 255 / .21), inset 0 -1px 0 rgb(0 0 0 / .36);
+        --field: rgb(5 16 15 / .42);
+        --success: #79ddb5;
+        --warning: #ffd085;
+        --track: rgb(53 199 195 / .12);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background: var(--canvas);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    }
+    button, input { font: inherit; }
+    .ambient { position: fixed; border-radius: 50%; filter: blur(34px); pointer-events: none; }
+    .a { width: 560px; height: 560px; top: -210px; right: -80px; background: radial-gradient(circle, rgb(53 199 195 / .30), transparent 70%); }
+    .b { width: 580px; height: 580px; bottom: -260px; left: -180px; background: radial-gradient(circle, rgb(241 120 171 / .14), transparent 72%); }
+    .c { width: 420px; height: 420px; top: 300px; left: 43%; background: radial-gradient(circle, rgb(80 170 166 / .10), transparent 70%); }
+    .page { position: relative; width: min(1500px, 100%); margin: 0 auto; padding: 24px 24px 54px; }
+    h1, h2, h3, p { margin-top: 0; }
+    .spec { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 17px; }
+    .spec h1 { margin-bottom: 6px; font-size: 29px; letter-spacing: -.035em; }
+    .spec p { max-width: 850px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgb(53 199 195 / .14); color: var(--accent); font-size: 11px; font-weight: 850; white-space: nowrap; }
+    .glass {
+      position: relative;
+      border: 1px solid var(--edge);
+      background: linear-gradient(150deg, var(--glass-top), var(--glass-mid) 48%, var(--glass-low));
+      box-shadow: var(--shadow), var(--inset);
+      backdrop-filter: blur(30px) saturate(145%);
+    }
+    .glass::before { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 15% -30%, rgb(255 255 255 / .23), transparent 48%); content: ""; pointer-events: none; }
+    .window { overflow: hidden; border-radius: 29px; }
+    .titlebar { position: relative; z-index: 2; display: flex; height: 44px; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--edge); }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+    .dot:nth-child(2) { background: #febc2e; }
+    .dot:nth-child(3) { background: #28c840; }
+    .window-title { margin-left: 7px; color: var(--muted); font-size: 12px; }
+    .shell { position: relative; z-index: 1; display: grid; min-height: 730px; grid-template-columns: 190px minmax(580px, 1fr) 290px; }
+    .sidebar { display: flex; flex-direction: column; padding: 16px 11px; border-right: 1px solid var(--edge); background: rgb(255 255 255 / .025); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 20px; font-weight: 850; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--edge)); border-radius: 12px; background: linear-gradient(145deg, rgb(53 199 195 / .72), rgb(20 143 139 / .31)); color: white; font-size: 11px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 7px 18px rgb(20 143 139 / .23); }
+    .nav { display: flex; min-height: 43px; align-items: center; gap: 9px; margin-bottom: 4px; padding: 8px 10px; border: 1px solid transparent; border-radius: 15px; color: var(--muted); font-size: 13px; }
+    .nav i { display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid var(--edge); border-radius: 9px; background: rgb(255 255 255 / .07); font-style: normal; font-size: 10px; }
+    .nav.active { border-color: color-mix(in srgb, var(--accent) 45%, var(--edge)); background: linear-gradient(145deg, rgb(53 199 195 / .31), rgb(20 143 139 / .12)); color: var(--text); font-weight: 760; box-shadow: inset 0 1px 0 rgb(255 255 255 / .30), 0 8px 22px rgb(20 143 139 / .14); }
+    .nav.settings { margin-top: auto; }
+    .sidebar-foot { margin: 10px 6px 0; padding: 10px; border-top: 1px solid var(--edge); color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .sidebar-foot b { color: var(--success); }
+    .main { display: grid; min-width: 0; grid-template-rows: auto auto minmax(310px, 1fr) auto; gap: 11px; padding: 18px 20px 16px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .eyebrow { margin-bottom: 3px; color: var(--accent); font-size: 10px; font-weight: 850; letter-spacing: .12em; }
+    .toolbar h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
+    .file-meta { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .toolbar-actions { display: flex; gap: 7px; }
+    .pill, .button, .select, .timebox {
+      position: relative;
+      z-index: 1;
+      border: 1px solid var(--edge);
+      background: rgb(255 255 255 / .075);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .18);
+    }
+    .pill { display: inline-flex; min-height: 29px; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; color: var(--muted); font-size: 10px; font-weight: 740; }
+    .pill.live { color: var(--success); }
+    .pill.live b { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+    .range-card { min-width: 0; padding: 14px 16px 12px; border-radius: 21px; }
+    .range-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .range-title { font-size: 12px; font-weight: 780; }
+    .range-values { display: flex; align-items: center; gap: 6px; }
+    .timebox { padding: 6px 8px; border-radius: 9px; color: var(--text); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .wavebox { position: relative; z-index: 1; height: 66px; margin-top: 9px; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: rgb(0 0 0 / .055); }
+    .wavebox svg { width: 100%; height: 100%; }
+    .outside { fill: color-mix(in srgb, var(--muted) 30%, transparent); }
+    .inside { fill: color-mix(in srgb, var(--accent) 75%, transparent); }
+    .selection { position: absolute; inset: 0 13% 0 18%; border-inline: 2px solid var(--accent); background: rgb(53 199 195 / .08); }
+    .selection::before, .selection::after { position: absolute; top: 7px; width: 8px; height: 23px; border-radius: 5px; background: var(--accent); box-shadow: 0 3px 12px rgb(20 143 139 / .35); content: ""; }
+    .selection::before { left: -5px; }
+    .selection::after { right: -5px; }
+    .playhead { position: absolute; top: 0; bottom: 0; left: 47%; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgb(20 143 139 / .35), 0 0 10px var(--accent); }
+    .range-foot { position: relative; z-index: 1; display: flex; justify-content: space-between; margin-top: 7px; color: var(--muted); font-size: 10px; }
+    .transcript { display: flex; min-height: 0; flex-direction: column; overflow: hidden; border-radius: 22px; }
+    .transcript-head { position: relative; z-index: 2; display: flex; min-height: 43px; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid var(--edge); color: var(--muted); font-size: 10px; font-weight: 720; }
+    .head-actions { display: flex; gap: 6px; }
+    .mini { padding: 5px 8px; border: 1px solid var(--edge); border-radius: 8px; background: rgb(255 255 255 / .07); color: var(--muted); font-size: 10px; }
+    .rows { position: relative; z-index: 1; min-height: 0; overflow-y: auto; padding: 8px; scrollbar-width: thin; }
+    .row { position: relative; display: grid; grid-template-columns: 73px minmax(0, 1fr) 26px; gap: 9px; align-items: start; margin-bottom: 4px; padding: 10px 9px; border: 1px solid transparent; border-radius: 14px; }
+    .row.active { border-color: color-mix(in srgb, var(--accent) 46%, var(--edge)); background: linear-gradient(100deg, rgb(53 199 195 / .22), rgb(53 199 195 / .05)); box-shadow: inset 3px 0 0 var(--accent); }
+    .stamp { padding-top: 2px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; line-height: 1.45; cursor: pointer; }
+    .stamp b { display: block; color: var(--accent); font-weight: 820; }
+    .copy { outline: none; font-size: 14px; line-height: 1.52; }
+    .lang { display: inline-flex; margin-right: 6px; padding: 2px 6px; border: 1px solid rgb(53 199 195 / .25); border-radius: 6px; background: rgb(53 199 195 / .11); color: var(--accent); font-size: 9px; font-weight: 820; vertical-align: 1px; }
+    .edit { padding-top: 2px; color: var(--muted); font-size: 11px; }
+    .pending .copy { color: var(--muted); }
+    .pending .stamp { color: var(--warning); }
+    .player { display: grid; grid-template-columns: auto auto auto auto minmax(120px, 1fr) auto auto auto; gap: 7px; align-items: center; padding: 10px 12px; border-radius: 21px; }
+    .button { min-height: 35px; padding: 8px 11px; border-radius: 999px; color: var(--text); text-align: center; font-size: 11px; font-weight: 760; }
+    .button.round { display: grid; width: 38px; padding: 0; place-items: center; font-size: 15px; }
+    .button.primary { border-color: color-mix(in srgb, var(--accent) 48%, var(--edge)); background: linear-gradient(145deg, rgb(53 199 195 / .56), rgb(20 143 139 / .22)); }
+    .progress { position: relative; height: 6px; margin: 0 6px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / .10); }
+    .progress span { display: block; width: 47%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); }
+    .clock { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .inspector { min-width: 0; overflow-y: auto; padding: 14px; border-left: 1px solid var(--edge); background: rgb(255 255 255 / .018); }
+    .card { margin-bottom: 9px; padding: 12px; border-radius: 18px; }
+    .card-title { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; font-weight: 780; }
+    .select { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; padding: 9px 10px; border-radius: 11px; color: var(--text); font-size: 11px; font-weight: 700; }
+    .detail { position: relative; z-index: 1; margin: 6px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+    .meter { position: relative; z-index: 1; height: 6px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / .10); }
+    .meter span { display: block; width: 62%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), #8edbc1); }
+    .switch-row { position: relative; z-index: 1; display: flex; min-height: 30px; align-items: center; justify-content: space-between; border-bottom: 1px solid rgb(255 255 255 / .07); font-size: 10px; }
+    .switch-row:last-child { border-bottom: 0; }
+    .switch { position: relative; width: 30px; height: 18px; border-radius: 99px; background: var(--accent); box-shadow: inset 0 1px 2px rgb(0 0 0 / .18); }
+    .switch::after { position: absolute; top: 3px; right: 3px; width: 12px; height: 12px; border-radius: 50%; background: white; content: ""; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+    .formats { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .format { padding: 4px 7px; border: 1px solid var(--edge); border-radius: 7px; background: rgb(255 255 255 / .06); color: var(--muted); font-size: 9px; font-weight: 760; }
+    .format.on { border-color: rgb(53 199 195 / .40); background: rgb(53 199 195 / .13); color: var(--accent); }
+    .history { position: relative; z-index: 1; margin-top: 8px; }
+    .version { display: grid; grid-template-columns: 7px 1fr auto; gap: 7px; align-items: center; padding: 5px 0; font-size: 9px; }
+    .version i { width: 7px; height: 7px; border: 2px solid var(--accent); border-radius: 50%; }
+    .version small { color: var(--muted); }
+    .saved { color: var(--success); }
+    @media (max-width: 1100px) {
+      .shell { grid-template-columns: 170px minmax(560px, 1fr); }
+      .inspector { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; border: 0; border-top: 1px solid var(--edge); }
+      .card { margin: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+    @media (prefers-reduced-transparency: reduce) { .glass, .button, .select, .pill, .timebox { background: var(--canvas); backdrop-filter: none; } }
+  </style>
+</head>
+<body>
+  <div class="ambient a"></div><div class="ambient b"></div><div class="ambient c"></div>
+  <main class="page">
+    <header class="spec">
+      <div><h1>方案 B · 文件优先 Liquid Glass 工作台</h1><p>当前主界面规格：让选区、播放、转录、编辑、时间戳、导出和历史处在同一个连续工作流。真实 SwiftUI 实现使用系统 Glass API。</p></div>
+      <span class="tag">已选定 · 文件转录优先</span>
+    </header>
+
+    <section class="window glass">
+      <div class="titlebar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="window-title">Multi-ASR · 访谈录音_上海_0828.m4a</span></div>
+      <div class="shell">
+        <aside class="sidebar">
+          <div class="brand"><span class="brand-mark">ASR</span><span>Multi-ASR</span></div>
+          <div class="nav active"><i>文</i><span>文件转录</span></div>
+          <div class="nav"><i>声</i><span>实时转录</span></div>
+          <div class="nav"><i>历</i><span>历史记录</span></div>
+          <div class="nav"><i>模</i><span>模型管理</span></div>
+          <div class="nav settings"><i>设</i><span>设置</span></div>
+          <div class="sidebar-foot"><b>● 本地处理</b><br>文件不会上传到云端</div>
+        </aside>
+
+        <section class="main">
+          <div class="toolbar">
+            <div><div class="eyebrow">FILE TRANSCRIPTION</div><h2>访谈录音_上海_0828.m4a</h2><div class="file-meta">M4A · 48 kHz · 1:12:10 · 原文件保持不变</div></div>
+            <div class="toolbar-actions"><span class="pill live"><b></b>转录中 62%</span><span class="pill">已保存 21:04</span></div>
+          </div>
+
+          <div class="range-card glass">
+            <div class="range-head"><span class="range-title">转录范围</span><div class="range-values"><span class="pill">自定义选区</span><span class="timebox">00:05:00.000</span><span>→</span><span class="timebox">00:42:30.000</span></div></div>
+            <div class="wavebox">
+              <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-label="音频波形与选区">
+                <path class="outside" d="M0 50 L0 46 12 42 24 55 36 34 48 60 60 24 72 66 84 39 96 52 108 30 120 63 132 43 144 58 156 28 168 70 180 38 192 56 204 22 216 76 228 33 240 61 252 45 264 55 276 31 288 68 300 40 312 58 324 25 336 72 348 36 360 63 372 42 384 57 396 29 408 67 420 39 432 59 444 23 456 74 468 37 480 62 492 41 504 56 516 27 528 70 540 35 552 64 564 43 576 54 588 30 600 68 612 38 624 60 636 24 648 73 660 36 672 61 684 44 696 55 708 28 720 69 732 40 744 58 756 25 768 72 780 34 792 64 804 42 816 56 828 31 840 67 852 39 864 59 876 23 888 75 900 37 912 62 924 45 936 54 948 29 960 70 972 38 984 57 1000 50 L1000 50 Z"/>
+                <path class="inside" d="M180 50 L180 38 192 56 204 22 216 76 228 33 240 61 252 45 264 55 276 31 288 68 300 40 312 58 324 25 336 72 348 36 360 63 372 42 384 57 396 29 408 67 420 39 432 59 444 23 456 74 468 37 480 62 492 41 504 56 516 27 528 70 540 35 552 64 564 43 576 54 588 30 600 68 612 38 624 60 636 24 648 73 660 36 672 61 684 44 696 55 708 28 720 69 732 40 744 58 756 25 768 72 780 34 792 64 804 42 816 56 828 31 840 67 852 39 864 59 870 50 L870 50 Z"/>
+              </svg>
+              <div class="selection"></div><div class="playhead"></div>
+            </div>
+            <div class="range-foot"><span>选区时长 37:30</span><span>播放位置 00:22:41.820</span><span>后台从选区起点顺序转录</span></div>
+          </div>
+
+          <div class="transcript glass">
+            <div class="transcript-head"><span>可编辑转录 · 点击时间跳转播放</span><div class="head-actions"><span class="mini">显示时间戳</span><span class="mini">继续跟随播放</span></div></div>
+            <div class="rows">
+              <div class="row"><div class="stamp"><b>00:21:54.20</b>00:22:08.66</div><div class="copy" contenteditable="true"><span class="lang">普通话</span>我们先回顾一下上一阶段的测试结果，然后再确认今天需要完成的事项。</div><div class="edit">✎</div></div>
+              <div class="row active"><div class="stamp"><b>00:22:08.66</b>00:22:47.12</div><div class="copy" contenteditable="true"><span class="lang">上海话</span>阿拉搿两日主要还是看文件转录，先拿长录音里向一段一段校对清爽。</div><div class="edit">▶</div></div>
+              <div class="row"><div class="stamp"><b>00:22:47.12</b>00:23:05.48</div><div class="copy" contenteditable="true"><span class="lang">English</span>The transcript should follow the playhead without taking control away when I scroll manually.</div><div class="edit">✎</div></div>
+              <div class="row"><div class="stamp"><b>00:23:05.48</b>00:23:21.90</div><div class="copy" contenteditable="true"><span class="lang">日本語</span>再生速度を変更しても、現在の段落とタイムスタンプは正しく同期します。</div><div class="edit">✎</div></div>
+              <div class="row pending"><div class="stamp">对齐中</div><div class="copy"><span class="lang">한국어</span>내보내기 전에 단어 단위 타임스탬프를 확인하고 있습니다……</div><div class="edit">⋯</div></div>
+            </div>
+          </div>
+
+          <div class="player glass">
+            <button class="button">↤ 段首</button><button class="button">−5 秒</button><button class="button round primary">Ⅱ</button><button class="button">+5 秒</button><div class="progress"><span></span></div><span class="clock">22:41.820 / 42:30.000</span><button class="button">段尾 ↦</button><button class="button">1.25×⌄</button>
+          </div>
+        </section>
+
+        <aside class="inspector">
+          <div class="card glass">
+            <div class="card-title"><span>转录任务</span><span class="saved">正在处理</span></div>
+            <div class="meter"><span></span></div>
+            <p class="detail">23:15 / 37:30 · 已完成 62%<br>播放与转录分别控制</p>
+            <div class="select"><span>暂停后台转录</span><span>Ⅱ</span></div>
+          </div>
+          <div class="card glass">
+            <div class="card-title"><span>识别模型</span><span>内存正常</span></div>
+            <div class="select"><span>自动 · Qwen3-ASR-0.6B · 8-bit</span><span>⌄</span></div>
+            <p class="detail">始终显示当前实际模型。对齐时先卸载 ASR。</p>
+          </div>
+          <div class="card glass">
+            <div class="card-title"><span>时间戳</span><span>字词级</span></div>
+            <div class="switch-row"><span>结果中显示</span><span class="switch"></span></div>
+            <div class="select"><span>对齐层级 · 字词</span><span>⌄</span></div>
+            <div class="select"><span>显示精度 · 10 毫秒</span><span>⌄</span></div>
+            <p class="detail">显示位数不代表真实对齐准确度。</p>
+          </div>
+          <div class="card glass">
+            <div class="card-title"><span>导出</span><span>当前编辑版本</span></div>
+            <div class="formats"><span class="format on">TXT</span><span class="format on">段落 TXT</span><span class="format">TSV</span><span class="format">JSON</span><span class="format on">SRT</span><span class="format">VTT</span></div>
+            <div class="select"><span>保留原文件时间</span><span>⌄</span></div>
+            <div class="select"><span>导出所选格式</span><span>⇧</span></div>
+          </div>
+          <div class="card glass">
+            <div class="card-title"><span>版本历史</span><span class="saved">已自动保存</span></div>
+            <div class="history"><div class="version"><i></i><span>当前版本<br><small>21:04 · 修改 2 段</small></span><span>查看</span></div><div class="version"><i></i><span>自动保存<br><small>20:58 · 修改 1 段</small></span><span>恢复</span></div><div class="version"><i></i><span>初始转录<br><small>20:41 · Qwen3-ASR</small></span><span>查看</span></div></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,97 @@
+"""Command-line entry point for the Multi-ASR subprocess backend."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections.abc import Sequence
+
+from .diagnostics import build_doctor_result
+from .media_probe import MediaProbeError, build_file_probe_result
+from .model_catalog import build_model_list_result
+from .model_download import ModelDownloadError, download_model
+from .transcription import TranscriptionError, run_transcription
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="multi-asr-backend")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("doctor", help="Inspect the local runtime without loading a model")
+    subparsers.add_parser("model.list", help="List catalog models and local download state")
+    model_download_parser = subparsers.add_parser(
+        "model.download",
+        help="Download a catalog model at its pinned revision without loading it",
+    )
+    model_download_parser.add_argument("model_id", help="Stable model ID from model.list")
+    transcription_parser = subparsers.add_parser(
+        "transcription.start",
+        help="Transcribe a selected range with a downloaded local ASR model",
+    )
+    transcription_parser.add_argument("path", help="Path to a local audio or video file")
+    transcription_parser.add_argument(
+        "--model-id",
+        default="qwen3-asr-0.6b-fp16",
+        help="Stable ASR model ID from model.list",
+    )
+    transcription_parser.add_argument("--start-seconds", type=float, default=0.0)
+    transcription_parser.add_argument("--end-seconds", type=float)
+    transcription_parser.add_argument("--language")
+    file_probe_parser = subparsers.add_parser(
+        "file.probe",
+        help="Inspect a local audio or video file without loading a model",
+    )
+    file_probe_parser.add_argument("path", help="Path to a local audio or video file")
+    return parser
+
+
+def _write_event(event: dict[str, object]) -> None:
+    print(json.dumps(event, ensure_ascii=False, separators=(",", ":")))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if args.command == "doctor":
+        _write_event(build_doctor_result())
+        return 0
+
+    if args.command == "model.list":
+        _write_event(build_model_list_result())
+        return 0
+
+    if args.command == "model.download":
+        try:
+            _write_event(download_model(args.model_id))
+            return 0
+        except ModelDownloadError as error:
+            _write_event(error.as_event())
+            return 2
+
+    if args.command == "transcription.start":
+        try:
+            run_transcription(
+                args.path,
+                model_id=args.model_id,
+                start_seconds=args.start_seconds,
+                end_seconds=args.end_seconds,
+                language=args.language,
+                emit=_write_event,
+            )
+            return 0
+        except TranscriptionError as error:
+            _write_event(error.as_event())
+            return 2
+
+    if args.command == "file.probe":
+        try:
+            _write_event(build_file_probe_result(args.path))
+            return 0
+        except MediaProbeError as error:
+            _write_event(error.as_event())
+            return 2
+
+    raise AssertionError(f"Unhandled command: {args.command}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

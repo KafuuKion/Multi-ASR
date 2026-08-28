@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+
+# Xcode / Swift
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local configuration and secrets
+.kiro/settings/
+.playwright-mcp/
+.env
+.env.*
+!.env.example
+
+# Downloaded model weights, private test media, and generated outputs
+models/
+data/private/
+outputs/
+
+# Logs and temporary files
+logs/
+.tmp/
+*.log

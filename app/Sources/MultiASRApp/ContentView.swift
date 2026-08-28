@@ -8,6 +8,7 @@ struct ContentView: View {
     @StateObject private var viewModel = AppViewModel()
     @StateObject private var playback = PlaybackController()
     @State private var showingImporter = false
+    @State private var showingExportDirectory = false
     @State private var showTimestamps = true
     @State private var isAutoFollowEnabled = true
 
@@ -40,6 +41,17 @@ struct ContentView: View {
                 playback.load(url)
                 viewModel.importFile(url)
                 isAutoFollowEnabled = true
+            } else if case let .failure(error) = result {
+                viewModel.errorMessage = error.localizedDescription
+            }
+        }
+        .fileImporter(
+            isPresented: $showingExportDirectory,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false
+        ) { result in
+            if case let .success(urls) = result, let directory = urls.first {
+                viewModel.exportTranscript(to: directory)
             } else if case let .failure(error) = result {
                 viewModel.errorMessage = error.localizedDescription
             }
@@ -308,21 +320,44 @@ struct ContentView: View {
                     Text("始终显示当前实际模型；对齐时使用独立进程。")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
-                inspectorCard("时间戳", value: "段落级") {
+                inspectorCard("时间戳", value: viewModel.alignmentState) {
                     Toggle("结果中显示", isOn: $showTimestamps)
                     Picker("显示精度", selection: .constant("1ms")) { Text("1 毫秒").tag("1ms") }
-                    Text("显示位数不代表真实对齐准确度。")
+                    if viewModel.isAligning {
+                        HStack {
+                            ProgressView().controlSize(.small)
+                            Text("正在生成真实字词时间")
+                        }
+                        .font(.caption2).foregroundStyle(.secondary)
+                    } else {
+                        Button("生成字词时间", systemImage: "textformat.abc") {
+                            viewModel.startAlignment()
+                        }
+                        .disabled(!viewModel.canAlign)
+                    }
+                    Text("显示位数不代表真实对齐准确度；正文变化后需重新对齐。")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
-                inspectorCard("导出", value: "当前编辑版本") {
+                inspectorCard("导出", value: viewModel.exportState) {
                     HStack {
-                        ForEach(["TXT", "TSV", "JSON", "SRT", "VTT"], id: \.self) {
-                            Text($0).font(.caption2.bold()).padding(5)
+                        ForEach(["TXT", "TSV", "JSON", "SRT", "VTT"], id: \.self) { format in
+                            Text(format).font(.caption2.bold()).padding(5)
                                 .background(accent.opacity(0.12), in: .rect(cornerRadius: 6))
+                                .opacity(format == "TSV" && viewModel.words.isEmpty ? 0.4 : 1)
                         }
                     }
-                    Picker("时间轴", selection: .constant("source")) { Text("保留原文件时间").tag("source") }
-                    Button("导出所选格式", systemImage: "square.and.arrow.up") {}
+                    Picker("时间轴", selection: $viewModel.exportTimeline) {
+                        Text("保留原文件时间").tag("source")
+                        Text("选区从 00:00 开始").tag("selection")
+                    }
+                    if viewModel.words.isEmpty {
+                        Text("未对齐时导出 TXT、JSON、SRT、VTT；TSV 不会伪造字词时间。")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Button("选择目录并导出", systemImage: "square.and.arrow.up") {
+                        showingExportDirectory = true
+                    }
+                    .disabled(viewModel.segments.isEmpty || viewModel.isExporting)
                 }
                 inspectorCard("版本历史", value: viewModel.saveState) {
                     if viewModel.revisions.isEmpty {

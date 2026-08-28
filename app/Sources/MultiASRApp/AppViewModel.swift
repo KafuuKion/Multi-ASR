@@ -34,6 +34,13 @@ final class AppViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published private(set) var saveState = "未保存"
     @Published private(set) var revisions: [RevisionSummary] = []
+    @Published private(set) var words: [WordTiming] = []
+    @Published private(set) var alignmentState = "未对齐"
+    @Published private(set) var isAligning = false
+    @Published var exportTimeline = "source"
+    @Published private(set) var exportState = "尚未导出"
+    @Published private(set) var isExporting = false
+    @Published private(set) var exportedFiles: [String] = []
 
     private let backend: BackendClient?
     private let store: TranscriptStore?
@@ -69,6 +76,10 @@ final class AppViewModel: ObservableObject {
         selectionEnd = "读取时长中"
         segments = []
         revisions = []
+        words = []
+        alignmentState = "未对齐"
+        exportState = "尚未导出"
+        exportedFiles = []
         activeSegmentID = nil
         progress = 0
         saveState = "读取记录"
@@ -126,8 +137,11 @@ final class AppViewModel: ObservableObject {
                 await createRevision(reason: "重新转录前")
             }
             segments = []
+            words = []
+            alignmentState = "未对齐"
             activeSegmentID = nil
             await saveWorkingCopy()
+            await saveWords([])
             guard !cancellationRequested else {
                 taskState = "已取消"
                 return
@@ -168,10 +182,142 @@ final class AppViewModel: ObservableObject {
         transcriptionInvocation?.cancel()
     }
 
+    func startAlignment() {
+        guard canAlign, let backend, let importedURL else { return }
+        guard let language = segments.first?.language,
+              !language.isEmpty, language != "自动" else {
+            errorMessage = "当前转录没有可用于字词对齐的语言信息。"
+            return
+        }
+        isAligning = true
+        alignmentState = "正在对齐"
+        words = []
+        errorMessage = nil
+
+        Task {
+            defer { isAligning = false }
+            let accessed = importedURL.startAccessingSecurityScopedResource()
+            defer { if accessed { importedURL.stopAccessingSecurityScopedResource() } }
+            do {
+                var alignmentCompleted = false
+                let arguments = [
+                    "alignment.start", importedURL.path,
+                    "--text", fullTranscriptText,
+                    "--language", language,
+                    "--start-seconds", String(parsedSelectionStart),
+                    "--end-seconds", String(parsedSelectionEnd),
+                ]
+                for try await message in backend.events(arguments: arguments) {
+                    switch message.event {
+                    case "alignment.word":
+                        let index = message["wordIndex"]?.intValue ?? words.count
+                        let start = message["startSeconds"]?.doubleValue ?? 0
+                        words.append(
+                            WordTiming(
+                                id: "\(index)-\(start)",
+                                startSeconds: start,
+                                endSeconds: message["endSeconds"]?.doubleValue ?? start,
+                                text: message["text"]?.stringValue ?? ""
+                            )
+                        )
+                    case "alignment.complete":
+                        alignmentCompleted = true
+                        alignmentState = "已对齐 · \(words.count) 字词"
+                    case "alignment.error":
+                        alignmentState = "对齐失败"
+                        errorMessage = message.errorMessage ?? "字词对齐失败。"
+                    default:
+                        break
+                    }
+                }
+                if alignmentCompleted {
+                    await saveWords()
+                } else {
+                    words = []
+                }
+            } catch {
+                alignmentState = "对齐失败"
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func exportTranscript(to directory: URL) {
+        guard let backend, let importedURL, !segments.isEmpty else { return }
+        isExporting = true
+        exportState = "正在导出"
+        exportedFiles = []
+        errorMessage = nil
+
+        Task {
+            defer { isExporting = false }
+            await saveWorkingCopy()
+            let accessed = directory.startAccessingSecurityScopedResource()
+            defer { if accessed { directory.stopAccessingSecurityScopedResource() } }
+            do {
+                let baseName = importedURL.deletingPathExtension().lastPathComponent
+                let inputDirectory = FileManager.default.temporaryDirectory
+                    .appending(path: "multi-asr-export-inputs", directoryHint: .isDirectory)
+                    .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(
+                    at: inputDirectory,
+                    withIntermediateDirectories: true
+                )
+                let inputURL = inputDirectory.appending(path: "\(baseName).json")
+                let document = TranscriptExportDocument(
+                    sourcePath: importedURL.path,
+                    modelID: selectedModelID,
+                    selectionStartSeconds: parsedSelectionStart,
+                    selectionEndSeconds: parsedSelectionEnd,
+                    segments: segments,
+                    words: words
+                )
+                try document.encodedData().write(to: inputURL, options: .atomic)
+
+                let formats = words.isEmpty ? ["txt", "json", "srt", "vtt"] : ["all"]
+                for format in formats {
+                    let outputPath = format == "all"
+                        ? directory.path
+                        : directory.appending(path: "\(baseName).\(format)").path
+                    for try await message in backend.events(
+                        arguments: [
+                            "export.write", inputURL.path,
+                            "--format", format,
+                            "--output", outputPath,
+                            "--timeline", exportTimeline,
+                        ]
+                    ) {
+                        if message.event == "export.result" {
+                            let paths = message["files"]?.arrayValue?.compactMap {
+                                $0.objectValue?["path"]?.stringValue
+                            } ?? []
+                            exportedFiles.append(contentsOf: paths)
+                        } else if message.event == "export.error" {
+                            exportState = "导出失败"
+                            errorMessage = message.errorMessage ?? "导出失败。"
+                            return
+                        }
+                    }
+                }
+                exportState = words.isEmpty
+                    ? "已导出 4 个格式 · TSV 需先对齐"
+                    : "已导出 \(exportedFiles.count) 个格式"
+            } catch {
+                exportState = "导出失败"
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     func updateSegmentText(id: String, text: String) {
         guard let index = segments.firstIndex(where: { $0.id == id }),
               segments[index].text != text else { return }
         segments[index].text = text
+        if !words.isEmpty {
+            words = []
+            alignmentState = "需重新对齐"
+            Task { await saveWords([]) }
+        }
         scheduleAutosave()
         scheduleRevision()
     }
@@ -197,6 +343,9 @@ final class AppViewModel: ObservableObject {
                     revisionID: revision.id
                 )
                 segments = restored.segments
+                words = []
+                alignmentState = "需重新对齐"
+                await saveWords([])
                 activeSegmentID = nil
                 revisions.insert(restored.createdRevision, at: 0)
                 saveState = "已保存"
@@ -229,6 +378,18 @@ final class AppViewModel: ObservableObject {
         importedURL != nil && selectedModel?.isAvailable == true && !isWorking && documentID != nil
     }
 
+    var canAlign: Bool {
+        let alignerAvailable = models.contains {
+            $0.id == "qwen3-forced-aligner-0.6b-fp16" && $0.isAvailable
+        }
+        return importedURL != nil && !segments.isEmpty && alignerAvailable
+            && !isWorking && !isAligning && !isExporting
+    }
+
+    var fullTranscriptText: String {
+        segments.map(\.text).joined(separator: "\n")
+    }
+
     var parsedSelectionStart: Double {
         Self.parseTimestamp(selectionStart) ?? 0
     }
@@ -256,6 +417,8 @@ final class AppViewModel: ObservableObject {
                         let stored = try await store.openDocument(url: url, durationSeconds: duration)
                         documentID = stored.id
                         segments = stored.segments
+                        words = stored.words
+                        alignmentState = words.isEmpty ? "未对齐" : "已对齐 · \(words.count) 字词"
                         revisions = stored.revisions
                         saveState = "已保存"
                     } else {
@@ -351,6 +514,16 @@ final class AppViewModel: ObservableObject {
         do {
             try await store.replaceSegments(documentID: documentID, segments: segments)
             saveState = "已保存"
+        } catch {
+            saveState = "保存失败"
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func saveWords(_ snapshot: [WordTiming]? = nil) async {
+        guard let store, let documentID else { return }
+        do {
+            try await store.replaceWords(documentID: documentID, words: snapshot ?? words)
         } catch {
             saveState = "保存失败"
             errorMessage = error.localizedDescription

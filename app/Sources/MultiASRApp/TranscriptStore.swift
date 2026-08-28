@@ -11,6 +11,7 @@ struct RevisionSummary: Identifiable, Sendable {
 struct StoredDocument: Sendable {
     let id: String
     let segments: [TranscriptSegment]
+    let words: [WordTiming]
     let revisions: [RevisionSummary]
 }
 
@@ -85,6 +86,16 @@ actor TranscriptStore {
                 );
                 CREATE INDEX IF NOT EXISTS segments_document_ordinal
                     ON segments(document_id, ordinal);
+                CREATE TABLE IF NOT EXISTS word_timings (
+                    id TEXT PRIMARY KEY,
+                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                    ordinal INTEGER NOT NULL,
+                    start_seconds REAL NOT NULL,
+                    end_seconds REAL NOT NULL,
+                    text TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS word_timings_document_ordinal
+                    ON word_timings(document_id, ordinal);
                 CREATE TABLE IF NOT EXISTS revisions (
                     id TEXT PRIMARY KEY,
                     document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
@@ -152,6 +163,7 @@ actor TranscriptStore {
         return StoredDocument(
             id: documentID,
             segments: try loadSegments(documentID: documentID),
+            words: try loadWords(documentID: documentID),
             revisions: try loadRevisions(documentID: documentID)
         )
     }
@@ -159,6 +171,31 @@ actor TranscriptStore {
     func replaceSegments(documentID: String, segments: [TranscriptSegment]) throws {
         try transaction {
             try replaceSegmentsWithoutTransaction(documentID: documentID, segments: segments)
+        }
+    }
+
+    func replaceWords(documentID: String, words: [WordTiming]) throws {
+        try transaction {
+            let delete = try prepare("DELETE FROM word_timings WHERE document_id = ?")
+            bind(documentID, to: delete, at: 1)
+            defer { sqlite3_finalize(delete) }
+            try stepDone(delete)
+
+            let insert = try prepare(
+                "INSERT INTO word_timings (id, document_id, ordinal, start_seconds, end_seconds, text) VALUES (?, ?, ?, ?, ?, ?)"
+            )
+            defer { sqlite3_finalize(insert) }
+            for (ordinal, word) in words.enumerated() {
+                sqlite3_reset(insert)
+                sqlite3_clear_bindings(insert)
+                bind(word.id, to: insert, at: 1)
+                bind(documentID, to: insert, at: 2)
+                sqlite3_bind_int(insert, 3, Int32(ordinal))
+                sqlite3_bind_double(insert, 4, word.startSeconds)
+                sqlite3_bind_double(insert, 5, word.endSeconds)
+                bind(word.text, to: insert, at: 6)
+                try stepDone(insert)
+            }
         }
     }
 
@@ -254,6 +291,26 @@ actor TranscriptStore {
             )
         }
         return segments
+    }
+
+    private func loadWords(documentID: String) throws -> [WordTiming] {
+        let statement = try prepare(
+            "SELECT id, start_seconds, end_seconds, text FROM word_timings WHERE document_id = ? ORDER BY ordinal"
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(documentID, to: statement, at: 1)
+        var words: [WordTiming] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            words.append(
+                WordTiming(
+                    id: columnText(statement, at: 0),
+                    startSeconds: sqlite3_column_double(statement, 1),
+                    endSeconds: sqlite3_column_double(statement, 2),
+                    text: columnText(statement, at: 3)
+                )
+            )
+        }
+        return words
     }
 
     private func loadRevisionSegments(revisionID: String) throws -> [TranscriptSegment] {

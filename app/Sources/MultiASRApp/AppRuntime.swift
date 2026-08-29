@@ -20,6 +20,7 @@ final class AppRuntime: ObservableObject {
     let realtimeViewModel: RealtimeViewModel
     let memoryPressure: MemoryPressureMonitor
     let shortcuts: GlobalShortcutManager
+    let applicationShortcuts: ApplicationShortcutManager
 
     @Published var selectedSection = WorkspaceSection.fileTranscription
 
@@ -34,6 +35,7 @@ final class AppRuntime: ObservableObject {
         realtimeViewModel = RealtimeViewModel(modelTasks: tasks)
         memoryPressure = MemoryPressureMonitor()
         shortcuts = GlobalShortcutManager()
+        applicationShortcuts = ApplicationShortcutManager()
     }
 
     func installApplicationServices() {
@@ -48,6 +50,7 @@ final class AppRuntime: ObservableObject {
         menuBarController = MenuBarController(content: panel)
         shortcuts.onToggleRealtime = { [weak self] in self?.toggleRealtimeFromShortcut() }
         shortcuts.onToggleQuickPanel = { [weak self] in self?.menuBarController?.togglePopover() }
+        applicationShortcuts.install()
     }
 
     func registerMainWindow(_ window: NSWindow?) {

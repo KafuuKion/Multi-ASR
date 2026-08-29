@@ -195,6 +195,25 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func updateSelectionStartInput(_ value: String) {
+        selectionStart = Self.normalizeTimestampInput(value)
+    }
+
+    func updateSelectionEndInput(_ value: String) {
+        selectionEnd = Self.normalizeTimestampInput(value)
+    }
+
+    func commitSelectionInputs() {
+        let duration = max(mediaDurationSeconds, 0)
+        let maximumStart = max(0, duration - 0.001)
+        let start = min(max(Self.parseTimestamp(selectionStart) ?? 0, 0), maximumStart)
+        let proposedEnd = Self.parseTimestamp(selectionEnd) ?? duration
+        let maximumEnd = duration > 0 ? duration : max(start + 0.001, proposedEnd)
+        let end = min(max(proposedEnd, start + 0.001), maximumEnd)
+        selectionStart = Self.formatTimestamp(start)
+        selectionEnd = Self.formatTimestamp(end)
+    }
+
     func setSelectionStart(seconds: Double) {
         let upperBound = max(0, parsedSelectionEnd - 0.001)
         selectionStart = Self.formatTimestamp(min(max(seconds, 0), upperBound))
@@ -589,8 +608,9 @@ final class AppViewModel: ObservableObject {
     }
 
     private func loadWaveform(_ url: URL, backend: BackendClient) async {
+        let sampleCount = Self.waveformSampleCount(forDuration: mediaDurationSeconds)
         let invocation = backend.start(
-            arguments: ["waveform.extract", url.path, "--samples", "160"]
+            arguments: ["waveform.extract", url.path, "--samples", String(sampleCount)]
         )
         let timeout = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(15))
@@ -764,6 +784,46 @@ final class AppViewModel: ObservableObject {
             format: "%02d:%02d:%02d.%0*d",
             hours, minutes, wholeSeconds, precision.fractionDigits, remainder
         )
+    }
+
+    nonisolated static func waveformSampleCount(forDuration duration: Double) -> Int {
+        min(32_768, max(160, Int((max(duration, 0) * 20).rounded(.up))))
+    }
+
+    nonisolated static func normalizeTimestampInput(_ value: String) -> String {
+        var normalized = ""
+        var colonCount = 0
+        var hasDecimalPoint = false
+        var fractionalDigits = 0
+
+        for scalar in value.unicodeScalars {
+            let character: Character?
+            switch scalar.value {
+            case 0xFF10...0xFF19:
+                character = Character(String(UnicodeScalar(scalar.value - 0xFEE0)!))
+            case 0xFF1A:
+                character = ":"
+            case 0x3002, 0xFF0E:
+                character = "."
+            default:
+                character = Character(String(scalar))
+            }
+            guard let character else { continue }
+            if character.isNumber {
+                if hasDecimalPoint {
+                    guard fractionalDigits < 3 else { continue }
+                    fractionalDigits += 1
+                }
+                normalized.append(character)
+            } else if character == ":", colonCount < 2, !hasDecimalPoint {
+                normalized.append(character)
+                colonCount += 1
+            } else if character == ".", colonCount == 2, !hasDecimalPoint {
+                normalized.append(character)
+                hasDecimalPoint = true
+            }
+        }
+        return normalized
     }
 
     static func parseTimestamp(_ value: String) -> Double? {

@@ -339,6 +339,7 @@ struct ModelManagementView: View {
 
 struct SettingsWorkspaceView: View {
     @ObservedObject var shortcuts: GlobalShortcutManager
+    @ObservedObject var applicationShortcuts: ApplicationShortcutManager
 
     var body: some View {
         ScrollView {
@@ -346,13 +347,44 @@ struct SettingsWorkspaceView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("SETTINGS").font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
                     Text("设置").font(.title2.bold())
-                    Text("全局快捷键默认未分配；保存前由系统检查冲突。")
+                    Text("全局快捷键默认未分配；应用内快捷键带有默认值，输入文字时自动停用。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+
+                Text("全局快捷键").font(.headline)
                 ForEach(GlobalShortcutAction.allCases) { action in
                     ShortcutEditorRow(action: action, manager: shortcuts)
                 }
                 if let error = shortcuts.errorMessage {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange).font(.caption)
+                }
+
+                Divider()
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("应用内快捷键").font(.headline)
+                        Text("仅在文件转录工作台生效；Escape 可解除输入焦点。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("全部恢复默认") { applicationShortcuts.resetAllToDefaults() }
+                }
+                ForEach(ApplicationShortcutGroup.allCases) { group in
+                    DisclosureGroup(group.label) {
+                        VStack(spacing: 8) {
+                            ForEach(ApplicationShortcutAction.allCases.filter { $0.group == group }) { action in
+                                ApplicationShortcutEditorRow(
+                                    action: action,
+                                    manager: applicationShortcuts
+                                )
+                            }
+                        }
+                        .padding(.top, 8)
+                    }
+                    .cardStyle()
+                }
+                if let error = applicationShortcuts.errorMessage {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange).font(.caption)
                 }
@@ -430,6 +462,72 @@ private struct ShortcutEditorRow: View {
             }
         }
         .cardStyle()
+    }
+}
+
+private struct ApplicationShortcutEditorRow: View {
+    let action: ApplicationShortcutAction
+    @ObservedObject var manager: ApplicationShortcutManager
+    @State private var modifiers: UInt
+    @State private var keyCode: UInt16
+
+    init(action: ApplicationShortcutAction, manager: ApplicationShortcutManager) {
+        self.action = action
+        self.manager = manager
+        let definition = manager.definition(for: action) ?? action.defaultDefinition
+        _modifiers = State(initialValue: definition.modifiers)
+        _keyCode = State(initialValue: definition.keyCode)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text(action.label).font(.callout)
+                Spacer()
+                Text(manager.definition(for: action)?.displayLabel ?? "已禁用")
+                    .font(.caption.monospaced()).foregroundStyle(.secondary)
+                Button("恢复默认") {
+                    manager.resetToDefault(action)
+                    modifiers = action.defaultDefinition.modifiers
+                    keyCode = action.defaultDefinition.keyCode
+                }
+                .buttonStyle(.plain).foregroundStyle(secondaryAccent)
+                if manager.definition(for: action) != nil {
+                    Button("禁用") { _ = manager.update(action, definition: nil) }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                }
+            }
+            HStack {
+                Picker("修饰键", selection: $modifiers) {
+                    ForEach(ApplicationShortcutManager.modifierChoices) { choice in
+                        Text(choice.label).tag(choice.modifiers)
+                    }
+                }
+                Picker("按键", selection: $keyCode) {
+                    ForEach(ApplicationShortcutManager.keyChoices) { choice in
+                        Text(choice.label).tag(choice.keyCode)
+                    }
+                }
+                Button("保存") {
+                    let modifier = ApplicationShortcutManager.modifierChoices.first {
+                        $0.modifiers == modifiers
+                    }
+                    let key = ApplicationShortcutManager.keyChoices.first { $0.keyCode == keyCode }
+                    guard let modifier, let key else { return }
+                    _ = manager.update(
+                        action,
+                        definition: ApplicationShortcutDefinition(
+                            keyCode: key.keyCode,
+                            modifiers: modifier.modifiers,
+                            displayLabel: (modifier.modifiers == 0 ? "" : modifier.label) + key.label
+                        )
+                    )
+                }
+                .buttonStyle(.borderedProminent).tint(secondaryAccent)
+            }
+        }
+        .padding(9)
+        .background(Color(nsColor: .textBackgroundColor).opacity(0.28), in: .rect(cornerRadius: 10))
     }
 }
 

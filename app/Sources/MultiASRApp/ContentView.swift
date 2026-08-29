@@ -94,7 +94,7 @@ struct ContentView: View {
 
     private var sidebar: some View {
         List {
-            sidebarButton("文件转录", systemImage: "doc.text.waveform", section: .fileTranscription)
+            sidebarButton("文件转录", systemImage: "doc.text", section: .fileTranscription)
             sidebarButton("实时转录", systemImage: "waveform.badge.mic", section: .realtime)
             sidebarButton("历史记录", systemImage: "clock.arrow.circlepath", section: .history)
             sidebarButton("模型管理", systemImage: "shippingbox", section: .models)
@@ -140,7 +140,8 @@ struct ContentView: View {
             HistoryWorkspaceView(
                 fileViewModel: viewModel,
                 realtime: realtime,
-                openRealtime: { runtime.selectedSection = .realtime }
+                openRealtime: { runtime.selectedSection = .realtime },
+                openFile: { runtime.selectedSection = .fileTranscription }
             )
         case .models:
             ModelManagementView(viewModel: viewModel, memoryPressure: memoryPressure)

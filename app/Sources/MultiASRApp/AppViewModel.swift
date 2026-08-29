@@ -262,6 +262,7 @@ final class AppViewModel: ObservableObject {
                     "--model-id", selectedModelID,
                     "--start-seconds", String(start),
                     "--end-seconds", String(end),
+                    "--chunk-seconds", "30",
                 ]
                 let invocation = backend.start(arguments: arguments)
                 transcriptionInvocation = invocation
@@ -336,11 +337,10 @@ final class AppViewModel: ObservableObject {
                 for try await message in backend.events(arguments: arguments) {
                     switch message.event {
                     case "alignment.word":
-                        let index = message["wordIndex"]?.intValue ?? words.count
                         let start = message["startSeconds"]?.doubleValue ?? 0
                         words.append(
                             WordTiming(
-                                id: "\(index)-\(start)",
+                                id: UUID().uuidString,
                                 startSeconds: start,
                                 endSeconds: message["endSeconds"]?.doubleValue ?? start,
                                 text: message["text"]?.stringValue ?? ""
@@ -639,10 +639,9 @@ final class AppViewModel: ObservableObject {
         case "transcription.segment":
             let start = message["startSeconds"]?.doubleValue ?? 0
             let end = message["endSeconds"]?.doubleValue ?? start
-            let index = message["segmentIndex"]?.intValue ?? segments.count
             segments.append(
                 TranscriptSegment(
-                    id: "\(index)-\(start)",
+                    id: UUID().uuidString,
                     startSeconds: start,
                     endSeconds: end,
                     text: message["text"]?.stringValue ?? "",

@@ -348,6 +348,132 @@ final class AppViewModelIntegrationTests: XCTestCase {
         XCTAssertEqual(viewModel.taskState, "准备就绪")
     }
 
+    func testShortChunksStreamBeforeCompletionAndUseUniqueIDsAcrossDocuments() async throws {
+        let projectRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let fixtureRoot = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-streaming-id-tests", directoryHint: .isDirectory)
+            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let packageDirectory = fixtureRoot
+            .appending(path: "src", directoryHint: .isDirectory)
+            .appending(path: "multi_asr_backend", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: packageDirectory, withIntermediateDirectories: true)
+        try Data().write(to: packageDirectory.appending(path: "__init__.py"))
+        let script = #"""
+        import json
+        import sys
+        import time
+        from pathlib import Path
+
+        command = sys.argv[1]
+        if command == "model.list":
+            print(json.dumps({
+                "protocolVersion": 1,
+                "event": "model.list.result",
+                "models": [{
+                    "id": "qwen3-asr-0.6b-fp16",
+                    "displayName": "Qwen3-ASR-0.6B · FP16",
+                    "kind": "asr",
+                    "downloadState": "available",
+                    "validationState": "smoke_passed",
+                    "expectedDownloadBytes": 1,
+                    "enabled": True,
+                    "supportsStreaming": True,
+                    "roles": ["file", "realtime"],
+                }],
+            }), flush=True)
+        elif command == "file.probe":
+            print(json.dumps({
+                "protocolVersion": 1,
+                "event": "file.probe.result",
+                "file": {"durationSeconds": 60.0},
+            }), flush=True)
+        elif command == "waveform.extract":
+            print(json.dumps({
+                "protocolVersion": 1,
+                "event": "waveform.result",
+                "samples": [0.25] * 160,
+            }), flush=True)
+        elif command == "transcription.start":
+            calls = Path(__file__).resolve().parents[2] / "transcription-arguments.txt"
+            with calls.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(sys.argv[1:]) + "\n")
+            print(json.dumps({
+                "protocolVersion": 1,
+                "event": "transcription.started",
+            }), flush=True)
+            print(json.dumps({
+                "protocolVersion": 1,
+                "event": "transcription.segment",
+                "segmentIndex": 0,
+                "startSeconds": 0.0,
+                "endSeconds": 2.0,
+                "text": Path(sys.argv[2]).name,
+                "language": "Japanese",
+            }), flush=True)
+            time.sleep(0.4)
+            print(json.dumps({
+                "protocolVersion": 1,
+                "event": "transcription.complete",
+                "text": Path(sys.argv[2]).name,
+            }), flush=True)
+        else:
+            raise SystemExit(2)
+        """#
+        try Data(script.utf8).write(to: packageDirectory.appending(path: "__main__.py"))
+        let firstFile = fixtureRoot.appending(path: "first.wav")
+        let secondFile = fixtureRoot.appending(path: "second.wav")
+        try Data("first".utf8).write(to: firstFile)
+        try Data("second".utf8).write(to: secondFile)
+        let viewModel = AppViewModel(
+            backend: BackendClient(
+                configuration: BackendConfiguration(
+                    projectRoot: fixtureRoot,
+                    pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+                    pythonPath: fixtureRoot.appending(path: "src").path
+                )
+            ),
+            store: try TranscriptStore(
+                databaseURL: fixtureRoot.appending(path: "transcripts.sqlite3")
+            )
+        )
+
+        viewModel.importFile(firstFile)
+        try await waitUntil("first import", timeout: 3) { viewModel.canTranscribe }
+        viewModel.startTranscription()
+        try await waitUntil("first streamed segment", timeout: 3) {
+            viewModel.isWorking && viewModel.segments.count == 1
+        }
+        let firstID = try XCTUnwrap(viewModel.segments.first?.id)
+        try await waitUntil("first save", timeout: 3) {
+            !viewModel.isWorking && viewModel.revisions.count == 1
+        }
+        XCTAssertNil(viewModel.errorMessage)
+
+        viewModel.importFile(secondFile)
+        try await waitUntil("second import", timeout: 3) { viewModel.canTranscribe }
+        viewModel.startTranscription()
+        try await waitUntil("second streamed segment", timeout: 3) {
+            viewModel.isWorking && viewModel.segments.count == 1
+        }
+        let secondID = try XCTUnwrap(viewModel.segments.first?.id)
+        try await waitUntil("second save", timeout: 3) {
+            !viewModel.isWorking && viewModel.revisions.count == 1
+        }
+
+        XCTAssertNotEqual(firstID, secondID)
+        XCTAssertNil(viewModel.errorMessage)
+        let calls = try String(
+            contentsOf: fixtureRoot.appending(path: "transcription-arguments.txt"),
+            encoding: .utf8
+        ).split(separator: "\n")
+        XCTAssertEqual(calls.count, 2)
+        XCTAssertTrue(calls.allSatisfy { $0.contains("\"--chunk-seconds\", \"30\"") })
+    }
+
     func testCancelTranscriptionReleasesAppViewModel() async throws {
         let testFile = URL(fileURLWithPath: #filePath)
         let projectRoot = testFile

@@ -195,6 +195,7 @@ struct HistoryWorkspaceView: View {
     @ObservedObject var fileViewModel: AppViewModel
     @ObservedObject var realtime: RealtimeViewModel
     let openRealtime: () -> Void
+    let openFile: () -> Void
 
     var body: some View {
         ScrollView {
@@ -239,15 +240,24 @@ struct HistoryWorkspaceView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     } else {
                         ForEach(fileViewModel.revisions) { revision in
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(revision.reason).font(.callout.bold())
-                                    Text(revision.createdAt.formatted())
-                                        .font(.caption2).foregroundStyle(.secondary)
+                            Button {
+                                fileViewModel.restoreRevision(revision)
+                                openFile()
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading) {
+                                        Text(revision.reason).font(.callout.bold())
+                                        Text(revision.createdAt.formatted())
+                                            .font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Text("\(revision.segmentCount) 段").font(.caption)
+                                    Text("恢复").font(.caption.bold()).foregroundStyle(secondaryAccent)
+                                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                                 }
-                                Spacer()
-                                Text("\(revision.segmentCount) 段").font(.caption)
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
                             Divider()
                         }
                     }
@@ -357,6 +367,7 @@ private struct ShortcutEditorRow: View {
     @ObservedObject var manager: GlobalShortcutManager
     @State private var modifierFlags: UInt32
     @State private var keyCode: UInt32
+    @State private var isEditing: Bool
 
     init(action: GlobalShortcutAction, manager: GlobalShortcutManager) {
         self.action = action
@@ -364,6 +375,7 @@ private struct ShortcutEditorRow: View {
         let current = manager.definition(for: action)
         _modifierFlags = State(initialValue: current?.modifiers ?? GlobalShortcutManager.modifierChoices[0].flags)
         _keyCode = State(initialValue: current?.keyCode ?? GlobalShortcutManager.keyChoices[0].keyCode)
+        _isEditing = State(initialValue: current != nil)
     }
 
     var body: some View {
@@ -376,34 +388,45 @@ private struct ShortcutEditorRow: View {
                 }
                 Spacer()
                 if manager.definition(for: action) != nil {
-                    Button("清除") { _ = manager.update(action, definition: nil) }
+                    Button("清除") {
+                        if manager.update(action, definition: nil) {
+                            isEditing = false
+                        }
+                    }
+                } else if !isEditing {
+                    Button("分配快捷键") { isEditing = true }
                 }
             }
-            HStack {
-                Picker("修饰键", selection: $modifierFlags) {
-                    ForEach(GlobalShortcutManager.modifierChoices) { choice in
-                        Text(choice.label).tag(choice.flags)
+            if isEditing {
+                HStack {
+                    Picker("修饰键", selection: $modifierFlags) {
+                        ForEach(GlobalShortcutManager.modifierChoices) { choice in
+                            Text(choice.label).tag(choice.flags)
+                        }
                     }
-                }
-                Picker("按键", selection: $keyCode) {
-                    ForEach(GlobalShortcutManager.keyChoices) { choice in
-                        Text(choice.label).tag(choice.keyCode)
+                    Picker("按键", selection: $keyCode) {
+                        ForEach(GlobalShortcutManager.keyChoices) { choice in
+                            Text(choice.label).tag(choice.keyCode)
+                        }
                     }
-                }
-                Button("保存") {
-                    let modifier = GlobalShortcutManager.modifierChoices.first { $0.flags == modifierFlags }
-                    let key = GlobalShortcutManager.keyChoices.first { $0.keyCode == keyCode }
-                    guard let modifier, let key else { return }
-                    _ = manager.update(
-                        action,
-                        definition: GlobalShortcutDefinition(
-                            keyCode: key.keyCode,
-                            modifiers: modifier.flags,
-                            displayLabel: modifier.label + key.label
+                    Button("保存") {
+                        let modifier = GlobalShortcutManager.modifierChoices.first { $0.flags == modifierFlags }
+                        let key = GlobalShortcutManager.keyChoices.first { $0.keyCode == keyCode }
+                        guard let modifier, let key else { return }
+                        _ = manager.update(
+                            action,
+                            definition: GlobalShortcutDefinition(
+                                keyCode: key.keyCode,
+                                modifiers: modifier.flags,
+                                displayLabel: modifier.label + key.label
+                            )
                         )
-                    )
+                    }
+                    .buttonStyle(.borderedProminent).tint(secondaryAccent)
+                    if manager.definition(for: action) == nil {
+                        Button("取消") { isEditing = false }
+                    }
                 }
-                .buttonStyle(.borderedProminent).tint(secondaryAccent)
             }
         }
         .cardStyle()

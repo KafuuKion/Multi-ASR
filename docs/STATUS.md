@@ -1,6 +1,6 @@
 # Multi-ASR 项目状态
 
-更新时间：2026-08-29 11:57 +08:00
+更新时间：2026-08-29 12:00 +08:00
 
 ## 当前阶段
 
@@ -54,8 +54,8 @@
 | 统一内存 | 16 GB |
 | 最近检查时可用内存 | 首次模型加载前约 4.3 GB；此前低至 2.6 GB，需每次重型步骤前复查 |
 | Xcode | 26.6，Build 17F113 |
-| 当前全局 Developer Directory | Command Line Tools |
-| 项目构建方式 | 使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` |
+| 当前全局 Developer Directory | `/Applications/Xcode.app/Contents/Developer` |
+| 项目构建方式 | 可直接使用完整 Xcode；打包脚本仍显式固定 `DEVELOPER_DIR` |
 | Swift | 6.3.3 |
 | 系统 Python | 3.14.6，不用于项目后端 |
 | Python 3.12 | `backend/.venv/` 已建立，解释器为 3.12.13 |
@@ -93,7 +93,7 @@
 4. 0.6B 8-bit 已有上游转换支持，但是否有适合直接下载的固定预量化权重、本机转换峰值资源和最终分发方式仍需核实。
 5. 应用级逐块即时输出和监督取消已通过 mock 分块、真实 FFmpeg 裁切和真实睡眠 worker 信号测试；真实 MLX worker 的取消响应、长媒体接缝质量和多段字幕单调性仍待人工与长样本验证。
 6. 开发期 Swift/Python 子进程定位、JSONL 事件桥和 SQLite 数据层已验证；发布版 App 打包、后端捆绑与持久书签跨重启恢复仍需最终验证。
-7. 完整 Xcode 已安装在 `/Applications/Xcode.app`，但全局 `xcode-select` 仍指向 `/Library/Developer/CommandLineTools`，因此直接运行 `swift test` 找不到 XCTest。项目测试可通过命令前置 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` 正常编译执行；无需重新安装 XCTest。
+7. 全局 `xcode-select` 已永久切换到 `/Applications/Xcode.app/Contents/Developer`，`xcrun` 可直接找到 XCTest；Swift 测试无需再前置 `DEVELOPER_DIR`。
 8. Aegisub 3.4.2 在目标 M5/macOS 26.6 上的实际运行和视频解码兼容性尚未试装验证。
 
 ## 当前待决事项
@@ -113,6 +113,8 @@
 5. 上述阶段通过后，才开始独立歌词打轴/ニコカラ规格、mockup 和分阶段实现计划；自动人声分离、off-vocal、变调和复杂视频编辑仍待用户确认。
 
 ## 验证记录
+
+- 2026-08-29 用户完成全局 Xcode 永久切换；`xcode-select -p` 返回 `/Applications/Xcode.app/Contents/Developer`，`xcrun --find xctest` 成功。不设置 `DEVELOPER_DIR` 直接运行本轮 5 个定向 Swift 回归，全部通过，0 失败。
 
 - 2026-08-29 方案 A 时间轴里程碑：5 个生产 Swift 文件静态诊断为零；生产 debug 构建通过。使用已安装完整 Xcode 的 `DEVELOPER_DIR` 后，5 个定向 Swift 回归全部通过，覆盖默认快捷键唯一性、指定缩放与百分比跳转键位、恢复默认冲突、全角时间归一化及长音频采样密度。单线程 release App 在 7.03 秒内重新构建并通过临时签名、严格签名校验和 `Info.plist` 校验。最终 mockup 已通过 HTML 解析和 Playwright 实际渲染，连续波形、缩放行、视窗滑杆、播放控件与结果切换无重叠或截断；原生 App 交互仍按 D-025 留待用户集中验收。
 

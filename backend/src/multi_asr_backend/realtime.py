@@ -9,9 +9,9 @@ import math
 import sys
 import time
 import uuid
-from collections.abc import Callable, TextIO
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 import numpy as np
 

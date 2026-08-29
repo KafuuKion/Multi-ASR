@@ -203,6 +203,42 @@ final class AppViewModelIntegrationTests: XCTestCase {
         XCTAssertEqual(viewModel.progress, 1)
     }
 
+    func testCancelTranscriptionReleasesAppViewModel() async throws {
+        let testFile = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFile
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sample = projectRoot.appending(path: ".tmp/smoke-english.aiff")
+        let database = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-cancel-view-model-tests", directoryHint: .isDirectory)
+            .appending(path: "\(UUID().uuidString).sqlite3")
+        let backend = BackendClient(
+            configuration: BackendConfiguration(
+                projectRoot: projectRoot,
+                pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+                pythonPath: projectRoot.appending(path: "backend/src").path
+            )
+        )
+        let viewModel = AppViewModel(
+            backend: backend,
+            store: try TranscriptStore(databaseURL: database)
+        )
+
+        viewModel.importFile(sample)
+        try await waitUntil("file import", timeout: 8) { viewModel.canTranscribe }
+        viewModel.startTranscription()
+        try await waitUntil("transcription start", timeout: 10) {
+            viewModel.taskState == "正在加载模型并识别"
+        }
+        viewModel.cancelTranscription()
+        try await waitUntil("transcription cancellation", timeout: 8) { !viewModel.isWorking }
+
+        XCTAssertEqual(viewModel.taskState, "已取消")
+        XCTAssertTrue(viewModel.canTranscribe)
+    }
+
     private func waitUntil(
         _ name: String,
         timeout: TimeInterval,

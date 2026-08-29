@@ -58,6 +58,7 @@ struct ContentView: View {
             }
         }
         .background(MainWindowAccessor(runtime: runtime))
+        .onAppear { runtime.installApplicationServices() }
         .fileImporter(
             isPresented: $showingFileImporter,
             allowedContentTypes: fileImporterPurpose == .media ? [.audio, .movie] : [.folder],
@@ -92,24 +93,15 @@ struct ContentView: View {
     }
 
     private var sidebar: some View {
-        List(
-            selection: Binding<WorkspaceSection?>(
-                get: { runtime.selectedSection },
-                set: { if let section = $0 { runtime.selectedSection = section } }
-            )
-        ) {
-            Label("文件转录", systemImage: "doc.text.waveform")
-                .tag(WorkspaceSection.fileTranscription)
-            Label("实时转录", systemImage: "waveform.badge.mic")
-                .tag(WorkspaceSection.realtime)
-            Label("历史记录", systemImage: "clock.arrow.circlepath")
-                .tag(WorkspaceSection.history)
-            Label("模型管理", systemImage: "shippingbox")
-                .tag(WorkspaceSection.models)
+        List {
+            sidebarButton("文件转录", systemImage: "doc.text.waveform", section: .fileTranscription)
+            sidebarButton("实时转录", systemImage: "waveform.badge.mic", section: .realtime)
+            sidebarButton("历史记录", systemImage: "clock.arrow.circlepath", section: .history)
+            sidebarButton("模型管理", systemImage: "shippingbox", section: .models)
             Divider()
-            Label("设置", systemImage: "gearshape")
-                .tag(WorkspaceSection.settings)
+            sidebarButton("设置", systemImage: "gearshape", section: .settings)
         }
+        .listStyle(.sidebar)
         .navigationTitle("Multi-ASR")
         .safeAreaInset(edge: .bottom) {
             Label("文件仅在本机处理", systemImage: "checkmark.shield")
@@ -117,6 +109,24 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .padding()
         }
+    }
+
+    private func sidebarButton(
+        _ title: String,
+        systemImage: String,
+        section: WorkspaceSection
+    ) -> some View {
+        Button {
+            runtime.selectedSection = section
+        } label: {
+            Label(title, systemImage: systemImage)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(
+            runtime.selectedSection == section ? accent.opacity(0.16) : Color.clear
+        )
     }
 
     @ViewBuilder
@@ -429,7 +439,9 @@ struct ContentView: View {
                 ) {
                     playback.togglePlayback()
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
+                .tint(accent)
+                .foregroundStyle(Color.black.opacity(0.82))
                 Button("前进 5 秒", systemImage: "goforward.5") { playback.skip(seconds: 5) }
                 Slider(
                     value: Binding(
@@ -439,7 +451,11 @@ struct ContentView: View {
                     in: 0...max(playbackDuration, 0.001)
                 )
                 Text("\(AppViewModel.formatTimestamp(playback.currentTimeSeconds, precision: displayPrecision)) / \(AppViewModel.formatTimestamp(playbackDuration, precision: displayPrecision))")
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                    .layoutPriority(2)
                 Button("段尾", systemImage: "forward.end") {
                     playback.playSegmentTail(
                         viewModel.activeSegment,
@@ -537,13 +553,17 @@ struct ContentView: View {
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 inspectorCard("导出", value: viewModel.exportState) {
-                    HStack {
-                        ForEach(["TXT", "TXT+TIME", "TSV", "JSON", "SRT", "VTT"], id: \.self) { format in
-                            Text(format).font(.caption2.bold()).padding(5)
-                                .background(accent.opacity(0.12), in: .rect(cornerRadius: 6))
-                                .opacity(format == "TSV" && viewModel.words.isEmpty ? 0.4 : 1)
-                        }
+                    Picker("格式", selection: $viewModel.exportFormat) {
+                        Text("全部可用格式").tag("all")
+                        Text("TXT").tag("txt")
+                        Text("TXT + 时间").tag("txt_timed")
+                        Text("TSV · 字词时间").tag("tsv")
+                            .disabled(viewModel.words.isEmpty)
+                        Text("JSON").tag("json")
+                        Text("SRT").tag("srt")
+                        Text("VTT").tag("vtt")
                     }
+                    .pickerStyle(.menu)
                     Picker("时间轴", selection: $viewModel.exportTimeline) {
                         Text("保留原文件时间").tag("source")
                         Text("选区从 00:00 开始").tag("selection")

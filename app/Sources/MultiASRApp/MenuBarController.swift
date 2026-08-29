@@ -7,10 +7,17 @@ final class MenuBarController: NSObject {
     private let popover = NSPopover()
 
     init<Content: View>(content: Content) {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "waveform.badge.mic", accessibilityDescription: "Multi-ASR")
+            button.image = NSImage(
+                systemSymbolName: "waveform.badge.mic",
+                accessibilityDescription: "Multi-ASR"
+            ) ?? NSImage(
+                systemSymbolName: "waveform",
+                accessibilityDescription: "Multi-ASR"
+            )
+            button.imagePosition = .imageOnly
             button.toolTip = "Multi-ASR 实时转录"
             button.target = self
             button.action = #selector(togglePopover)

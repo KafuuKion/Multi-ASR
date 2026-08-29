@@ -73,6 +73,7 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var alignmentState = "未对齐"
     @Published private(set) var isAligning = false
     @Published var exportTimeline = "source"
+    @Published var exportFormat = "all"
     @Published private(set) var exportState = "尚未导出"
     @Published private(set) var isExporting = false
     @Published private(set) var exportedFiles: [String] = []
@@ -86,6 +87,7 @@ final class AppViewModel: ObservableObject {
     private var autosaveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
     private var transcriptionInvocation: BackendInvocation?
+    private var transcriptionTask: Task<Void, Never>?
     private var cancellationRequested = false
 
     init(modelTasks: ModelTaskCoordinator = ModelTaskCoordinator()) {
@@ -226,9 +228,13 @@ final class AppViewModel: ObservableObject {
         taskState = "正在准备后端"
         errorMessage = nil
 
-        Task {
+        transcriptionTask = Task {
             defer {
+                if cancellationRequested && taskState == "正在取消" {
+                    taskState = "已取消"
+                }
                 transcriptionInvocation = nil
+                transcriptionTask = nil
                 isWorking = false
                 modelTasks.release(.fileTranscription)
             }
@@ -261,13 +267,14 @@ final class AppViewModel: ObservableObject {
                 transcriptionInvocation = invocation
                 if cancellationRequested { invocation.cancel() }
                 let startupWatchdog = Task { @MainActor [weak self] in
-                    try? await Task.sleep(for: .seconds(10))
+                    try? await Task.sleep(for: .seconds(60))
                     guard !Task.isCancelled, let self,
                           isWorking, taskState == "正在准备后端" else { return }
                     cancellationRequested = true
                     invocation.cancel()
                     taskState = "启动超时"
-                    errorMessage = "后端在 10 秒内没有返回启动状态，任务已停止。"
+                    errorMessage = "后端在 60 秒内没有返回启动状态，任务已停止。"
+                    transcriptionTask?.cancel()
                 }
                 defer { startupWatchdog.cancel() }
                 for try await message in invocation.events {
@@ -290,6 +297,7 @@ final class AppViewModel: ObservableObject {
         cancellationRequested = true
         taskState = "正在取消"
         transcriptionInvocation?.cancel()
+        transcriptionTask?.cancel()
     }
 
     func startAlignment() {
@@ -362,6 +370,10 @@ final class AppViewModel: ObservableObject {
 
     func exportTranscript(to directory: URL) {
         guard let backend, let importedURL, !segments.isEmpty else { return }
+        guard exportFormat != "tsv" || !words.isEmpty else {
+            errorMessage = "TSV 需要先生成真实字词时间。"
+            return
+        }
         isExporting = true
         exportState = "正在导出"
         exportedFiles = []
@@ -392,7 +404,12 @@ final class AppViewModel: ObservableObject {
                 )
                 try document.encodedData().write(to: inputURL, options: .atomic)
 
-                let formats = words.isEmpty ? ["txt", "txt_timed", "json", "srt", "vtt"] : ["all"]
+                let formats: [String]
+                if exportFormat == "all" {
+                    formats = words.isEmpty ? ["txt", "txt_timed", "json", "srt", "vtt"] : ["all"]
+                } else {
+                    formats = [exportFormat]
+                }
                 for format in formats {
                     let fileName = format == "txt_timed" ? "\(baseName).timestamps.txt" : "\(baseName).\(format)"
                     let outputPath = format == "all"
@@ -418,9 +435,13 @@ final class AppViewModel: ObservableObject {
                         }
                     }
                 }
-                exportState = words.isEmpty
-                    ? "已导出 5 个格式 · TSV 需先对齐"
-                    : "已导出 \(exportedFiles.count) 个格式"
+                if exportFormat == "all" {
+                    exportState = words.isEmpty
+                        ? "已导出 5 个格式 · TSV 需先对齐"
+                        : "已导出 \(exportedFiles.count) 个格式"
+                } else {
+                    exportState = "已导出 \(exportedFiles.count) 个文件"
+                }
             } catch {
                 exportState = "导出失败"
                 errorMessage = error.localizedDescription

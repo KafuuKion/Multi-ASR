@@ -122,8 +122,8 @@ struct RealtimeWorkspaceView: View {
         guard !stable.isEmpty, full.hasPrefix(stable) else {
             return Text(full).italic()
         }
-        return Text(stable).bold()
-            + Text(String(full.dropFirst(stable.count)))
+        let remainder = String(full.dropFirst(stable.count))
+        return Text("\(Text(stable).bold())\(Text(remainder))")
     }
 
     private var stateSymbol: String {
@@ -410,6 +410,7 @@ private struct ShortcutEditorRow: View {
     }
 }
 
+@MainActor
 private func inspectorCard<Content: View>(
     _ title: String,
     value: String,

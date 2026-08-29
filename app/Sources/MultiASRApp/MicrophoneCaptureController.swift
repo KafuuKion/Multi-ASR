@@ -1,6 +1,10 @@
 @preconcurrency import AVFoundation
 import Foundation
 
+private final class ConverterInputState: @unchecked Sendable {
+    var hasSuppliedInput = false
+}
+
 final class MicrophoneCaptureController: @unchecked Sendable {
     enum CaptureError: LocalizedError {
         case permissionDenied
@@ -115,7 +119,9 @@ final class MicrophoneCaptureController: @unchecked Sendable {
         ) else { return }
         copy.frameLength = buffer.frameLength
         let audioBufferList = UnsafeMutableAudioBufferListPointer(copy.mutableAudioBufferList)
-        let sourceBufferList = UnsafeAudioBufferListPointer(buffer.audioBufferList)
+        let sourceBufferList = UnsafeMutableAudioBufferListPointer(
+            UnsafeMutablePointer(mutating: buffer.audioBufferList)
+        )
         for index in 0..<min(audioBufferList.count, sourceBufferList.count) {
             guard let destination = audioBufferList[index].mData,
                   let source = sourceBufferList[index].mData else { continue }
@@ -141,14 +147,14 @@ final class MicrophoneCaptureController: @unchecked Sendable {
         guard let output = AVAudioPCMBuffer(pcmFormat: outputFormat, frameCapacity: capacity) else {
             return
         }
-        var suppliedInput = false
+        let inputState = ConverterInputState()
         var conversionError: NSError?
         let status = converter.convert(to: output, error: &conversionError) { _, statusPointer in
-            if suppliedInput {
+            if inputState.hasSuppliedInput {
                 statusPointer.pointee = .noDataNow
                 return nil
             }
-            suppliedInput = true
+            inputState.hasSuppliedInput = true
             statusPointer.pointee = .haveData
             return input
         }

@@ -146,8 +146,9 @@ extension BackendClient {
                     var pending = Data()
                     var receivedProtocolFailure = false
                     var receivedCancellation = false
-                    while let chunk = try stdout.fileHandleForReading.read(upToCount: 4_096),
-                          !chunk.isEmpty {
+                    while true {
+                        let chunk = stdout.fileHandleForReading.availableData
+                        guard !chunk.isEmpty else { break }
                         pending.append(chunk)
                         while let newline = pending.firstIndex(of: 0x0A) {
                             let lineData = pending[..<newline]

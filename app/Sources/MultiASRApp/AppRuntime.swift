@@ -54,6 +54,8 @@ final class AppRuntime: ObservableObject {
         guard let window else { return }
         mainWindow = window
         window.isReleasedWhenClosed = false
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = .windowBackgroundColor
     }
 
     func showMainWindow(section: WorkspaceSection? = nil) {

@@ -1,0 +1,45 @@
+import XCTest
+@testable import MultiASRApp
+
+@MainActor
+final class AppPreferencesTests: XCTestCase {
+    func testDefaultsMatchAcceptedWorkbenchBehavior() throws {
+        let suiteName = "AppPreferencesTests.defaults.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let preferences = AppPreferences(defaults: defaults)
+
+        XCTAssertFalse(preferences.useSystemAccentColor)
+        XCTAssertTrue(preferences.clickStartsPlayback)
+        XCTAssertEqual(preferences.paragraphClickOffsetSeconds, -0.5)
+        XCTAssertEqual(preferences.sentenceClickOffsetSeconds, -0.5)
+        XCTAssertEqual(preferences.wordClickOffsetSeconds, -0.5)
+        XCTAssertTrue(preferences.autoGenerateWordTimings)
+        XCTAssertEqual(preferences.exportFormat, "txt_timed")
+    }
+
+    func testPreferencesPersistAcrossInstances() throws {
+        let suiteName = "AppPreferencesTests.persistence.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let first = AppPreferences(defaults: defaults)
+        first.useSystemAccentColor = true
+        first.clickStartsPlayback = false
+        first.paragraphClickOffsetSeconds = -1.2
+        first.sentenceClickOffsetSeconds = -0.8
+        first.wordClickOffsetSeconds = -0.3
+        first.autoGenerateWordTimings = false
+        first.exportFormat = "srt"
+
+        let second = AppPreferences(defaults: defaults)
+        XCTAssertTrue(second.useSystemAccentColor)
+        XCTAssertFalse(second.clickStartsPlayback)
+        XCTAssertEqual(second.paragraphClickOffsetSeconds, -1.2)
+        XCTAssertEqual(second.sentenceClickOffsetSeconds, -0.8)
+        XCTAssertEqual(second.wordClickOffsetSeconds, -0.3)
+        XCTAssertFalse(second.autoGenerateWordTimings)
+        XCTAssertEqual(second.exportFormat, "srt")
+    }
+}

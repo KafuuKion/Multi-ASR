@@ -1,0 +1,62 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class AppPreferences: ObservableObject {
+    static let brandAccent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
+    static let supportedExportFormats = ["all", "txt", "txt_timed", "tsv", "json", "srt", "vtt"]
+
+    @Published var useSystemAccentColor: Bool {
+        didSet { defaults.set(useSystemAccentColor, forKey: Key.useSystemAccentColor) }
+    }
+    @Published var clickStartsPlayback: Bool {
+        didSet { defaults.set(clickStartsPlayback, forKey: Key.clickStartsPlayback) }
+    }
+    @Published var paragraphClickOffsetSeconds: Double {
+        didSet { defaults.set(paragraphClickOffsetSeconds, forKey: Key.paragraphClickOffsetSeconds) }
+    }
+    @Published var sentenceClickOffsetSeconds: Double {
+        didSet { defaults.set(sentenceClickOffsetSeconds, forKey: Key.sentenceClickOffsetSeconds) }
+    }
+    @Published var wordClickOffsetSeconds: Double {
+        didSet { defaults.set(wordClickOffsetSeconds, forKey: Key.wordClickOffsetSeconds) }
+    }
+    @Published var autoGenerateWordTimings: Bool {
+        didSet { defaults.set(autoGenerateWordTimings, forKey: Key.autoGenerateWordTimings) }
+    }
+    @Published var exportFormat: String {
+        didSet {
+            if Self.supportedExportFormats.contains(exportFormat) {
+                defaults.set(exportFormat, forKey: Key.exportFormat)
+            }
+        }
+    }
+
+    var controlTint: Color {
+        useSystemAccentColor ? Color(nsColor: .controlAccentColor) : Self.brandAccent
+    }
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        useSystemAccentColor = defaults.bool(forKey: Key.useSystemAccentColor)
+        clickStartsPlayback = defaults.object(forKey: Key.clickStartsPlayback) as? Bool ?? true
+        paragraphClickOffsetSeconds = defaults.object(forKey: Key.paragraphClickOffsetSeconds) as? Double ?? -0.5
+        sentenceClickOffsetSeconds = defaults.object(forKey: Key.sentenceClickOffsetSeconds) as? Double ?? -0.5
+        wordClickOffsetSeconds = defaults.object(forKey: Key.wordClickOffsetSeconds) as? Double ?? -0.5
+        autoGenerateWordTimings = defaults.object(forKey: Key.autoGenerateWordTimings) as? Bool ?? true
+        let storedFormat = defaults.string(forKey: Key.exportFormat) ?? "txt_timed"
+        exportFormat = Self.supportedExportFormats.contains(storedFormat) ? storedFormat : "txt_timed"
+    }
+
+    private enum Key {
+        static let useSystemAccentColor = "preferences.useSystemAccentColor"
+        static let clickStartsPlayback = "preferences.clickStartsPlayback"
+        static let paragraphClickOffsetSeconds = "preferences.paragraphClickOffsetSeconds"
+        static let sentenceClickOffsetSeconds = "preferences.sentenceClickOffsetSeconds"
+        static let wordClickOffsetSeconds = "preferences.wordClickOffsetSeconds"
+        static let autoGenerateWordTimings = "preferences.autoGenerateWordTimings"
+        static let exportFormat = "preferences.exportFormat"
+    }
+}

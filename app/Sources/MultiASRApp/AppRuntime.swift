@@ -16,6 +16,7 @@ final class AppRuntime: ObservableObject {
     static let shared = AppRuntime()
 
     let modelTasks: ModelTaskCoordinator
+    let preferences: AppPreferences
     let fileViewModel: AppViewModel
     let realtimeViewModel: RealtimeViewModel
     let memoryPressure: MemoryPressureMonitor
@@ -25,13 +26,16 @@ final class AppRuntime: ObservableObject {
     @Published var selectedSection = WorkspaceSection.fileTranscription
 
     private weak var mainWindow: NSWindow?
+    private var openMainWindowAction: (() -> Void)?
     private var menuBarController: MenuBarController?
     private var servicesInstalled = false
 
     private init() {
         let tasks = ModelTaskCoordinator()
+        let appPreferences = AppPreferences()
         modelTasks = tasks
-        fileViewModel = AppViewModel(modelTasks: tasks)
+        preferences = appPreferences
+        fileViewModel = AppViewModel(modelTasks: tasks, preferences: appPreferences)
         realtimeViewModel = RealtimeViewModel(modelTasks: tasks)
         memoryPressure = MemoryPressureMonitor()
         shortcuts = GlobalShortcutManager()
@@ -53,6 +57,10 @@ final class AppRuntime: ObservableObject {
         applicationShortcuts.install()
     }
 
+    func registerMainWindowOpener(_ action: @escaping () -> Void) {
+        openMainWindowAction = action
+    }
+
     func registerMainWindow(_ window: NSWindow?) {
         guard let window else { return }
         mainWindow = window
@@ -63,9 +71,14 @@ final class AppRuntime: ObservableObject {
 
     func showMainWindow(section: WorkspaceSection? = nil) {
         if let section { selectedSection = section }
+        menuBarController?.closePopover()
         NSApp.setActivationPolicy(.regular)
+        if let mainWindow {
+            mainWindow.makeKeyAndOrderFront(nil)
+        } else {
+            openMainWindowAction?()
+        }
         NSApp.activate(ignoringOtherApps: true)
-        mainWindow?.makeKeyAndOrderFront(nil)
     }
 
     private func toggleRealtimeFromShortcut() {

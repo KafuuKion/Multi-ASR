@@ -37,6 +37,12 @@ final class MenuBarController: NSObject {
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
+
+    func closePopover() {
+        if popover.isShown {
+            popover.performClose(nil)
+        }
+    }
 }
 
 struct MenuBarPanelView: View {

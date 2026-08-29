@@ -22,14 +22,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+private struct MainWindowSceneBridge: View {
+    @Environment(\.openWindow) private var openWindow
+    let runtime: AppRuntime
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .onAppear {
+                runtime.registerMainWindowOpener {
+                    openWindow(id: "main")
+                }
+            }
+    }
+}
+
 @main
 struct MultiASRApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        WindowGroup("Multi-ASR") {
+        Window("Multi-ASR", id: "main") {
             ContentView()
                 .frame(minWidth: 1_080, minHeight: 720)
+                .background(MainWindowSceneBridge(runtime: .shared))
         }
         .defaultSize(width: 1_360, height: 840)
         .windowToolbarStyle(.unified(showsTitle: true))

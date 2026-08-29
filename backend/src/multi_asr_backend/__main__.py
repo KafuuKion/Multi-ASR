@@ -100,6 +100,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     waveform_parser.add_argument("path", help="Path to a local audio or video file")
     waveform_parser.add_argument("--samples", type=int, default=160)
+    waveform_parser.add_argument("--start-seconds", type=float, default=0.0)
+    waveform_parser.add_argument("--end-seconds", type=float)
     for command, hidden in (("realtime.start", False), ("_realtime.worker", True)):
         realtime_parser = subparsers.add_parser(
             command,
@@ -382,7 +384,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "waveform.extract":
         try:
-            _write_event(extract_waveform(args.path, sample_count=args.samples))
+            _write_event(
+                extract_waveform(
+                    args.path,
+                    sample_count=args.samples,
+                    start_seconds=args.start_seconds,
+                    end_seconds=args.end_seconds,
+                )
+            )
             return 0
         except WaveformError as error:
             _write_event(error.as_event())

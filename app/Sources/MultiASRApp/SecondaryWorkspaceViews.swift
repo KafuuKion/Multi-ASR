@@ -340,6 +340,7 @@ struct ModelManagementView: View {
 struct SettingsWorkspaceView: View {
     @ObservedObject var shortcuts: GlobalShortcutManager
     @ObservedObject var applicationShortcuts: ApplicationShortcutManager
+    @ObservedObject var preferences: AppPreferences
 
     var body: some View {
         ScrollView {
@@ -350,6 +351,38 @@ struct SettingsWorkspaceView: View {
                     Text("全局快捷键默认未分配；应用内快捷键带有默认值，输入文字时自动停用。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+
+                Text("外观与结果行为").font(.headline)
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle("控件使用系统强调色", isOn: $preferences.useSystemAccentColor)
+                    Toggle(
+                        "点击段落、句子或字词后自动播放",
+                        isOn: $preferences.clickStartsPlayback
+                    )
+                    Text("关闭后只移动播放位置。负数 offset 表示提前定位。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    offsetStepper(
+                        "段落定位 offset",
+                        value: $preferences.paragraphClickOffsetSeconds
+                    )
+                    offsetStepper(
+                        "句子定位 offset",
+                        value: $preferences.sentenceClickOffsetSeconds
+                    )
+                    offsetStepper(
+                        "字词定位 offset",
+                        value: $preferences.wordClickOffsetSeconds
+                    )
+                    Toggle(
+                        "转录完成后自动生成字词时间",
+                        isOn: $preferences.autoGenerateWordTimings
+                    )
+                    Text("只影响之后开始的新转录；正文编辑后可手动重新生成。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .cardStyle()
 
                 Text("全局快捷键").font(.headline)
                 ForEach(GlobalShortcutAction.allCases) { action in
@@ -390,6 +423,18 @@ struct SettingsWorkspaceView: View {
                 }
             }
             .padding(18)
+        }
+    }
+
+    private func offsetStepper(_ title: String, value: Binding<Double>) -> some View {
+        Stepper(value: value, in: -5...5, step: 0.1) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(value.wrappedValue, specifier: "%.1f") 秒")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

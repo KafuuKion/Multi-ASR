@@ -64,6 +64,8 @@ final class AppViewModel: ObservableObject {
     @Published var taskState = "等待文件"
     @Published var progress = 0.0
     @Published private(set) var waveformSamples: [Double] = []
+    @Published private(set) var waveformRangeStart = 0.0
+    @Published private(set) var waveformRangeEnd = 0.0
     @Published private(set) var waveformState = "尚未读取"
     @Published var isWorking = false
     @Published var errorMessage: String?
@@ -73,7 +75,13 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var alignmentState = "未对齐"
     @Published private(set) var isAligning = false
     @Published var exportTimeline = "source"
-    @Published var exportFormat = "all"
+    @Published var exportFormat: String {
+        didSet {
+            if preferences.exportFormat != exportFormat {
+                preferences.exportFormat = exportFormat
+            }
+        }
+    }
     @Published private(set) var exportState = "尚未导出"
     @Published private(set) var isExporting = false
     @Published private(set) var exportedFiles: [String] = []
@@ -83,15 +91,24 @@ final class AppViewModel: ObservableObject {
     private let backend: BackendClient?
     private let store: TranscriptStore?
     private let modelTasks: ModelTaskCoordinator
+    private let preferences: AppPreferences
     private var documentID: String?
     private var autosaveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
     private var transcriptionInvocation: BackendInvocation?
     private var transcriptionTask: Task<Void, Never>?
+    private var waveformInvocation: BackendInvocation?
+    private var waveformTask: Task<Void, Never>?
+    private var waveformRequestGeneration = 0
     private var cancellationRequested = false
 
-    init(modelTasks: ModelTaskCoordinator = ModelTaskCoordinator()) {
+    init(
+        modelTasks: ModelTaskCoordinator = ModelTaskCoordinator(),
+        preferences: AppPreferences = AppPreferences()
+    ) {
         self.modelTasks = modelTasks
+        self.preferences = preferences
+        exportFormat = preferences.exportFormat
         do {
             backend = try BackendClient()
         } catch {
@@ -110,17 +127,23 @@ final class AppViewModel: ObservableObject {
     init(
         backend: BackendClient,
         store: TranscriptStore,
-        modelTasks: ModelTaskCoordinator = ModelTaskCoordinator()
+        modelTasks: ModelTaskCoordinator = ModelTaskCoordinator(),
+        preferences: AppPreferences = AppPreferences()
     ) {
         self.backend = backend
         self.store = store
         self.modelTasks = modelTasks
+        self.preferences = preferences
+        exportFormat = preferences.exportFormat
         Task { await refreshModels() }
     }
 
     func importFile(_ url: URL) {
         autosaveTask?.cancel()
         revisionTask?.cancel()
+        waveformTask?.cancel()
+        waveformInvocation?.cancel()
+        waveformRequestGeneration += 1
         importedURL = url
         documentID = nil
         mediaDurationSeconds = 0
@@ -135,6 +158,8 @@ final class AppViewModel: ObservableObject {
         activeSegmentID = nil
         progress = 0
         waveformSamples = []
+        waveformRangeStart = 0
+        waveformRangeEnd = 0
         waveformState = "正在读取波形"
         saveState = "读取记录"
         taskState = "读取文件"
@@ -242,6 +267,7 @@ final class AppViewModel: ObservableObject {
         autosaveTask?.cancel()
         revisionTask?.cancel()
         cancellationRequested = false
+        let shouldAutoGenerateWordTimings = preferences.autoGenerateWordTimings
         isWorking = true
         progress = 0
         taskState = "正在准备后端"
@@ -256,6 +282,17 @@ final class AppViewModel: ObservableObject {
                 transcriptionTask = nil
                 isWorking = false
                 modelTasks.release(.fileTranscription)
+                if shouldAutoGenerateWordTimings,
+                   taskState == "转录完成",
+                   !segments.isEmpty {
+                    if canAlign {
+                        startAlignment()
+                    } else if !models.contains(where: {
+                        $0.id == "qwen3-forced-aligner-0.6b-fp16" && $0.isAvailable
+                    }) {
+                        alignmentState = "需下载字词时间模型"
+                    }
+                }
             }
             if !segments.isEmpty {
                 await createRevision(reason: "重新转录前")
@@ -481,6 +518,18 @@ final class AppViewModel: ObservableObject {
         scheduleRevision()
     }
 
+    func updateSentenceText(
+        segmentID: String,
+        textRange: NSRange,
+        text: String
+    ) {
+        guard let segment = segments.first(where: { $0.id == segmentID }) else { return }
+        let source = segment.text as NSString
+        guard textRange.location >= 0, NSMaxRange(textRange) <= source.length else { return }
+        let updated = source.replacingCharacters(in: textRange, with: text)
+        updateSegmentText(id: segmentID, text: updated)
+    }
+
     func commitPendingRevision() {
         autosaveTask?.cancel()
         revisionTask?.cancel()
@@ -612,8 +661,9 @@ final class AppViewModel: ObservableObject {
         let invocation = backend.start(
             arguments: ["waveform.extract", url.path, "--samples", String(sampleCount)]
         )
+        let overviewTimeout = min(120.0, max(30.0, mediaDurationSeconds / 360.0))
         let timeout = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(15))
+            try? await Task.sleep(for: .seconds(overviewTimeout))
             guard !Task.isCancelled, let self, importedURL == url,
                   waveformState == "正在读取波形" else { return }
             waveformSamples = []
@@ -626,10 +676,13 @@ final class AppViewModel: ObservableObject {
             for try await message in invocation.events {
                 if message.event == "waveform.result" {
                     waveformSamples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? []
+                    waveformRangeStart = message["startSeconds"]?.doubleValue ?? 0
+                    waveformRangeEnd = message["endSeconds"]?.doubleValue ?? mediaDurationSeconds
                     waveformState = waveformSamples.isEmpty ? "波形不可用" : "已读取波形"
                 } else if message.event == "waveform.error" {
                     waveformSamples = []
                     waveformState = "波形不可用"
+                    errorMessage = message.errorMessage ?? "无法读取波形。"
                 }
             }
             if waveformState == "正在读取波形" {
@@ -640,6 +693,68 @@ final class AppViewModel: ObservableObject {
             if waveformState == "正在读取波形" {
                 waveformSamples = []
                 waveformState = "波形不可用"
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func requestWaveformWindow(
+        startSeconds: Double,
+        endSeconds: Double,
+        sampleCount: Int
+    ) {
+        guard let backend, let url = importedURL,
+              endSeconds > startSeconds,
+              waveformState != "正在读取波形" else { return }
+        waveformTask?.cancel()
+        waveformInvocation?.cancel()
+        waveformRequestGeneration += 1
+        let generation = waveformRequestGeneration
+        let safeSampleCount = min(32_768, max(160, sampleCount))
+        waveformTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(160))
+            guard !Task.isCancelled, let self,
+                  generation == waveformRequestGeneration,
+                  importedURL == url else { return }
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            let invocation = backend.start(
+                arguments: [
+                    "waveform.extract", url.path,
+                    "--samples", String(safeSampleCount),
+                    "--start-seconds", String(startSeconds),
+                    "--end-seconds", String(endSeconds),
+                ]
+            )
+            waveformInvocation = invocation
+            let timeout = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(20))
+                guard !Task.isCancelled, let self,
+                      generation == waveformRequestGeneration else { return }
+                invocation.cancel()
+            }
+            defer {
+                timeout.cancel()
+                if generation == waveformRequestGeneration {
+                    waveformInvocation = nil
+                    waveformTask = nil
+                }
+            }
+            do {
+                for try await message in invocation.events {
+                    guard generation == waveformRequestGeneration else { return }
+                    if message.event == "waveform.result" {
+                        waveformSamples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? waveformSamples
+                        waveformRangeStart = message["startSeconds"]?.doubleValue ?? startSeconds
+                        waveformRangeEnd = message["endSeconds"]?.doubleValue ?? endSeconds
+                        waveformState = "已读取波形"
+                    } else if message.event == "waveform.error" {
+                        errorMessage = message.errorMessage ?? "无法细化当前波形。"
+                    }
+                }
+            } catch {
+                guard generation == waveformRequestGeneration, !Task.isCancelled else { return }
+                errorMessage = error.localizedDescription
             }
         }
     }

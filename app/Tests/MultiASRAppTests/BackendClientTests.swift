@@ -203,6 +203,88 @@ final class AppViewModelIntegrationTests: XCTestCase {
         XCTAssertEqual(viewModel.progress, 1)
     }
 
+    func testTranscriptionWaitsForWaveformExtraction() async throws {
+        let projectRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let fixtureRoot = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-waveform-gate-tests", directoryHint: .isDirectory)
+            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let packageDirectory = fixtureRoot
+            .appending(path: "src", directoryHint: .isDirectory)
+            .appending(path: "multi_asr_backend", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: packageDirectory, withIntermediateDirectories: true)
+        try Data().write(to: packageDirectory.appending(path: "__init__.py"))
+        let script = #"""
+        import json
+        import sys
+        import time
+
+        command = sys.argv[1]
+        if command == "model.list":
+            event = {
+                "protocolVersion": 1,
+                "event": "model.list.result",
+                "models": [{
+                    "id": "qwen3-asr-0.6b-fp16",
+                    "displayName": "Qwen3-ASR-0.6B · FP16",
+                    "kind": "asr",
+                    "downloadState": "available",
+                    "validationState": "smoke_passed",
+                    "expectedDownloadBytes": 1,
+                    "enabled": True,
+                    "supportsStreaming": True,
+                    "roles": ["file", "realtime"],
+                }],
+            }
+        elif command == "file.probe":
+            event = {
+                "protocolVersion": 1,
+                "event": "file.probe.result",
+                "file": {"durationSeconds": 4.0},
+            }
+        elif command == "waveform.extract":
+            time.sleep(0.6)
+            event = {
+                "protocolVersion": 1,
+                "event": "waveform.result",
+                "samples": [0.25] * 160,
+            }
+        else:
+            raise SystemExit(2)
+        print(json.dumps(event), flush=True)
+        """#
+        try Data(script.utf8).write(to: packageDirectory.appending(path: "__main__.py"))
+        let sample = fixtureRoot.appending(path: "sample.aiff")
+        try Data("fixture".utf8).write(to: sample)
+        let viewModel = AppViewModel(
+            backend: BackendClient(
+                configuration: BackendConfiguration(
+                    projectRoot: fixtureRoot,
+                    pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+                    pythonPath: fixtureRoot.appending(path: "src").path
+                )
+            ),
+            store: try TranscriptStore(
+                databaseURL: fixtureRoot.appending(path: "transcripts.sqlite3")
+            )
+        )
+
+        viewModel.importFile(sample)
+        try await waitUntil("waveform start", timeout: 3) {
+            viewModel.taskState == "正在读取波形"
+        }
+        XCTAssertFalse(viewModel.canTranscribe)
+        try await waitUntil("waveform complete", timeout: 3) {
+            viewModel.waveformState == "已读取波形" && viewModel.canTranscribe
+        }
+
+        XCTAssertEqual(viewModel.waveformSamples.count, 160)
+        XCTAssertEqual(viewModel.taskState, "准备就绪")
+    }
+
     func testCancelTranscriptionReleasesAppViewModel() async throws {
         let testFile = URL(fileURLWithPath: #filePath)
         let projectRoot = testFile

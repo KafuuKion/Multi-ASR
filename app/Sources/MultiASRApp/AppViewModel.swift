@@ -517,6 +517,7 @@ final class AppViewModel: ObservableObject {
     var canTranscribe: Bool {
         importedURL != nil && selectedModel?.isAvailable == true && !isWorking
             && !isAligning && !isExporting && documentID != nil && modelTasks.isIdle
+            && waveformState != "正在读取波形"
     }
 
     var canAlign: Bool {
@@ -566,7 +567,7 @@ final class AppViewModel: ObservableObject {
                     } else {
                         saveState = "保存不可用"
                     }
-                    taskState = "准备就绪"
+                    taskState = "正在读取波形"
                     probeSucceeded = true
                 } else if message.event.hasSuffix(".error") {
                     taskState = "文件不可用"
@@ -576,6 +577,9 @@ final class AppViewModel: ObservableObject {
             }
             if probeSucceeded {
                 await loadWaveform(url, backend: backend)
+                if importedURL == url, taskState == "正在读取波形" {
+                    taskState = "准备就绪"
+                }
             }
         } catch {
             taskState = "文件不可用"
@@ -585,10 +589,21 @@ final class AppViewModel: ObservableObject {
     }
 
     private func loadWaveform(_ url: URL, backend: BackendClient) async {
+        let invocation = backend.start(
+            arguments: ["waveform.extract", url.path, "--samples", "160"]
+        )
+        let timeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(15))
+            guard !Task.isCancelled, let self, importedURL == url,
+                  waveformState == "正在读取波形" else { return }
+            waveformSamples = []
+            waveformState = "波形读取超时"
+            invocation.cancel()
+        }
+        defer { timeout.cancel() }
+
         do {
-            for try await message in backend.events(
-                arguments: ["waveform.extract", url.path, "--samples", "160"]
-            ) {
+            for try await message in invocation.events {
                 if message.event == "waveform.result" {
                     waveformSamples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? []
                     waveformState = waveformSamples.isEmpty ? "波形不可用" : "已读取波形"
@@ -597,9 +612,15 @@ final class AppViewModel: ObservableObject {
                     waveformState = "波形不可用"
                 }
             }
+            if waveformState == "正在读取波形" {
+                waveformSamples = []
+                waveformState = "波形不可用"
+            }
         } catch {
-            waveformSamples = []
-            waveformState = "波形不可用"
+            if waveformState == "正在读取波形" {
+                waveformSamples = []
+                waveformState = "波形不可用"
+            }
         }
     }
 

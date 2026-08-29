@@ -21,7 +21,8 @@ struct ASRModel: Identifiable, Sendable {
     let roles: [String]
 
     var isAvailable: Bool { downloadState == "available" }
-    var canDownload: Bool { enabled && !isAvailable }
+    var canDownload: Bool { !isAvailable && (enabled || kind == "aligner") }
+    var canDelete: Bool { downloadState == "available" || downloadState == "incomplete" }
 }
 
 enum TimeDisplayPrecision: Int, CaseIterable, Identifiable {
@@ -74,18 +75,13 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var words: [WordTiming] = []
     @Published private(set) var alignmentState = "未对齐"
     @Published private(set) var isAligning = false
-    @Published var exportTimeline = "source"
-    @Published var exportFormat: String {
-        didSet {
-            if preferences.exportFormat != exportFormat {
-                preferences.exportFormat = exportFormat
-            }
-        }
-    }
+    @Published private(set) var exportTimeline: String
+    @Published private(set) var exportFormat: String
     @Published private(set) var exportState = "尚未导出"
     @Published private(set) var isExporting = false
     @Published private(set) var exportedFiles: [String] = []
     @Published private(set) var downloadingModelID: String?
+    @Published private(set) var deletingModelID: String?
     @Published private(set) var modelDownloadState = "尚未下载"
 
     private let backend: BackendClient?
@@ -109,6 +105,7 @@ final class AppViewModel: ObservableObject {
         self.modelTasks = modelTasks
         self.preferences = preferences
         exportFormat = preferences.exportFormat
+        exportTimeline = preferences.exportTimeline
         do {
             backend = try BackendClient()
         } catch {
@@ -135,6 +132,7 @@ final class AppViewModel: ObservableObject {
         self.modelTasks = modelTasks
         self.preferences = preferences
         exportFormat = preferences.exportFormat
+        exportTimeline = preferences.exportTimeline
         Task { await refreshModels() }
     }
 
@@ -176,9 +174,8 @@ final class AppViewModel: ObservableObject {
             for try await message in backend.events(arguments: ["model.list"]) {
                 if message.event == "model.list.result" {
                     models = message["models"]?.arrayValue?.compactMap(Self.decodeModel) ?? []
-                    if !models.contains(where: { $0.id == selectedModelID && $0.isAvailable }),
-                       let available = models.first(where: \.isAvailable) {
-                        selectedModelID = available.id
+                    if !models.contains(where: { $0.id == selectedModelID && $0.isAvailable }) {
+                        selectedModelID = models.first(where: \.isAvailable)?.id ?? ""
                     }
                 } else if message.event.hasSuffix(".error") {
                     errorMessage = message.errorMessage ?? "读取模型目录失败。"
@@ -215,6 +212,49 @@ final class AppViewModel: ObservableObject {
                 }
             } catch {
                 modelDownloadState = "下载失败"
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func deleteModel(_ modelID: String) {
+        guard let backend,
+              let model = models.first(where: { $0.id == modelID }),
+              model.canDelete,
+              downloadingModelID == nil,
+              deletingModelID == nil,
+              modelTasks.acquire(.modelDelete) else { return }
+        deletingModelID = modelID
+        modelDownloadState = "正在删除 · \(model.displayName)"
+        errorMessage = nil
+        Task {
+            defer {
+                deletingModelID = nil
+                modelTasks.release(.modelDelete)
+            }
+            do {
+                var receivedResult = false
+                for try await message in backend.events(arguments: ["model.delete", modelID]) {
+                    if message.event == "model.delete.result" {
+                        receivedResult = true
+                        let freedBytes = message["freedBytes"]?.intValue ?? 0
+                        let freed = ByteCountFormatter.string(
+                            fromByteCount: Int64(freedBytes),
+                            countStyle: .file
+                        )
+                        modelDownloadState = "删除完成 · 已释放 \(freed)"
+                        await refreshModels()
+                    } else if message.event == "model.delete.error" {
+                        modelDownloadState = "删除失败"
+                        errorMessage = message.errorMessage ?? "模型删除失败。"
+                    }
+                }
+                if !receivedResult, errorMessage == nil {
+                    modelDownloadState = "删除失败"
+                    errorMessage = "模型删除未返回完成结果。"
+                }
+            } catch {
+                modelDownloadState = "删除失败"
                 errorMessage = error.localizedDescription
             }
         }
@@ -336,7 +376,7 @@ final class AppViewModel: ObservableObject {
                 defer { startupWatchdog.cancel() }
                 for try await message in invocation.events {
                     startupWatchdog.cancel()
-                    consumeTranscription(message)
+                    await consumeTranscription(message)
                 }
             } catch {
                 if cancellationRequested {
@@ -424,9 +464,9 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func exportTranscript(to directory: URL) {
-        guard let backend, let importedURL, !segments.isEmpty else { return }
-        guard exportFormat != "tsv" || !words.isEmpty else {
+    func exportTranscript(_ request: TranscriptExportRequest) {
+        guard let backend, let importedURL, !segments.isEmpty, !isExporting else { return }
+        guard request.format != .tsv || !words.isEmpty else {
             errorMessage = "TSV 需要先生成真实字词时间。"
             return
         }
@@ -438,8 +478,9 @@ final class AppViewModel: ObservableObject {
         Task {
             defer { isExporting = false }
             await saveWorkingCopy()
-            let accessed = directory.startAccessingSecurityScopedResource()
-            defer { if accessed { directory.stopAccessingSecurityScopedResource() } }
+            let authorizedDirectory = request.destinationURL.deletingLastPathComponent()
+            let accessed = authorizedDirectory.startAccessingSecurityScopedResource()
+            defer { if accessed { authorizedDirectory.stopAccessingSecurityScopedResource() } }
             do {
                 let baseName = importedURL.deletingPathExtension().lastPathComponent
                 let inputDirectory = FileManager.default.temporaryDirectory
@@ -449,6 +490,7 @@ final class AppViewModel: ObservableObject {
                     at: inputDirectory,
                     withIntermediateDirectories: true
                 )
+                defer { try? FileManager.default.removeItem(at: inputDirectory) }
                 let inputURL = inputDirectory.appending(path: "\(baseName).json")
                 let document = TranscriptExportDocument(
                     sourcePath: importedURL.path,
@@ -460,43 +502,63 @@ final class AppViewModel: ObservableObject {
                 )
                 try document.encodedData().write(to: inputURL, options: .atomic)
 
-                let formats: [String]
-                if exportFormat == "all" {
-                    formats = words.isEmpty ? ["txt", "txt_timed", "json", "srt", "vtt"] : ["all"]
-                } else {
-                    formats = [exportFormat]
-                }
-                for format in formats {
-                    let fileName = format == "txt_timed" ? "\(baseName).timestamps.txt" : "\(baseName).\(format)"
-                    let outputPath = format == "all"
-                        ? directory.path
-                        : directory.appending(path: fileName).path
-                    for try await message in backend.events(
-                        arguments: [
-                            "export.write", inputURL.path,
-                            "--format", format,
-                            "--output", outputPath,
-                            "--timeline", exportTimeline,
-                        ]
-                    ) {
-                        if message.event == "export.result" {
-                            let paths = message["files"]?.arrayValue?.compactMap {
-                                $0.objectValue?["path"]?.stringValue
-                            } ?? []
-                            exportedFiles.append(contentsOf: paths)
-                        } else if message.event == "export.error" {
+                var arguments = [
+                    "export.write", inputURL.path,
+                    "--format", request.format.rawValue,
+                    "--output", request.destinationURL.path,
+                    "--timeline", request.timeline,
+                ]
+                if request.overwriteExisting { arguments.append("--overwrite") }
+
+                var receivedResult = false
+                for try await message in backend.events(arguments: arguments) {
+                    if message.event == "export.result" {
+                        let paths = message["files"]?.arrayValue?.compactMap {
+                            $0.objectValue?["path"]?.stringValue
+                        } ?? []
+                        let destination = request.destinationURL.standardizedFileURL.path
+                        let pathsAreValid: Bool
+                        if request.format.isDirectoryOutput {
+                            pathsAreValid = !paths.isEmpty && paths.allSatisfy {
+                                URL(fileURLWithPath: $0).deletingLastPathComponent()
+                                    .standardizedFileURL.path == destination
+                            }
+                        } else {
+                            pathsAreValid = paths.count == 1
+                                && URL(fileURLWithPath: paths[0]).standardizedFileURL.path == destination
+                        }
+                        guard pathsAreValid else {
                             exportState = "导出失败"
-                            errorMessage = message.errorMessage ?? "导出失败。"
+                            errorMessage = "后端返回了目标位置之外的导出文件。"
                             return
                         }
+                        receivedResult = true
+                        exportedFiles = paths
+                    } else if message.event == "export.error" {
+                        exportState = "导出失败"
+                        errorMessage = message.errorMessage ?? "导出失败。"
+                        return
                     }
                 }
-                if exportFormat == "all" {
-                    exportState = words.isEmpty
-                        ? "已导出 5 个格式 · TSV 需先对齐"
-                        : "已导出 \(exportedFiles.count) 个格式"
+                guard receivedResult else {
+                    exportState = "导出失败"
+                    errorMessage = "导出未返回完成结果。"
+                    return
+                }
+
+                exportFormat = request.format.rawValue
+                exportTimeline = request.timeline
+                preferences.recordSuccessfulExport(
+                    format: request.format.rawValue,
+                    timeline: request.timeline,
+                    parentDirectory: authorizedDirectory
+                )
+                if request.format == .all, words.isEmpty {
+                    exportState = "已导出 \(exportedFiles.count) 个格式 · TSV 需先对齐"
                 } else {
-                    exportState = "已导出 \(exportedFiles.count) 个文件"
+                    exportState = request.format == .all
+                        ? "已导出 \(exportedFiles.count) 个格式"
+                        : "已导出 1 个文件"
                 }
             } catch {
                 exportState = "导出失败"
@@ -759,7 +821,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func consumeTranscription(_ message: BackendMessage) {
+    private func consumeTranscription(_ message: BackendMessage) async {
         switch message.event {
         case "transcription.started":
             taskState = "正在加载模型并识别"
@@ -788,17 +850,13 @@ final class AppViewModel: ObservableObject {
             progress = 1
             taskState = "转录完成"
             autosaveTask?.cancel()
-            Task {
-                await saveWorkingCopy()
-                await createRevision(reason: "模型转录")
-            }
+            await saveWorkingCopy()
+            await createRevision(reason: "模型转录")
         case "transcription.canceled":
             taskState = "已取消"
             autosaveTask?.cancel()
-            Task {
-                await saveWorkingCopy()
-                await createRevision(reason: "取消转录")
-            }
+            await saveWorkingCopy()
+            await createRevision(reason: "取消转录")
         case "transcription.error":
             taskState = "转录失败"
             errorMessage = message.errorMessage ?? "转录失败。"

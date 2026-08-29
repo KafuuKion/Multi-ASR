@@ -329,6 +329,7 @@ final class ApplicationShortcutManager: ObservableObject {
     private func handle(_ event: NSEvent) -> NSEvent? {
         guard isEnabled?() == true else { return event }
         let firstResponder = NSApp.keyWindow?.firstResponder
+        if firstResponder is ShortcutRecordingResponder { return event }
         let isEditing = firstResponder is NSTextView || firstResponder is NSTextField
         if event.keyCode == 53, isEditing {
             NSApp.keyWindow?.makeFirstResponder(nil)

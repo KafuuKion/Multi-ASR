@@ -100,14 +100,14 @@ struct RealtimeWorkspaceView: View {
                     .buttonStyle(.borderedProminent).tint(.red)
             } else if realtime.state == .paused {
                 Button("继续", systemImage: "play.fill") { realtime.resume() }
-                    .buttonStyle(.borderedProminent).tint(secondaryAccent)
+                    .buttonStyle(.borderedProminent)
                 Button("停止", systemImage: "stop.fill") { realtime.stop() }
             } else if realtime.isSessionActive {
                 ProgressView().controlSize(.small)
                 Button("结束", systemImage: "stop.fill") { realtime.stop() }
             } else {
                 Button("开始", systemImage: "mic.fill") { realtime.start() }
-                    .buttonStyle(.borderedProminent).tint(secondaryAccent)
+                    .buttonStyle(.borderedProminent)
                     .disabled(!realtime.canStart)
                 if !realtime.segments.isEmpty {
                     Button("清空", systemImage: "clear") { realtime.clearTranscript() }
@@ -281,6 +281,7 @@ struct HistoryWorkspaceView: View {
 struct ModelManagementView: View {
     @ObservedObject var viewModel: AppViewModel
     @ObservedObject var memoryPressure: MemoryPressureMonitor
+    @State private var pendingDeletionModelID: String?
 
     var body: some View {
         ScrollView {
@@ -301,9 +302,13 @@ struct ModelManagementView: View {
                                 Text(model.id).font(.caption2.monospaced()).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text(model.downloadState == "available" ? "本地可用" : "未下载")
-                                .font(.caption.bold())
-                                .foregroundStyle(model.isAvailable ? secondaryAccent : .secondary)
+                            Text(
+                                model.isAvailable
+                                    ? "本地可用"
+                                    : (model.downloadState == "incomplete" ? "下载未完成" : "未下载")
+                            )
+                            .font(.caption.bold())
+                            .foregroundStyle(model.isAvailable ? secondaryAccent : .secondary)
                         }
                         HStack {
                             Text(ByteCountFormatter.string(fromByteCount: Int64(model.expectedDownloadBytes), countStyle: .file))
@@ -320,12 +325,29 @@ struct ModelManagementView: View {
                             if viewModel.downloadingModelID == model.id {
                                 ProgressView().controlSize(.small)
                                 Text("正在下载").font(.caption)
-                            } else if model.canDownload {
-                                Button("下载", systemImage: "arrow.down.circle") {
-                                    viewModel.downloadModel(model.id)
+                            } else if viewModel.deletingModelID == model.id {
+                                ProgressView().controlSize(.small)
+                                Text("正在删除").font(.caption)
+                            } else {
+                                if model.canDownload {
+                                    Button(
+                                        model.downloadState == "incomplete" ? "继续下载" : "下载",
+                                        systemImage: "arrow.down.circle"
+                                    ) {
+                                        viewModel.downloadModel(model.id)
+                                    }
+                                } else if !model.enabled && !model.isAvailable && model.kind != "aligner" {
+                                    Text("目录中停用").font(.caption).foregroundStyle(.secondary)
                                 }
-                            } else if !model.enabled && !model.isAvailable {
-                                Text("目录中停用").font(.caption).foregroundStyle(.secondary)
+                                if model.canDelete {
+                                    Button(role: .destructive) {
+                                        pendingDeletionModelID = model.id
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                    .help("删除 \(model.displayName)")
+                                    .accessibilityLabel("删除 \(model.displayName)")
+                                }
                             }
                         }
                     }
@@ -333,6 +355,29 @@ struct ModelManagementView: View {
                 }
             }
             .padding(18)
+        }
+        .confirmationDialog(
+            "删除模型？",
+            isPresented: Binding(
+                get: { pendingDeletionModelID != nil },
+                set: { if !$0 { pendingDeletionModelID = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let modelID = pendingDeletionModelID {
+                Button("删除模型", role: .destructive) {
+                    pendingDeletionModelID = nil
+                    viewModel.deleteModel(modelID)
+                }
+            }
+            Button("取消", role: .cancel) {
+                pendingDeletionModelID = nil
+            }
+        } message: {
+            let name = viewModel.models.first { $0.id == pendingDeletionModelID }?.displayName
+                ?? pendingDeletionModelID
+                ?? "该模型"
+            Text("将删除「\(name)」的本地完整或未完成下载；之后仍可重新下载。")
         }
     }
 }
@@ -442,137 +487,73 @@ struct SettingsWorkspaceView: View {
 private struct ShortcutEditorRow: View {
     let action: GlobalShortcutAction
     @ObservedObject var manager: GlobalShortcutManager
-    @State private var modifierFlags: UInt32
-    @State private var keyCode: UInt32
-    @State private var isEditing: Bool
-
-    init(action: GlobalShortcutAction, manager: GlobalShortcutManager) {
-        self.action = action
-        self.manager = manager
-        let current = manager.definition(for: action)
-        _modifierFlags = State(initialValue: current?.modifiers ?? GlobalShortcutManager.modifierChoices[0].flags)
-        _keyCode = State(initialValue: current?.keyCode ?? GlobalShortcutManager.keyChoices[0].keyCode)
-        _isEditing = State(initialValue: current != nil)
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(action.label).font(.headline)
-                    Text(manager.definition(for: action)?.displayLabel ?? "未分配")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                if manager.definition(for: action) != nil {
-                    Button("清除") {
-                        if manager.update(action, definition: nil) {
-                            isEditing = false
-                        }
-                    }
-                } else if !isEditing {
-                    Button("分配快捷键") { isEditing = true }
-                }
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(action.label).font(.headline)
+                Text("点击右侧区域，然后直接按下组合键。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            if isEditing {
-                HStack {
-                    Picker("修饰键", selection: $modifierFlags) {
-                        ForEach(GlobalShortcutManager.modifierChoices) { choice in
-                            Text(choice.label).tag(choice.flags)
-                        }
-                    }
-                    Picker("按键", selection: $keyCode) {
-                        ForEach(GlobalShortcutManager.keyChoices) { choice in
-                            Text(choice.label).tag(choice.keyCode)
-                        }
-                    }
-                    Button("保存") {
-                        let modifier = GlobalShortcutManager.modifierChoices.first { $0.flags == modifierFlags }
-                        let key = GlobalShortcutManager.keyChoices.first { $0.keyCode == keyCode }
-                        guard let modifier, let key else { return }
-                        _ = manager.update(
-                            action,
-                            definition: GlobalShortcutDefinition(
-                                keyCode: key.keyCode,
-                                modifiers: modifier.flags,
-                                displayLabel: modifier.label + key.label
-                            )
-                        )
-                    }
-                    .buttonStyle(.borderedProminent).tint(secondaryAccent)
-                    if manager.definition(for: action) == nil {
-                        Button("取消") { isEditing = false }
-                    }
-                }
+            Spacer()
+            GlobalShortcutRecorderView(definition: definition)
+                .frame(width: 180, height: 28)
+            Button {
+                _ = manager.update(action, definition: nil)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
             }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help("禁用 \(action.label)")
+            .accessibilityLabel("禁用 \(action.label)")
         }
         .cardStyle()
+    }
+
+    private var definition: Binding<GlobalShortcutDefinition?> {
+        Binding(
+            get: { manager.definition(for: action) },
+            set: { _ = manager.update(action, definition: $0) }
+        )
     }
 }
 
 private struct ApplicationShortcutEditorRow: View {
     let action: ApplicationShortcutAction
     @ObservedObject var manager: ApplicationShortcutManager
-    @State private var modifiers: UInt
-    @State private var keyCode: UInt16
-
-    init(action: ApplicationShortcutAction, manager: ApplicationShortcutManager) {
-        self.action = action
-        self.manager = manager
-        let definition = manager.definition(for: action) ?? action.defaultDefinition
-        _modifiers = State(initialValue: definition.modifiers)
-        _keyCode = State(initialValue: definition.keyCode)
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text(action.label).font(.callout)
-                Spacer()
-                Text(manager.definition(for: action)?.displayLabel ?? "已禁用")
-                    .font(.caption.monospaced()).foregroundStyle(.secondary)
-                Button("恢复默认") {
-                    manager.resetToDefault(action)
-                    modifiers = action.defaultDefinition.modifiers
-                    keyCode = action.defaultDefinition.keyCode
-                }
-                .buttonStyle(.plain).foregroundStyle(secondaryAccent)
-                if manager.definition(for: action) != nil {
-                    Button("禁用") { _ = manager.update(action, definition: nil) }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
-                }
+        HStack(spacing: 10) {
+            Text(action.label).font(.callout)
+            Spacer()
+            ShortcutRecorderView(definition: definition)
+                .frame(width: 180, height: 28)
+            Button("恢复默认") {
+                manager.resetToDefault(action)
             }
-            HStack {
-                Picker("修饰键", selection: $modifiers) {
-                    ForEach(ApplicationShortcutManager.modifierChoices) { choice in
-                        Text(choice.label).tag(choice.modifiers)
-                    }
-                }
-                Picker("按键", selection: $keyCode) {
-                    ForEach(ApplicationShortcutManager.keyChoices) { choice in
-                        Text(choice.label).tag(choice.keyCode)
-                    }
-                }
-                Button("保存") {
-                    let modifier = ApplicationShortcutManager.modifierChoices.first {
-                        $0.modifiers == modifiers
-                    }
-                    let key = ApplicationShortcutManager.keyChoices.first { $0.keyCode == keyCode }
-                    guard let modifier, let key else { return }
-                    _ = manager.update(
-                        action,
-                        definition: ApplicationShortcutDefinition(
-                            keyCode: key.keyCode,
-                            modifiers: modifier.modifiers,
-                            displayLabel: (modifier.modifiers == 0 ? "" : modifier.label) + key.label
-                        )
-                    )
-                }
-                .buttonStyle(.borderedProminent).tint(secondaryAccent)
+            .buttonStyle(.plain)
+            .foregroundStyle(secondaryAccent)
+            Button {
+                _ = manager.update(action, definition: nil)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
             }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help("禁用 \(action.label)")
+            .accessibilityLabel("禁用 \(action.label)")
         }
         .padding(9)
         .background(Color(nsColor: .textBackgroundColor).opacity(0.28), in: .rect(cornerRadius: 10))
+    }
+
+    private var definition: Binding<ApplicationShortcutDefinition?> {
+        Binding(
+            get: { manager.definition(for: action) },
+            set: { _ = manager.update(action, definition: $0) }
+        )
     }
 }
 

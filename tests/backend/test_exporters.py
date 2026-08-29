@@ -36,7 +36,12 @@ class ExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = self._write_input(directory)
             output = Path(directory) / "exports"
-            result = write_exports(source, output=output, timeline="selection")
+            result = write_exports(
+                source,
+                output=output,
+                export_format="all",
+                timeline="selection",
+            )
 
             self.assertEqual(len(result["files"]), 6)
             self.assertEqual((output / "result.txt").read_text(), "Hello world.\n")
@@ -71,6 +76,80 @@ class ExportTests(unittest.TestCase):
                     export_format="tsv",
                 )
         self.assertEqual(raised.exception.code, "missing_words")
+
+    def test_default_format_is_timed_text_at_exact_custom_path(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = self._write_input(directory)
+            output = Path(directory) / "Meeting.final.txt"
+            result = write_exports(source, output=output)
+
+            self.assertEqual(
+                result["files"],
+                [{"format": "txt_timed", "path": str(output.resolve())}],
+            )
+            self.assertIn("[00:00:10.000", output.read_text())
+
+    def test_existing_single_file_requires_explicit_overwrite(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = self._write_input(directory)
+            output = Path(directory) / "custom.srt"
+            output.write_text("keep", encoding="utf-8")
+
+            with self.assertRaises(ExportError) as raised:
+                write_exports(source, output=output, export_format="srt")
+            self.assertEqual(raised.exception.code, "output_exists")
+            self.assertEqual(output.read_text(), "keep")
+
+            write_exports(source, output=output, export_format="srt", overwrite=True)
+            self.assertIn("00:00:10,000", output.read_text())
+
+    def test_all_without_words_writes_five_formats_to_named_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = self._write_input(directory, include_words=False)
+            output = Path(directory) / "客户访谈导出"
+            result = write_exports(source, output=output, export_format="all")
+
+            self.assertEqual(len(result["files"]), 5)
+            self.assertNotIn("tsv", {item["format"] for item in result["files"]})
+            self.assertTrue(
+                all(Path(item["path"]).parent == output.resolve() for item in result["files"])
+            )
+
+    def test_existing_all_folder_requires_confirmation_and_preserves_other_files(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = self._write_input(directory)
+            output = Path(directory) / "named-folder"
+            output.mkdir()
+            unrelated = output / "keep.me"
+            unrelated.write_text("keep", encoding="utf-8")
+
+            with self.assertRaises(ExportError) as raised:
+                write_exports(source, output=output, export_format="all")
+            self.assertEqual(raised.exception.code, "output_exists")
+
+            result = write_exports(
+                source,
+                output=output,
+                export_format="all",
+                overwrite=True,
+            )
+            self.assertEqual(len(result["files"]), 6)
+            self.assertEqual(unrelated.read_text(), "keep")
+
+    def test_output_target_type_must_match_format(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = self._write_input(directory)
+            folder = Path(directory) / "folder"
+            folder.mkdir()
+            with self.assertRaises(ExportError) as single:
+                write_exports(source, output=folder, export_format="srt", overwrite=True)
+            self.assertEqual(single.exception.code, "invalid_output_target")
+
+            file_path = Path(directory) / "not-a-folder"
+            file_path.write_text("keep", encoding="utf-8")
+            with self.assertRaises(ExportError) as all_formats:
+                write_exports(source, output=file_path, export_format="all", overwrite=True)
+            self.assertEqual(all_formats.exception.code, "invalid_output_target")
 
     def test_reversed_timeline_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

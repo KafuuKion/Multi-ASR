@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,27 @@ class ModelDownloadError(RuntimeError):
         return {
             "protocolVersion": PROTOCOL_VERSION,
             "event": "model.download.error",
+            "error": {
+                "code": self.code,
+                "message": self.message,
+                "modelId": self.model_id,
+            },
+        }
+
+
+class ModelDeleteError(RuntimeError):
+    """A model deletion failure representable on the JSONL protocol."""
+
+    def __init__(self, code: str, message: str, model_id: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.model_id = model_id
+
+    def as_event(self) -> dict[str, Any]:
+        return {
+            "protocolVersion": PROTOCOL_VERSION,
+            "event": "model.delete.error",
             "error": {
                 "code": self.code,
                 "message": self.message,
@@ -95,5 +117,66 @@ def download_model(
         "downloadedBytes": _directory_size(local_path),
         "expectedDownloadBytes": model["expectedDownloadBytes"],
         "alreadyAvailable": already_available,
+        "modelLoaded": False,
+    }
+
+
+def delete_model(
+    model_id: str,
+    *,
+    catalog_path: str | Path = DEFAULT_CATALOG_PATH,
+    models_root: str | Path = DEFAULT_MODELS_ROOT,
+) -> dict[str, Any]:
+    """Delete one catalog model directory without accepting a caller-supplied path."""
+
+    catalog = json.loads(Path(catalog_path).expanduser().resolve().read_text(encoding="utf-8"))
+    model = next((item for item in catalog["models"] if item["id"] == model_id), None)
+    if model is None:
+        raise ModelDeleteError(
+            "model_not_found",
+            "Model ID is not present in the versioned catalog.",
+            model_id,
+        )
+
+    resolved_models_root = Path(models_root).expanduser().resolve()
+    try:
+        local_path = (resolved_models_root / model["localDirectory"]).resolve()
+        local_path.relative_to(resolved_models_root)
+    except (OSError, RuntimeError, ValueError) as error:
+        raise ModelDeleteError(
+            "invalid_model_directory",
+            "Catalog model directory must be contained by the models root.",
+            model_id,
+        ) from error
+    if local_path == resolved_models_root:
+        raise ModelDeleteError(
+            "invalid_model_directory",
+            "Catalog model directory must not be the models root.",
+            model_id,
+        )
+
+    already_absent = not local_path.exists()
+    freed_bytes = 0
+    if not already_absent:
+        if not local_path.is_dir():
+            raise ModelDeleteError(
+                "invalid_model_directory",
+                "Catalog model path exists but is not a directory.",
+                model_id,
+            )
+        freed_bytes = _directory_size(local_path)
+        try:
+            shutil.rmtree(local_path)
+        except OSError as error:
+            raise ModelDeleteError("delete_failed", str(error), model_id) from error
+
+    return {
+        "protocolVersion": PROTOCOL_VERSION,
+        "event": "model.delete.result",
+        "modelId": model_id,
+        "localPath": str(local_path),
+        "downloadState": "not_downloaded",
+        "freedBytes": freed_bytes,
+        "alreadyAbsent": already_absent,
         "modelLoaded": False,
     }

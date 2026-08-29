@@ -474,6 +474,124 @@ final class AppViewModelIntegrationTests: XCTestCase {
         XCTAssertTrue(calls.allSatisfy { $0.contains("\"--chunk-seconds\", \"30\"") })
     }
 
+    func testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease() async throws {
+        let projectRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let fixtureRoot = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-auto-alignment-tests", directoryHint: .isDirectory)
+            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let packageDirectory = fixtureRoot
+            .appending(path: "src", directoryHint: .isDirectory)
+            .appending(path: "multi_asr_backend", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: packageDirectory, withIntermediateDirectories: true)
+        try Data().write(to: packageDirectory.appending(path: "__init__.py"))
+        let script = #"""
+        import json
+        import sys
+        import time
+        from pathlib import Path
+
+        command = sys.argv[1]
+        log = Path(__file__).resolve().parents[2] / "commands.log"
+        with log.open("a", encoding="utf-8") as handle:
+            handle.write(command + "\n")
+        if command == "model.list":
+            print(json.dumps({
+                "protocolVersion": 1,
+                "event": "model.list.result",
+                "models": [
+                    {
+                        "id": "qwen3-asr-0.6b-fp16", "displayName": "ASR", "kind": "asr",
+                        "downloadState": "available", "validationState": "smoke_passed",
+                        "expectedDownloadBytes": 1, "enabled": True,
+                        "supportsStreaming": True, "roles": ["file"],
+                    },
+                    {
+                        "id": "qwen3-forced-aligner-0.6b-fp16", "displayName": "Aligner",
+                        "kind": "aligner", "downloadState": "available",
+                        "validationState": "smoke_passed", "expectedDownloadBytes": 1,
+                        "enabled": False, "supportsStreaming": False,
+                        "roles": ["word-timestamps"],
+                    },
+                ],
+            }), flush=True)
+        elif command == "file.probe":
+            print(json.dumps({
+                "protocolVersion": 1, "event": "file.probe.result",
+                "file": {"durationSeconds": 4.0},
+            }), flush=True)
+        elif command == "waveform.extract":
+            print(json.dumps({
+                "protocolVersion": 1, "event": "waveform.result", "samples": [0.25] * 160,
+            }), flush=True)
+        elif command == "transcription.start":
+            print(json.dumps({"protocolVersion": 1, "event": "transcription.started"}), flush=True)
+            time.sleep(0.2)
+            print(json.dumps({
+                "protocolVersion": 1, "event": "transcription.segment",
+                "startSeconds": 0.0, "endSeconds": 1.0,
+                "text": "hello", "language": "English",
+            }), flush=True)
+            print(json.dumps({
+                "protocolVersion": 1, "event": "transcription.complete", "text": "hello",
+            }), flush=True)
+        elif command == "alignment.start":
+            print(json.dumps({
+                "protocolVersion": 1, "event": "alignment.word",
+                "startSeconds": 0.0, "endSeconds": 1.0, "text": "hello",
+            }), flush=True)
+            print(json.dumps({
+                "protocolVersion": 1, "event": "alignment.complete", "wordCount": 1,
+            }), flush=True)
+        else:
+            raise SystemExit(2)
+        """#
+        try Data(script.utf8).write(to: packageDirectory.appending(path: "__main__.py"))
+        let sample = fixtureRoot.appending(path: "sample.wav")
+        try Data("fixture".utf8).write(to: sample)
+        let suiteName = "AppViewModelAutoAlignment.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let preferences = AppPreferences(defaults: defaults)
+        let viewModel = AppViewModel(
+            backend: BackendClient(
+                configuration: BackendConfiguration(
+                    projectRoot: fixtureRoot,
+                    pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+                    pythonPath: fixtureRoot.appending(path: "src").path
+                )
+            ),
+            store: try TranscriptStore(
+                databaseURL: fixtureRoot.appending(path: "transcripts.sqlite3")
+            ),
+            preferences: preferences
+        )
+
+        viewModel.importFile(sample)
+        try await waitUntil("auto alignment import", timeout: 3) { viewModel.canTranscribe }
+        viewModel.startTranscription()
+        try await waitUntil("auto alignment transcription start", timeout: 3) {
+            viewModel.taskState == "正在加载模型并识别"
+        }
+        preferences.autoGenerateWordTimings = false
+        try await waitUntil("auto alignment complete", timeout: 5) {
+            viewModel.alignmentState == "已对齐 · 1 字词"
+        }
+
+        XCTAssertEqual(viewModel.words.map(\.text), ["hello"])
+        XCTAssertNil(viewModel.errorMessage)
+        let commands = try String(
+            contentsOf: fixtureRoot.appending(path: "commands.log"),
+            encoding: .utf8
+        ).split(separator: "\n")
+        let transcriptionIndex = try XCTUnwrap(commands.firstIndex(of: "transcription.start"))
+        let alignmentIndex = try XCTUnwrap(commands.firstIndex(of: "alignment.start"))
+        XCTAssertLessThan(transcriptionIndex, alignmentIndex)
+    }
+
     func testCancelTranscriptionReleasesAppViewModel() async throws {
         let testFile = URL(fileURLWithPath: #filePath)
         let projectRoot = testFile

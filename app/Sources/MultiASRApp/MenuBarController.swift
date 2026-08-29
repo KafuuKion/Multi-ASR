@@ -49,9 +49,8 @@ struct MenuBarPanelView: View {
     @ObservedObject var realtime: RealtimeViewModel
     @ObservedObject var fileViewModel: AppViewModel
     @ObservedObject var memoryPressure: MemoryPressureMonitor
+    @ObservedObject var preferences: AppPreferences
     let openMainWindow: () -> Void
-
-    private let accent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -103,7 +102,7 @@ struct MenuBarPanelView: View {
                 } else {
                     Button("开始实时转录", systemImage: "mic.fill") { realtime.start() }
                         .buttonStyle(.borderedProminent)
-                        .tint(accent)
+                        .tint(preferences.controlTint)
                         .disabled(!realtime.canStart)
                 }
                 Spacer()
@@ -115,5 +114,6 @@ struct MenuBarPanelView: View {
         }
         .padding(16)
         .frame(width: 340)
+        .tint(preferences.controlTint)
     }
 }

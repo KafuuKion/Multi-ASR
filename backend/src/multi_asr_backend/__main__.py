@@ -19,7 +19,7 @@ from .diagnostics import build_doctor_result
 from .exporters import ExportError, write_exports
 from .media_probe import MediaProbeError, build_file_probe_result
 from .model_catalog import build_model_list_result
-from .model_download import ModelDownloadError, download_model
+from .model_download import ModelDeleteError, ModelDownloadError, delete_model, download_model
 from .realtime import RealtimeError, run_realtime
 from .transcription import TranscriptionCancelled, TranscriptionError, run_transcription
 from .waveform import WaveformError, extract_waveform
@@ -56,6 +56,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Download a model at its pinned revision without loading it",
     )
     model_download_parser.add_argument("model_id", help="Stable model ID from model.list")
+    model_delete_parser = subparsers.add_parser(
+        "model.delete",
+        help="Delete a downloaded or incomplete catalog model directory",
+    )
+    model_delete_parser.add_argument("model_id", help="Stable model ID from model.list")
     transcription_parser = subparsers.add_parser(
         "transcription.start",
         help="Transcribe a selected range with a downloaded local ASR model",
@@ -85,10 +90,11 @@ def build_parser() -> argparse.ArgumentParser:
     export_parser.add_argument(
         "--format",
         choices=("all", "txt", "txt_timed", "tsv", "json", "srt", "vtt"),
-        default="all",
+        default="txt_timed",
     )
     export_parser.add_argument("--output", required=True)
     export_parser.add_argument("--timeline", choices=("source", "selection"), default="source")
+    export_parser.add_argument("--overwrite", action="store_true")
     file_probe_parser = subparsers.add_parser(
         "file.probe",
         help="Inspect a local audio or video file without loading a model",
@@ -331,6 +337,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write_event(error.as_event())
             return 2
 
+    if args.command == "model.delete":
+        try:
+            _write_event(delete_model(args.model_id))
+            return 0
+        except ModelDeleteError as error:
+            _write_event(error.as_event())
+            return 2
+
     if args.command == "transcription.start":
         return _run_supervised_transcription(args)
 
@@ -367,6 +381,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     output=args.output,
                     export_format=args.format,
                     timeline=args.timeline,
+                    overwrite=args.overwrite,
                 )
             )
             return 0

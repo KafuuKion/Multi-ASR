@@ -49,6 +49,7 @@ final class AppRuntime: ObservableObject {
             realtime: realtimeViewModel,
             fileViewModel: fileViewModel,
             memoryPressure: memoryPressure,
+            preferences: preferences,
             openMainWindow: { [weak self] in self?.showMainWindow(section: .realtime) }
         )
         menuBarController = MenuBarController(content: panel)

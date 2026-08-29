@@ -24,13 +24,9 @@ final class AppPreferences: ObservableObject {
     @Published var autoGenerateWordTimings: Bool {
         didSet { defaults.set(autoGenerateWordTimings, forKey: Key.autoGenerateWordTimings) }
     }
-    @Published var exportFormat: String {
-        didSet {
-            if Self.supportedExportFormats.contains(exportFormat) {
-                defaults.set(exportFormat, forKey: Key.exportFormat)
-            }
-        }
-    }
+    @Published private(set) var exportFormat: String
+    @Published private(set) var exportTimeline: String
+    @Published private(set) var exportDirectoryPath: String?
 
     var controlTint: Color {
         useSystemAccentColor ? Color(nsColor: .controlAccentColor) : Self.brandAccent
@@ -48,6 +44,20 @@ final class AppPreferences: ObservableObject {
         autoGenerateWordTimings = defaults.object(forKey: Key.autoGenerateWordTimings) as? Bool ?? true
         let storedFormat = defaults.string(forKey: Key.exportFormat) ?? "txt_timed"
         exportFormat = Self.supportedExportFormats.contains(storedFormat) ? storedFormat : "txt_timed"
+        let storedTimeline = defaults.string(forKey: Key.exportTimeline) ?? "source"
+        exportTimeline = ["source", "selection"].contains(storedTimeline) ? storedTimeline : "source"
+        exportDirectoryPath = defaults.string(forKey: Key.exportDirectoryPath)
+    }
+
+    func recordSuccessfulExport(format: String, timeline: String, parentDirectory: URL) {
+        guard Self.supportedExportFormats.contains(format),
+              ["source", "selection"].contains(timeline) else { return }
+        exportFormat = format
+        exportTimeline = timeline
+        exportDirectoryPath = parentDirectory.path
+        defaults.set(format, forKey: Key.exportFormat)
+        defaults.set(timeline, forKey: Key.exportTimeline)
+        defaults.set(parentDirectory.path, forKey: Key.exportDirectoryPath)
     }
 
     private enum Key {
@@ -58,5 +68,7 @@ final class AppPreferences: ObservableObject {
         static let wordClickOffsetSeconds = "preferences.wordClickOffsetSeconds"
         static let autoGenerateWordTimings = "preferences.autoGenerateWordTimings"
         static let exportFormat = "preferences.exportFormat"
+        static let exportTimeline = "preferences.exportTimeline"
+        static let exportDirectoryPath = "preferences.exportDirectoryPath"
     }
 }

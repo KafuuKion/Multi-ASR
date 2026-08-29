@@ -17,6 +17,8 @@ final class AppPreferencesTests: XCTestCase {
         XCTAssertEqual(preferences.wordClickOffsetSeconds, -0.5)
         XCTAssertTrue(preferences.autoGenerateWordTimings)
         XCTAssertEqual(preferences.exportFormat, "txt_timed")
+        XCTAssertEqual(preferences.exportTimeline, "source")
+        XCTAssertNil(preferences.exportDirectoryPath)
     }
 
     func testPreferencesPersistAcrossInstances() throws {
@@ -31,7 +33,12 @@ final class AppPreferencesTests: XCTestCase {
         first.sentenceClickOffsetSeconds = -0.8
         first.wordClickOffsetSeconds = -0.3
         first.autoGenerateWordTimings = false
-        first.exportFormat = "srt"
+        let exportDirectory = URL(fileURLWithPath: "/tmp/accepted-export", isDirectory: true)
+        first.recordSuccessfulExport(
+            format: "srt",
+            timeline: "selection",
+            parentDirectory: exportDirectory
+        )
 
         let second = AppPreferences(defaults: defaults)
         XCTAssertTrue(second.useSystemAccentColor)
@@ -41,5 +48,7 @@ final class AppPreferencesTests: XCTestCase {
         XCTAssertEqual(second.wordClickOffsetSeconds, -0.3)
         XCTAssertFalse(second.autoGenerateWordTimings)
         XCTAssertEqual(second.exportFormat, "srt")
+        XCTAssertEqual(second.exportTimeline, "selection")
+        XCTAssertEqual(second.exportDirectoryPath, "/tmp/accepted-export")
     }
 }

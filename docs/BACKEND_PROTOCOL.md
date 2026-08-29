@@ -1,6 +1,6 @@
 # Multi-ASR 后端子进程协议
 
-更新日期：2026-08-29
+更新日期：2026-08-30
 协议版本：1
 
 ## 1. 目标
@@ -78,10 +78,10 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend file.probe "/absolute/pat
 调用：
 
 ```bash
-PYTHONPATH=backend/src python3.12 -m multi_asr_backend waveform.extract "/absolute/path/to/media.m4a" --samples 160
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend waveform.extract "/absolute/path/to/media.m4a" --samples 160 --start-seconds 30 --end-seconds 60
 ```
 
-成功返回 `waveform.result`，包含 `durationSeconds`、`sampleCount` 和数值范围 0～1 的 `samples`。失败返回 `waveform.error`。
+`--samples` 上限为 32,768；`--start-seconds` 和 `--end-seconds` 用于只解码当前可视窗口。成功返回 `waveform.result`，包含整段 `durationSeconds`、实际 `startSeconds`、`endSeconds`、`analysisRateHz`、`sampleCount` 和数值范围 0～1 的 `samples`。分析率按窗口时长在 20～1,000 Hz 动态选择，12 小时总览不会固定使用 1,000 Hz。失败返回 `waveform.error`。
 
 ### `model.list`
 
@@ -122,6 +122,18 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend model.download qwen3-asr-
 - `model_not_found`
 - `download_failed`
 - `download_incomplete`
+
+### `model.delete`
+
+用途：删除版本化 catalog 中一个已知模型的本地完整或未完成下载目录，不接受调用方提供任意路径，也不加载模型。
+
+调用：
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend model.delete qwen3-forced-aligner-0.6b-fp16
+```
+
+成功返回 `model.delete.result`，包含 `modelId`、`localPath`、`downloadState: "not_downloaded"`、`freedBytes` 和 `alreadyAbsent`。删除后可再次使用 `model.download`。未知 catalog ID、catalog 目录越过 `models/` 根目录、目标不是目录或删除失败时返回 `model.delete.error`，退出码为 `2`。
 
 ### `transcription.start`
 
@@ -212,15 +224,18 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend alignment.start "/absolut
 
 用途：从同一份结构化转录数据导出纯 TXT、段落时间 TXT、字词级 TSV、JSON、SRT 和 WebVTT。
 
-输入 JSON 至少包含 `text`、`selectionStartSeconds` 和 `segments`；字词 TSV 还必须包含真实 `words`。每个段落或字词包含 `text`、`startSeconds`、`endSeconds`。
+输入 JSON 至少包含 `text`、`selectionStartSeconds` 和 `segments`；字词 TSV 还必须包含非空真实 `words`。每个段落或字词包含 `text`、`startSeconds`、`endSeconds`。
 
-调用：
+单格式调用中的 `--output` 是用户选择的精确文件路径；`all` 中是用户命名的精确文件夹路径：
 
 ```bash
-PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/path/to/result.json" --format all --output "/absolute/path/to/output-directory" --timeline source
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/path/to/result.json" --format srt --output "/absolute/path/My Notes.srt" --timeline source
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/path/to/result.json" --format all --output "/absolute/path/客户访谈导出" --timeline selection
 ```
 
-`--timeline source` 保留原文件时间；`--timeline selection` 从所有段落和字词时间中减去 `selectionStartSeconds`。不允许负时间、结束早于开始或倒序。缺少字词时间时，TSV 返回错误而不是伪造。
+`--format` 默认 `txt_timed`。`--timeline source` 保留原文件时间；`--timeline selection` 从所有段落和字词时间中减去 `selectionStartSeconds`。不允许负时间、结束早于开始或倒序。显式 TSV 缺少字词时返回错误；`all` 缺少字词时导出其余五种格式。
+
+默认拒绝已存在的目标文件或文件夹。只有用户已在保存窗口确认覆盖后，Swift 才传 `--overwrite`。单文件覆盖该文件；`all` 复用现有文件夹并覆盖本次同名导出文件，不删除其他内容。格式与目标类型不匹配时失败。
 
 成功返回 `export.result` 和实际文件路径。失败返回 `export.error`，退出码为 `2`。当前错误码：
 
@@ -228,6 +243,8 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/p
 - `invalid_input`
 - `invalid_timeline`
 - `missing_words`
+- `output_exists`
+- `invalid_output_target`
 - `output_failed`
 
 ## 4. 下一批协议

@@ -115,8 +115,9 @@ def write_exports(
     input_path: str | Path,
     *,
     output: str | Path,
-    export_format: str = "all",
+    export_format: str = "txt_timed",
     timeline: str = "source",
+    overwrite: bool = False,
 ) -> dict[str, Any]:
     """Write one or all supported formats from a structured transcript file."""
 
@@ -140,11 +141,17 @@ def write_exports(
     segments = _timeline_items(data.get("segments"), offset=offset, label="segments")
     raw_words = data.get("words")
     words = _timeline_items(raw_words, offset=offset, label="words") if raw_words is not None else []
+    has_words = bool(words)
 
-    formats = EXPORT_FORMATS if export_format == "all" else (export_format,)
+    if export_format == "all":
+        formats = EXPORT_FORMATS if has_words else tuple(
+            item for item in EXPORT_FORMATS if item != "tsv"
+        )
+    else:
+        formats = (export_format,)
     if any(item not in EXPORT_FORMATS for item in formats):
         raise ExportError("invalid_input", "Unsupported export format.", source_path)
-    if "tsv" in formats and raw_words is None:
+    if export_format == "tsv" and not has_words:
         raise ExportError("missing_words", "TSV export requires real word timestamps.", source_path)
 
     transformed = dict(data)
@@ -155,6 +162,14 @@ def write_exports(
 
     output_path = Path(output).expanduser().resolve()
     if export_format == "all":
+        if output_path.exists() and not output_path.is_dir():
+            raise ExportError(
+                "invalid_output_target",
+                "All-format output must be a folder.",
+                output_path,
+            )
+        if output_path.exists() and not overwrite:
+            raise ExportError("output_exists", "Output folder already exists.", output_path)
         output_path.mkdir(parents=True, exist_ok=True)
         targets = {
             item: output_path / (
@@ -163,6 +178,14 @@ def write_exports(
             for item in formats
         }
     else:
+        if output_path.exists() and output_path.is_dir():
+            raise ExportError(
+                "invalid_output_target",
+                "Single-format output must be a file.",
+                output_path,
+            )
+        if output_path.exists() and not overwrite:
+            raise ExportError("output_exists", "Output file already exists.", output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         targets = {export_format: output_path}
 
@@ -174,9 +197,10 @@ def write_exports(
         "srt": lambda: _render_srt(segments),
         "vtt": lambda: _render_vtt(segments),
     }
+    rendered = {item: renderers[item]() for item in formats}
     try:
         for item, target in targets.items():
-            target.write_text(renderers[item](), encoding="utf-8")
+            target.write_text(rendered[item], encoding="utf-8")
     except OSError as error:
         raise ExportError("output_failed", str(error), output_path) from error
 

@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import SwiftUI
 import UniformTypeIdentifiers
 
 private let accent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
@@ -24,11 +26,6 @@ private enum TranscriptResultMode: String, CaseIterable, Identifiable {
     }
 }
 
-private enum FileImporterPurpose {
-    case media
-    case exportDirectory
-}
-
 struct ContentView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ObservedObject private var runtime: AppRuntime
@@ -39,7 +36,6 @@ struct ContentView: View {
     @ObservedObject private var preferences: AppPreferences
     @StateObject private var playback = PlaybackController()
     @State private var showingFileImporter = false
-    @State private var fileImporterPurpose = FileImporterPurpose.media
     @State private var isDropTargeted = false
     @State private var showTimestamps = true
     @State private var displayPrecision = TimeDisplayPrecision.milliseconds
@@ -89,17 +85,13 @@ struct ContentView: View {
         }
         .fileImporter(
             isPresented: $showingFileImporter,
-            allowedContentTypes: fileImporterPurpose == .media ? [.audio, .movie] : [.folder],
+            allowedContentTypes: [.audio, .movie],
             allowsMultipleSelection: false
         ) { result in
             switch result {
             case let .success(urls):
                 guard let url = urls.first else { return }
-                if fileImporterPurpose == .media {
-                    _ = importMedia(url)
-                } else {
-                    viewModel.exportTranscript(to: url)
-                }
+                _ = importMedia(url)
             case let .failure(error):
                 viewModel.errorMessage = error.localizedDescription
             }
@@ -742,7 +734,7 @@ struct ContentView: View {
                 playback.togglePlayback()
             }
             .buttonStyle(.borderedProminent)
-            .tint(accent)
+            .tint(preferences.controlTint)
             .foregroundStyle(Color.black.opacity(0.82))
             adaptiveControlButton("前进 5 秒", systemImage: "goforward.5") {
                 playback.skip(seconds: 5)
@@ -843,28 +835,18 @@ struct ContentView: View {
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 inspectorCard("导出", value: viewModel.exportState) {
-                    Picker("格式", selection: $viewModel.exportFormat) {
-                        Text("全部可用格式").tag("all")
-                        Text("TXT").tag("txt")
-                        Text("TXT + 时间").tag("txt_timed")
-                        Text("TSV · 字词时间").tag("tsv")
-                            .disabled(viewModel.words.isEmpty)
-                        Text("JSON").tag("json")
-                        Text("SRT").tag("srt")
-                        Text("VTT").tag("vtt")
-                    }
-                    .pickerStyle(.menu)
-                    Picker("时间轴", selection: $viewModel.exportTimeline) {
-                        Text("保留原文件时间").tag("source")
-                        Text("选区从 00:00 开始").tag("selection")
-                    }
+                    LabeledContent(
+                        "上次格式",
+                        value: TranscriptExportFormat(rawValue: viewModel.exportFormat)?.displayName
+                            ?? TranscriptExportFormat.txtTimed.displayName
+                    )
+                    .font(.caption)
                     if viewModel.words.isEmpty {
-                        Text("未对齐时导出 TXT、JSON、SRT、VTT；TSV 不会伪造字词时间。")
+                        Text("未对齐时「全部格式」导出 5 个文件；TSV 不会伪造字词时间。")
                             .font(.caption2).foregroundStyle(.secondary)
                     }
-                    Button("选择目录并导出", systemImage: "square.and.arrow.up") {
-                        fileImporterPurpose = .exportDirectory
-                        showingFileImporter = true
+                    Button("选择名称与格式并导出", systemImage: "square.and.arrow.up") {
+                        presentExportSavePanel()
                     }
                     .disabled(viewModel.segments.isEmpty || viewModel.isExporting)
                 }
@@ -1084,8 +1066,100 @@ struct ContentView: View {
         return min(max(value, half), max(half, duration - half))
     }
 
+    private func presentExportSavePanel() {
+        guard let sourceURL = viewModel.importedURL else { return }
+        let storedFormat = TranscriptExportFormat(rawValue: viewModel.exportFormat) ?? .txtTimed
+        let initialFormat = storedFormat == .tsv && viewModel.words.isEmpty ? .txtTimed : storedFormat
+        let draft = TranscriptExportPanelDraft(
+            format: initialFormat,
+            timeline: viewModel.exportTimeline,
+            hasWords: !viewModel.words.isEmpty
+        )
+        let sourceBaseName = sourceURL.deletingPathExtension().lastPathComponent
+        let panel = NSSavePanel()
+        panel.title = "导出转录结果"
+        panel.prompt = "导出"
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        panel.nameFieldStringValue = initialFormat.suggestedName(sourceBaseName: sourceBaseName)
+        configureExportPanel(panel, format: initialFormat)
+        if let directoryPath = preferences.exportDirectoryPath {
+            let directory = URL(fileURLWithPath: directoryPath, isDirectory: true)
+            if FileManager.default.fileExists(atPath: directory.path) {
+                panel.directoryURL = directory
+            }
+        }
+        panel.accessoryView = NSHostingView(
+            rootView: TranscriptExportPanelAccessoryView(
+                draft: draft,
+                onFormatChange: { [weak panel] previous, next in
+                    guard let panel else { return }
+                    panel.nameFieldStringValue = next.replacingSuffix(
+                        in: panel.nameFieldStringValue,
+                        from: previous
+                    )
+                    configureExportPanel(panel, format: next)
+                }
+            )
+        )
+        guard let window = NSApp.keyWindow else {
+            viewModel.errorMessage = "找不到可用于显示保存窗口的主窗口。"
+            return
+        }
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let destinationURL = panel.url else { return }
+            submitExportSelection(destinationURL: destinationURL, draft: draft, window: window)
+        }
+    }
+
+    private func configureExportPanel(_ panel: NSSavePanel, format: TranscriptExportFormat) {
+        panel.allowedContentTypes = [format.contentType]
+        panel.allowsOtherFileTypes = !format.isDirectoryOutput
+        panel.nameFieldLabel = format.isDirectoryOutput ? "文件夹名称：" : "文件名称："
+    }
+
+    private func submitExportSelection(
+        destinationURL: URL,
+        draft: TranscriptExportPanelDraft,
+        window: NSWindow
+    ) {
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(
+            atPath: destinationURL.path,
+            isDirectory: &isDirectory
+        )
+        if draft.format.isDirectoryOutput, exists, isDirectory.boolValue {
+            let alert = NSAlert()
+            alert.messageText = "合并到现有文件夹？"
+            alert.informativeText = "将保留文件夹中的其他内容，并覆盖本次导出的同名文件。"
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "合并并覆盖同名文件")
+            alert.addButton(withTitle: "取消")
+            alert.beginSheetModal(for: window) { response in
+                guard response == .alertFirstButtonReturn else { return }
+                performExport(destinationURL: destinationURL, draft: draft, overwrite: true)
+            }
+            return
+        }
+        performExport(destinationURL: destinationURL, draft: draft, overwrite: exists)
+    }
+
+    private func performExport(
+        destinationURL: URL,
+        draft: TranscriptExportPanelDraft,
+        overwrite: Bool
+    ) {
+        viewModel.exportTranscript(
+            TranscriptExportRequest(
+                destinationURL: destinationURL,
+                format: draft.format,
+                timeline: draft.timeline,
+                overwriteExisting: overwrite
+            )
+        )
+    }
+
     private func presentMediaImporter() {
-        fileImporterPurpose = .media
         showingFileImporter = true
     }
 

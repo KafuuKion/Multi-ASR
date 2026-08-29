@@ -32,6 +32,34 @@ final class BackendClientTests: XCTestCase {
         XCTAssertEqual(asr["validationState"]?.stringValue, "smoke_passed")
     }
 
+    func testActualBackendExtractsWaveform() async throws {
+        let testFile = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFile
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sample = projectRoot.appending(path: ".tmp/smoke-english.aiff")
+        let client = BackendClient(
+            configuration: BackendConfiguration(
+                projectRoot: projectRoot,
+                pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+                pythonPath: projectRoot.appending(path: "backend/src").path
+            )
+        )
+        var samples: [JSONValue] = []
+
+        for try await message in client.events(
+            arguments: ["waveform.extract", sample.path, "--samples", "160"]
+        ) {
+            if message.event == "waveform.result" {
+                samples = message["samples"]?.arrayValue ?? []
+            }
+        }
+
+        XCTAssertEqual(samples.count, 160)
+    }
+
     func testActualBackendTranscribesSmokeSample() async throws {
         let testFile = URL(fileURLWithPath: #filePath)
         let projectRoot = testFile
@@ -201,6 +229,41 @@ final class AppViewModelIntegrationTests: XCTestCase {
         XCTAssertEqual(viewModel.taskState, "转录完成")
         XCTAssertFalse(viewModel.segments.isEmpty)
         XCTAssertEqual(viewModel.progress, 1)
+    }
+
+    func testWaveformExtractionWhilePlaybackHasFileOpen() async throws {
+        let testFile = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFile
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sample = projectRoot.appending(path: ".tmp/smoke-english.aiff")
+        let database = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-playback-waveform-tests", directoryHint: .isDirectory)
+            .appending(path: "\(UUID().uuidString).sqlite3")
+        let backend = BackendClient(
+            configuration: BackendConfiguration(
+                projectRoot: projectRoot,
+                pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+                pythonPath: projectRoot.appending(path: "backend/src").path
+            )
+        )
+        let playback = PlaybackController()
+        let viewModel = AppViewModel(
+            backend: backend,
+            store: try TranscriptStore(databaseURL: database)
+        )
+
+        playback.load(sample)
+        viewModel.importFile(sample)
+        try await waitUntil("waveform", timeout: 8) {
+            viewModel.waveformSamples.count == 160 && viewModel.taskState == "准备就绪"
+        }
+
+        XCTAssertEqual(viewModel.waveformState, "已读取波形")
+        XCTAssertEqual(viewModel.taskState, "准备就绪")
+        XCTAssertTrue(viewModel.canTranscribe)
     }
 
     func testTranscriptionWaitsForWaveformExtraction() async throws {

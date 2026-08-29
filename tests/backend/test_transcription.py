@@ -129,7 +129,14 @@ class TranscriptionTests(unittest.TestCase):
             )
             from multi_asr_backend.transcription import _extract_selection
 
-            _extract_selection(source, output, 0.2, 0.7)
+            with patch(
+                "multi_asr_backend.transcription.subprocess.run",
+                wraps=subprocess.run,
+            ) as run:
+                _extract_selection(source, output, 0.2, 0.7)
+            command = run.call_args.args[0]
+            self.assertIn("-nostdin", command)
+            self.assertIs(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
             self.assertTrue(output.is_file())
             self.assertGreater(output.stat().st_size, 44)
 

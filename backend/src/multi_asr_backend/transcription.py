@@ -114,6 +114,7 @@ def _extract_selection(
     completed = subprocess.run(
         [
             ffmpeg_path,
+            "-nostdin",
             "-v",
             "error",
             "-ss",
@@ -132,6 +133,7 @@ def _extract_selection(
             "-y",
             str(output_path),
         ],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=False,

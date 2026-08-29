@@ -51,6 +51,7 @@ def extract_waveform(
     process = subprocess.Popen(
         [
             ffmpeg,
+            "-nostdin",
             "-v", "error",
             "-i", str(path),
             "-vn",
@@ -59,6 +60,7 @@ def extract_waveform(
             "-f", "f32le",
             "pipe:1",
         ],
+        stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )

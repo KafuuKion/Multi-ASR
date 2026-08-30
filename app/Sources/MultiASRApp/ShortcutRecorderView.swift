@@ -135,15 +135,26 @@ struct GlobalShortcutRecorderView: NSViewRepresentable {
 }
 
 @MainActor
-private final class ShortcutRecorderNSView: NSView, ShortcutRecordingResponder {
+final class ShortcutRecorderNSView: NSView, ShortcutRecordingResponder {
     var definition: ApplicationShortcutDefinition? {
-        didSet { needsDisplay = true }
+        didSet { updatePresentation() }
     }
     var onRecord: ((ApplicationShortcutDefinition) -> Void)?
     var onCancel: (() -> Void)?
 
+    private let textField = NSTextField(labelWithString: "")
     private var isRecording = false {
-        didSet { needsDisplay = true }
+        didSet { updatePresentation() }
+    }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        configureTextField()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        configureTextField()
     }
 
     override var acceptsFirstResponder: Bool { true }
@@ -155,6 +166,10 @@ private final class ShortcutRecorderNSView: NSView, ShortcutRecordingResponder {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
         true
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        bounds.contains(point) ? self : nil
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -211,24 +226,6 @@ private final class ShortcutRecorderNSView: NSView, ShortcutRecordingResponder {
         (isRecording ? NSColor.controlAccentColor : NSColor.separatorColor).setStroke()
         path.lineWidth = isRecording ? 1.5 : 1
         path.stroke()
-
-        let text = isRecording
-            ? "请按快捷键（Esc 取消）"
-            : definition?.displayLabel ?? "点击录入快捷键"
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = .center
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular),
-            .foregroundColor: NSColor.labelColor,
-            .paragraphStyle: paragraphStyle,
-        ]
-        let textRect = NSRect(
-            x: bounds.minX + 8,
-            y: bounds.midY - 8,
-            width: max(0, bounds.width - 16),
-            height: 17
-        )
-        text.draw(in: textRect, withAttributes: attributes)
     }
 
     override func drawFocusRingMask() {
@@ -236,6 +233,32 @@ private final class ShortcutRecorderNSView: NSView, ShortcutRecordingResponder {
     }
 
     override var focusRingMaskBounds: NSRect { bounds }
+
+    private func configureTextField() {
+        textField.alignment = .center
+        textField.font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        textField.textColor = .labelColor
+        textField.lineBreakMode = .byTruncatingTail
+        textField.isEditable = false
+        textField.isSelectable = false
+        textField.isBordered = false
+        textField.drawsBackground = false
+        textField.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(textField)
+        NSLayoutConstraint.activate([
+            textField.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            textField.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            textField.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        updatePresentation()
+    }
+
+    private func updatePresentation() {
+        textField.stringValue = isRecording
+            ? "请按快捷键（Esc 取消）"
+            : definition?.displayLabel ?? "点击录入快捷键"
+        needsDisplay = true
+    }
 
     private static let modifierKeyCodes: Set<UInt16> = [
         54, // right Command

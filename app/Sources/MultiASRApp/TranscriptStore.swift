@@ -20,6 +20,11 @@ struct RestoredRevision: Sendable {
     let createdRevision: RevisionSummary
 }
 
+struct RestoredStructureRevision: Sendable {
+    let structure: TranscriptStructure
+    let createdRevision: RevisionSummary
+}
+
 struct RealtimeSessionSummary: Identifiable, Sendable {
     let id: String
     let createdAt: Date
@@ -74,82 +79,7 @@ actor TranscriptStore {
         }
         database = handle
         do {
-            try Self.execute(
-                database: handle,
-                sql: """
-                PRAGMA foreign_keys = ON;
-                PRAGMA journal_mode = WAL;
-                CREATE TABLE IF NOT EXISTS documents (
-                    id TEXT PRIMARY KEY,
-                    source_path TEXT NOT NULL UNIQUE,
-                    display_name TEXT NOT NULL,
-                    bookmark BLOB,
-                    duration_seconds REAL NOT NULL,
-                    created_at REAL NOT NULL,
-                    updated_at REAL NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS segments (
-                    id TEXT PRIMARY KEY,
-                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-                    ordinal INTEGER NOT NULL,
-                    start_seconds REAL NOT NULL,
-                    end_seconds REAL NOT NULL,
-                    text TEXT NOT NULL,
-                    language TEXT NOT NULL,
-                    updated_at REAL NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS segments_document_ordinal
-                    ON segments(document_id, ordinal);
-                CREATE TABLE IF NOT EXISTS word_timings (
-                    id TEXT PRIMARY KEY,
-                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-                    ordinal INTEGER NOT NULL,
-                    start_seconds REAL NOT NULL,
-                    end_seconds REAL NOT NULL,
-                    text TEXT NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS word_timings_document_ordinal
-                    ON word_timings(document_id, ordinal);
-                CREATE TABLE IF NOT EXISTS revisions (
-                    id TEXT PRIMARY KEY,
-                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-                    created_at REAL NOT NULL,
-                    reason TEXT NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS revisions_document_created
-                    ON revisions(document_id, created_at DESC);
-                CREATE TABLE IF NOT EXISTS revision_segments (
-                    revision_id TEXT NOT NULL REFERENCES revisions(id) ON DELETE CASCADE,
-                    segment_id TEXT NOT NULL,
-                    ordinal INTEGER NOT NULL,
-                    start_seconds REAL NOT NULL,
-                    end_seconds REAL NOT NULL,
-                    text TEXT NOT NULL,
-                    language TEXT NOT NULL,
-                    PRIMARY KEY (revision_id, segment_id)
-                );
-                CREATE TABLE IF NOT EXISTS realtime_sessions (
-                    id TEXT PRIMARY KEY,
-                    created_at REAL NOT NULL,
-                    model_id TEXT NOT NULL,
-                    duration_seconds REAL NOT NULL,
-                    preview TEXT NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS realtime_sessions_created
-                    ON realtime_sessions(created_at DESC);
-                CREATE TABLE IF NOT EXISTS realtime_segments (
-                    id TEXT PRIMARY KEY,
-                    session_id TEXT NOT NULL REFERENCES realtime_sessions(id) ON DELETE CASCADE,
-                    ordinal INTEGER NOT NULL,
-                    start_seconds REAL NOT NULL,
-                    end_seconds REAL NOT NULL,
-                    text TEXT NOT NULL,
-                    language TEXT NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS realtime_segments_session_ordinal
-                    ON realtime_segments(session_id, ordinal);
-                """
-            )
+            try Self.createAndMigrateSchema(database: handle)
         } catch {
             sqlite3_close(handle)
             throw error
@@ -202,6 +132,30 @@ actor TranscriptStore {
         )
     }
 
+    func relinkDocument(documentID: String, to url: URL, durationSeconds: Double? = nil) throws {
+        let bookmark = try? url.bookmarkData(
+            options: .withSecurityScope,
+            includingResourceValuesForKeys: nil,
+            relativeTo: nil
+        )
+        let statement = try prepare(
+            """
+            UPDATE documents
+            SET source_path = ?, display_name = ?, bookmark = ?,
+                duration_seconds = COALESCE(?, duration_seconds), updated_at = ?
+            WHERE id = ?
+            """
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(url.standardizedFileURL.path, to: statement, at: 1)
+        bind(url.lastPathComponent, to: statement, at: 2)
+        bind(bookmark, to: statement, at: 3)
+        bind(durationSeconds, to: statement, at: 4)
+        sqlite3_bind_double(statement, 5, Date().timeIntervalSince1970)
+        bind(documentID, to: statement, at: 6)
+        try stepDone(statement)
+    }
+
     func replaceSegments(documentID: String, segments: [TranscriptSegment]) throws {
         try transaction {
             try replaceSegmentsWithoutTransaction(documentID: documentID, segments: segments)
@@ -209,28 +163,75 @@ actor TranscriptStore {
     }
 
     func replaceWords(documentID: String, words: [WordTiming]) throws {
-        try transaction {
-            let delete = try prepare("DELETE FROM word_timings WHERE document_id = ?")
-            bind(documentID, to: delete, at: 1)
-            defer { sqlite3_finalize(delete) }
-            try stepDone(delete)
-
-            let insert = try prepare(
-                "INSERT INTO word_timings (id, document_id, ordinal, start_seconds, end_seconds, text) VALUES (?, ?, ?, ?, ?, ?)"
+        let projectWords = words.map {
+            ProjectWord(
+                id: $0.id,
+                paragraphID: nil,
+                sentenceID: nil,
+                text: $0.text,
+                boundary: ProjectTextBoundary(
+                    startSeconds: $0.startSeconds,
+                    endSeconds: $0.endSeconds,
+                    state: $0.timingState
+                )
             )
-            defer { sqlite3_finalize(insert) }
-            for (ordinal, word) in words.enumerated() {
-                sqlite3_reset(insert)
-                sqlite3_clear_bindings(insert)
-                bind(word.id, to: insert, at: 1)
-                bind(documentID, to: insert, at: 2)
-                sqlite3_bind_int(insert, 3, Int32(ordinal))
-                sqlite3_bind_double(insert, 4, word.startSeconds)
-                sqlite3_bind_double(insert, 5, word.endSeconds)
-                bind(word.text, to: insert, at: 6)
-                try stepDone(insert)
-            }
         }
+        try transaction {
+            try replaceProjectWordsWithoutTransaction(documentID: documentID, words: projectWords)
+        }
+    }
+
+    func loadStructure(documentID: String) throws -> TranscriptStructure {
+        TranscriptStructure(
+            paragraphs: try loadProjectParagraphs(documentID: documentID),
+            sentences: try loadProjectSentences(documentID: documentID),
+            words: try loadProjectWords(documentID: documentID)
+        )
+    }
+
+    func replaceStructure(documentID: String, structure: TranscriptStructure) throws {
+        try transaction {
+            try replaceStructureWithoutTransaction(documentID: documentID, structure: structure)
+        }
+    }
+
+    func updateParagraphTiming(
+        documentID: String,
+        paragraphID: String,
+        boundary: ProjectTextBoundary
+    ) throws {
+        try updateBoundary(
+            table: "segments",
+            id: paragraphID,
+            documentID: documentID,
+            boundary: boundary
+        )
+    }
+
+    func updateSentenceTiming(
+        documentID: String,
+        sentenceID: String,
+        boundary: ProjectTextBoundary
+    ) throws {
+        try updateBoundary(
+            table: "sentences",
+            id: sentenceID,
+            documentID: documentID,
+            boundary: boundary
+        )
+    }
+
+    func updateWordTiming(
+        documentID: String,
+        wordID: String,
+        boundary: ProjectTextBoundary
+    ) throws {
+        try updateBoundary(
+            table: "word_timings",
+            id: wordID,
+            documentID: documentID,
+            boundary: boundary
+        )
     }
 
     func createRevision(
@@ -239,23 +240,93 @@ actor TranscriptStore {
         reason: String
     ) throws -> RevisionSummary {
         try transaction {
-            try createRevisionWithoutTransaction(documentID: documentID, segments: segments, reason: reason)
+            var structure = try loadStructure(documentID: documentID)
+            let existing = Dictionary(uniqueKeysWithValues: structure.paragraphs.map { ($0.id, $0) })
+            structure.paragraphs = segments.map { segment in
+                ProjectParagraph(
+                    id: segment.id,
+                    text: segment.text,
+                    language: segment.language,
+                    boundary: existing[segment.id]?.boundary ?? ProjectTextBoundary(
+                        startSeconds: segment.startSeconds,
+                        endSeconds: segment.endSeconds,
+                        state: .aligned
+                    )
+                )
+            }
+            return try createRevisionWithoutTransaction(
+                documentID: documentID,
+                structure: structure,
+                reason: reason
+            )
+        }
+    }
+
+    func createStructureRevision(documentID: String, reason: String) throws -> RevisionSummary {
+        try transaction {
+            try createRevisionWithoutTransaction(
+                documentID: documentID,
+                structure: loadStructure(documentID: documentID),
+                reason: reason
+            )
         }
     }
 
     func restoreRevision(documentID: String, revisionID: String) throws -> RestoredRevision {
         try transaction {
-            let segments = try loadRevisionSegments(revisionID: revisionID)
-            guard !segments.isEmpty else {
+            let revisionStructure = try loadRevisionStructure(revisionID: revisionID)
+            guard !revisionStructure.paragraphs.isEmpty else {
                 throw TranscriptStoreError.database("修订版本不存在或不包含段落。")
             }
-            try replaceSegmentsWithoutTransaction(documentID: documentID, segments: segments)
+            let restoredStructure: TranscriptStructure
+            if try revisionStructureVersion(revisionID: revisionID) == 0 {
+                try replaceSegmentsWithoutTransaction(
+                    documentID: documentID,
+                    segments: revisionStructure.paragraphs.map(Self.transcriptSegment)
+                )
+                restoredStructure = try loadStructure(documentID: documentID)
+            } else {
+                try replaceStructureWithoutTransaction(documentID: documentID, structure: revisionStructure)
+                restoredStructure = revisionStructure
+            }
             let summary = try createRevisionWithoutTransaction(
                 documentID: documentID,
-                segments: segments,
+                structure: restoredStructure,
                 reason: "恢复版本"
             )
-            return RestoredRevision(segments: segments, createdRevision: summary)
+            return RestoredRevision(
+                segments: restoredStructure.paragraphs.map(Self.transcriptSegment),
+                createdRevision: summary
+            )
+        }
+    }
+
+    func restoreStructureRevision(
+        documentID: String,
+        revisionID: String
+    ) throws -> RestoredStructureRevision {
+        try transaction {
+            let revisionStructure = try loadRevisionStructure(revisionID: revisionID)
+            guard !revisionStructure.paragraphs.isEmpty else {
+                throw TranscriptStoreError.database("修订版本不存在或不包含段落。")
+            }
+            let restoredStructure: TranscriptStructure
+            if try revisionStructureVersion(revisionID: revisionID) == 0 {
+                try replaceSegmentsWithoutTransaction(
+                    documentID: documentID,
+                    segments: revisionStructure.paragraphs.map(Self.transcriptSegment)
+                )
+                restoredStructure = try loadStructure(documentID: documentID)
+            } else {
+                try replaceStructureWithoutTransaction(documentID: documentID, structure: revisionStructure)
+                restoredStructure = revisionStructure
+            }
+            let summary = try createRevisionWithoutTransaction(
+                documentID: documentID,
+                structure: restoredStructure,
+                reason: "恢复版本"
+            )
+            return RestoredStructureRevision(structure: restoredStructure, createdRevision: summary)
         }
     }
 
@@ -396,6 +467,241 @@ actor TranscriptStore {
             .appending(path: "transcripts.sqlite3")
     }
 
+    private static func createAndMigrateSchema(database: OpaquePointer) throws {
+        try execute(database: database, sql: """
+            PRAGMA foreign_keys = ON;
+            PRAGMA journal_mode = WAL;
+            CREATE TABLE IF NOT EXISTS documents (
+                id TEXT PRIMARY KEY,
+                source_path TEXT NOT NULL UNIQUE,
+                display_name TEXT NOT NULL,
+                bookmark BLOB,
+                duration_seconds REAL NOT NULL,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS segments (
+                id TEXT PRIMARY KEY,
+                document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                ordinal INTEGER NOT NULL,
+                start_seconds REAL,
+                end_seconds REAL,
+                text TEXT NOT NULL,
+                language TEXT NOT NULL,
+                timing_state TEXT NOT NULL DEFAULT 'aligned',
+                updated_at REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS word_timings (
+                id TEXT PRIMARY KEY,
+                document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                paragraph_id TEXT,
+                sentence_id TEXT,
+                ordinal INTEGER NOT NULL,
+                start_seconds REAL,
+                end_seconds REAL,
+                text TEXT NOT NULL,
+                timing_state TEXT NOT NULL DEFAULT 'aligned'
+            );
+            CREATE TABLE IF NOT EXISTS revisions (
+                id TEXT PRIMARY KEY,
+                document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                created_at REAL NOT NULL,
+                reason TEXT NOT NULL,
+                structure_version INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS revision_segments (
+                revision_id TEXT NOT NULL REFERENCES revisions(id) ON DELETE CASCADE,
+                segment_id TEXT NOT NULL,
+                ordinal INTEGER NOT NULL,
+                start_seconds REAL,
+                end_seconds REAL,
+                text TEXT NOT NULL,
+                language TEXT NOT NULL,
+                timing_state TEXT NOT NULL DEFAULT 'aligned',
+                PRIMARY KEY (revision_id, segment_id)
+            );
+            CREATE TABLE IF NOT EXISTS realtime_sessions (
+                id TEXT PRIMARY KEY,
+                created_at REAL NOT NULL,
+                model_id TEXT NOT NULL,
+                duration_seconds REAL NOT NULL,
+                preview TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS realtime_segments (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES realtime_sessions(id) ON DELETE CASCADE,
+                ordinal INTEGER NOT NULL,
+                start_seconds REAL NOT NULL,
+                end_seconds REAL NOT NULL,
+                text TEXT NOT NULL,
+                language TEXT NOT NULL
+            );
+            """)
+        try ensureColumn(database: database, table: "segments", definition: "timing_state TEXT NOT NULL DEFAULT 'aligned'")
+        try ensureColumn(database: database, table: "word_timings", definition: "paragraph_id TEXT")
+        try ensureColumn(database: database, table: "word_timings", definition: "sentence_id TEXT")
+        try ensureColumn(database: database, table: "word_timings", definition: "timing_state TEXT NOT NULL DEFAULT 'aligned'")
+        try ensureColumn(database: database, table: "revisions", definition: "structure_version INTEGER NOT NULL DEFAULT 0")
+        try ensureColumn(database: database, table: "revision_segments", definition: "timing_state TEXT NOT NULL DEFAULT 'aligned'")
+        try rebuildLegacyBoundaryTablesIfNeeded(database: database)
+        try execute(database: database, sql: """
+            CREATE TABLE IF NOT EXISTS sentences (
+                id TEXT PRIMARY KEY,
+                document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                paragraph_id TEXT NOT NULL,
+                ordinal INTEGER NOT NULL,
+                start_seconds REAL,
+                end_seconds REAL,
+                text TEXT NOT NULL,
+                language TEXT NOT NULL,
+                timing_state TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS revision_sentences (
+                revision_id TEXT NOT NULL REFERENCES revisions(id) ON DELETE CASCADE,
+                sentence_id TEXT NOT NULL,
+                paragraph_id TEXT NOT NULL,
+                ordinal INTEGER NOT NULL,
+                start_seconds REAL,
+                end_seconds REAL,
+                text TEXT NOT NULL,
+                language TEXT NOT NULL,
+                timing_state TEXT NOT NULL,
+                PRIMARY KEY (revision_id, sentence_id)
+            );
+            CREATE TABLE IF NOT EXISTS revision_words (
+                revision_id TEXT NOT NULL REFERENCES revisions(id) ON DELETE CASCADE,
+                word_id TEXT NOT NULL,
+                paragraph_id TEXT,
+                sentence_id TEXT,
+                ordinal INTEGER NOT NULL,
+                start_seconds REAL,
+                end_seconds REAL,
+                text TEXT NOT NULL,
+                timing_state TEXT NOT NULL,
+                PRIMARY KEY (revision_id, word_id)
+            );
+            CREATE INDEX IF NOT EXISTS segments_document_ordinal ON segments(document_id, ordinal);
+            CREATE INDEX IF NOT EXISTS sentences_document_ordinal ON sentences(document_id, ordinal);
+            CREATE INDEX IF NOT EXISTS word_timings_document_ordinal ON word_timings(document_id, ordinal);
+            CREATE INDEX IF NOT EXISTS revisions_document_created ON revisions(document_id, created_at DESC);
+            CREATE INDEX IF NOT EXISTS realtime_sessions_created ON realtime_sessions(created_at DESC);
+            CREATE INDEX IF NOT EXISTS realtime_segments_session_ordinal ON realtime_segments(session_id, ordinal);
+            PRAGMA user_version = 1;
+            """)
+    }
+
+    private static func ensureColumn(
+        database: OpaquePointer,
+        table: String,
+        definition: String
+    ) throws {
+        let column = definition.split(separator: " ", maxSplits: 1).first.map(String.init) ?? definition
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(database, "PRAGMA table_info(\(table))", -1, &statement, nil) == SQLITE_OK,
+              let statement else {
+            throw TranscriptStoreError.database(String(cString: sqlite3_errmsg(database)))
+        }
+        defer { sqlite3_finalize(statement) }
+        while sqlite3_step(statement) == SQLITE_ROW {
+            if let name = sqlite3_column_text(statement, 1), String(cString: name) == column {
+                return
+            }
+        }
+        try execute(database: database, sql: "ALTER TABLE \(table) ADD COLUMN \(definition)")
+    }
+
+
+    private static func rebuildLegacyBoundaryTablesIfNeeded(database: OpaquePointer) throws {
+        if try columnIsNotNull(database: database, table: "segments", column: "start_seconds") {
+            try execute(database: database, sql: """
+                BEGIN IMMEDIATE;
+                CREATE TABLE segments_migration_v1 (
+                    id TEXT PRIMARY KEY,
+                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                    ordinal INTEGER NOT NULL,
+                    start_seconds REAL,
+                    end_seconds REAL,
+                    text TEXT NOT NULL,
+                    language TEXT NOT NULL,
+                    timing_state TEXT NOT NULL DEFAULT 'aligned',
+                    updated_at REAL NOT NULL
+                );
+                INSERT INTO segments_migration_v1
+                    SELECT id, document_id, ordinal, start_seconds, end_seconds, text,
+                           language, timing_state, updated_at
+                    FROM segments;
+                DROP TABLE segments;
+                ALTER TABLE segments_migration_v1 RENAME TO segments;
+                COMMIT;
+                """)
+        }
+        if try columnIsNotNull(database: database, table: "word_timings", column: "start_seconds") {
+            try execute(database: database, sql: """
+                BEGIN IMMEDIATE;
+                CREATE TABLE word_timings_migration_v1 (
+                    id TEXT PRIMARY KEY,
+                    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                    paragraph_id TEXT,
+                    sentence_id TEXT,
+                    ordinal INTEGER NOT NULL,
+                    start_seconds REAL,
+                    end_seconds REAL,
+                    text TEXT NOT NULL,
+                    timing_state TEXT NOT NULL DEFAULT 'aligned'
+                );
+                INSERT INTO word_timings_migration_v1
+                    SELECT id, document_id, paragraph_id, sentence_id, ordinal,
+                           start_seconds, end_seconds, text, timing_state
+                    FROM word_timings;
+                DROP TABLE word_timings;
+                ALTER TABLE word_timings_migration_v1 RENAME TO word_timings;
+                COMMIT;
+                """)
+        }
+        if try columnIsNotNull(database: database, table: "revision_segments", column: "start_seconds") {
+            try execute(database: database, sql: """
+                BEGIN IMMEDIATE;
+                CREATE TABLE revision_segments_migration_v1 (
+                    revision_id TEXT NOT NULL REFERENCES revisions(id) ON DELETE CASCADE,
+                    segment_id TEXT NOT NULL,
+                    ordinal INTEGER NOT NULL,
+                    start_seconds REAL,
+                    end_seconds REAL,
+                    text TEXT NOT NULL,
+                    language TEXT NOT NULL,
+                    timing_state TEXT NOT NULL DEFAULT 'aligned',
+                    PRIMARY KEY (revision_id, segment_id)
+                );
+                INSERT INTO revision_segments_migration_v1
+                    SELECT revision_id, segment_id, ordinal, start_seconds, end_seconds,
+                           text, language, timing_state
+                    FROM revision_segments;
+                DROP TABLE revision_segments;
+                ALTER TABLE revision_segments_migration_v1 RENAME TO revision_segments;
+                COMMIT;
+                """)
+        }
+    }
+
+    private static func columnIsNotNull(
+        database: OpaquePointer,
+        table: String,
+        column: String
+    ) throws -> Bool {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(database, "PRAGMA table_info(\(table))", -1, &statement, nil) == SQLITE_OK,
+              let statement else {
+            throw TranscriptStoreError.database(String(cString: sqlite3_errmsg(database)))
+        }
+        defer { sqlite3_finalize(statement) }
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let name = sqlite3_column_text(statement, 1), String(cString: name) == column else {
+                continue
+            }
+            return sqlite3_column_int(statement, 3) != 0
+        }
+        return false
+    }
     private func lookupDocumentID(for sourcePath: String) throws -> String? {
         let statement = try prepare("SELECT id FROM documents WHERE source_path = ?")
         defer { sqlite3_finalize(statement) }
@@ -405,111 +711,228 @@ actor TranscriptStore {
     }
 
     private func loadSegments(documentID: String) throws -> [TranscriptSegment] {
-        let statement = try prepare(
-            "SELECT id, start_seconds, end_seconds, text, language FROM segments WHERE document_id = ? ORDER BY ordinal"
-        )
-        defer { sqlite3_finalize(statement) }
-        bind(documentID, to: statement, at: 1)
-        var segments: [TranscriptSegment] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
-            segments.append(
-                TranscriptSegment(
-                    id: columnText(statement, at: 0),
-                    startSeconds: sqlite3_column_double(statement, 1),
-                    endSeconds: sqlite3_column_double(statement, 2),
-                    text: columnText(statement, at: 3),
-                    language: columnText(statement, at: 4)
-                )
-            )
-        }
-        return segments
+        try loadProjectParagraphs(documentID: documentID).map(Self.transcriptSegment)
     }
 
     private func loadWords(documentID: String) throws -> [WordTiming] {
+        try loadProjectWords(documentID: documentID).compactMap { word in
+            guard let start = word.boundary.startSeconds, let end = word.boundary.endSeconds else {
+                return nil
+            }
+            return WordTiming(
+                id: word.id,
+                startSeconds: start,
+                endSeconds: end,
+                text: word.text,
+                timingState: word.boundary.state
+            )
+        }
+    }
+
+    private func loadProjectParagraphs(documentID: String) throws -> [ProjectParagraph] {
         let statement = try prepare(
-            "SELECT id, start_seconds, end_seconds, text FROM word_timings WHERE document_id = ? ORDER BY ordinal"
+            "SELECT id, start_seconds, end_seconds, text, language, timing_state FROM segments WHERE document_id = ? ORDER BY ordinal"
         )
         defer { sqlite3_finalize(statement) }
         bind(documentID, to: statement, at: 1)
-        var words: [WordTiming] = []
+        var paragraphs: [ProjectParagraph] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            paragraphs.append(
+                ProjectParagraph(
+                    id: columnText(statement, at: 0),
+                    text: columnText(statement, at: 3),
+                    language: columnText(statement, at: 4),
+                    boundary: boundary(statement, start: 1, end: 2, state: 5)
+                )
+            )
+        }
+        return paragraphs
+    }
+
+    private func loadProjectSentences(documentID: String) throws -> [ProjectSentence] {
+        let statement = try prepare(
+            "SELECT id, paragraph_id, start_seconds, end_seconds, text, language, timing_state FROM sentences WHERE document_id = ? ORDER BY ordinal"
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(documentID, to: statement, at: 1)
+        var sentences: [ProjectSentence] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            sentences.append(
+                ProjectSentence(
+                    id: columnText(statement, at: 0),
+                    paragraphID: columnText(statement, at: 1),
+                    text: columnText(statement, at: 4),
+                    language: columnText(statement, at: 5),
+                    boundary: boundary(statement, start: 2, end: 3, state: 6)
+                )
+            )
+        }
+        return sentences
+    }
+
+    private func loadProjectWords(documentID: String) throws -> [ProjectWord] {
+        let statement = try prepare(
+            "SELECT id, paragraph_id, sentence_id, start_seconds, end_seconds, text, timing_state FROM word_timings WHERE document_id = ? ORDER BY ordinal"
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(documentID, to: statement, at: 1)
+        var words: [ProjectWord] = []
         while sqlite3_step(statement) == SQLITE_ROW {
             words.append(
-                WordTiming(
+                ProjectWord(
                     id: columnText(statement, at: 0),
-                    startSeconds: sqlite3_column_double(statement, 1),
-                    endSeconds: sqlite3_column_double(statement, 2),
-                    text: columnText(statement, at: 3)
+                    paragraphID: columnOptionalText(statement, at: 1),
+                    sentenceID: columnOptionalText(statement, at: 2),
+                    text: columnText(statement, at: 5),
+                    boundary: boundary(statement, start: 3, end: 4, state: 6)
                 )
             )
         }
         return words
     }
 
-    private func loadRevisionSegments(revisionID: String) throws -> [TranscriptSegment] {
-        let statement = try prepare(
-            "SELECT segment_id, start_seconds, end_seconds, text, language FROM revision_segments WHERE revision_id = ? ORDER BY ordinal"
-        )
-        defer { sqlite3_finalize(statement) }
-        bind(revisionID, to: statement, at: 1)
-        var segments: [TranscriptSegment] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
-            segments.append(
-                TranscriptSegment(
-                    id: columnText(statement, at: 0),
-                    startSeconds: sqlite3_column_double(statement, 1),
-                    endSeconds: sqlite3_column_double(statement, 2),
-                    text: columnText(statement, at: 3),
-                    language: columnText(statement, at: 4)
-                )
-            )
-        }
-        return segments
+    private func replaceStructureWithoutTransaction(
+        documentID: String,
+        structure: TranscriptStructure
+    ) throws {
+        try deleteRows(table: "word_timings", documentID: documentID)
+        try deleteRows(table: "sentences", documentID: documentID)
+        try deleteRows(table: "segments", documentID: documentID)
+        try insertParagraphs(documentID: documentID, paragraphs: structure.paragraphs)
+        try insertSentences(documentID: documentID, sentences: structure.sentences)
+        try insertWords(documentID: documentID, words: structure.words)
+        try touchDocument(documentID)
     }
 
     private func replaceSegmentsWithoutTransaction(
         documentID: String,
         segments: [TranscriptSegment]
     ) throws {
-        let delete = try prepare("DELETE FROM segments WHERE document_id = ?")
-        bind(documentID, to: delete, at: 1)
-        defer { sqlite3_finalize(delete) }
-        try stepDone(delete)
+        let existingParagraphs = try loadProjectParagraphs(documentID: documentID)
+        let incomingIDs = Set(segments.map(\.id))
+        for paragraph in existingParagraphs where !incomingIDs.contains(paragraph.id) {
+            let delete = try prepare("DELETE FROM segments WHERE document_id = ? AND id = ?")
+            bind(documentID, to: delete, at: 1)
+            bind(paragraph.id, to: delete, at: 2)
+            try stepDone(delete)
+            sqlite3_finalize(delete)
+        }
 
+        let upsert = try prepare(
+            """
+            INSERT INTO segments
+                (id, document_id, ordinal, start_seconds, end_seconds, text, language, timing_state, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                ordinal = excluded.ordinal,
+                start_seconds = excluded.start_seconds,
+                end_seconds = excluded.end_seconds,
+                text = excluded.text,
+                language = excluded.language,
+                updated_at = excluded.updated_at
+            """
+        )
+        defer { sqlite3_finalize(upsert) }
+        let now = Date().timeIntervalSince1970
+        for (ordinal, segment) in segments.enumerated() {
+            sqlite3_reset(upsert)
+            sqlite3_clear_bindings(upsert)
+            bind(segment.id, to: upsert, at: 1)
+            bind(documentID, to: upsert, at: 2)
+            sqlite3_bind_int(upsert, 3, Int32(ordinal))
+            sqlite3_bind_double(upsert, 4, segment.startSeconds)
+            sqlite3_bind_double(upsert, 5, segment.endSeconds)
+            bind(segment.text, to: upsert, at: 6)
+            bind(segment.language, to: upsert, at: 7)
+            bind(segment.timingState.rawValue, to: upsert, at: 8)
+            sqlite3_bind_double(upsert, 9, now)
+            try stepDone(upsert)
+        }
+        try touchDocument(documentID)
+    }
+
+    private func replaceProjectWordsWithoutTransaction(
+        documentID: String,
+        words: [ProjectWord]
+    ) throws {
+        try deleteRows(table: "word_timings", documentID: documentID)
+        try insertWords(documentID: documentID, words: words)
+        try touchDocument(documentID)
+    }
+
+    private func insertParagraphs(documentID: String, paragraphs: [ProjectParagraph]) throws {
         let insert = try prepare(
-            "INSERT INTO segments (id, document_id, ordinal, start_seconds, end_seconds, text, language, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO segments (id, document_id, ordinal, start_seconds, end_seconds, text, language, timing_state, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )
         defer { sqlite3_finalize(insert) }
         let now = Date().timeIntervalSince1970
-        for (ordinal, segment) in segments.enumerated() {
+        for (ordinal, paragraph) in paragraphs.enumerated() {
             sqlite3_reset(insert)
             sqlite3_clear_bindings(insert)
-            bind(segment.id, to: insert, at: 1)
+            bind(paragraph.id, to: insert, at: 1)
             bind(documentID, to: insert, at: 2)
             sqlite3_bind_int(insert, 3, Int32(ordinal))
-            sqlite3_bind_double(insert, 4, segment.startSeconds)
-            sqlite3_bind_double(insert, 5, segment.endSeconds)
-            bind(segment.text, to: insert, at: 6)
-            bind(segment.language, to: insert, at: 7)
-            sqlite3_bind_double(insert, 8, now)
+            bind(paragraph.boundary.startSeconds, to: insert, at: 4)
+            bind(paragraph.boundary.endSeconds, to: insert, at: 5)
+            bind(paragraph.text, to: insert, at: 6)
+            bind(paragraph.language, to: insert, at: 7)
+            bind(paragraph.boundary.state.rawValue, to: insert, at: 8)
+            sqlite3_bind_double(insert, 9, now)
             try stepDone(insert)
         }
+    }
 
-        let update = try prepare("UPDATE documents SET updated_at = ? WHERE id = ?")
-        defer { sqlite3_finalize(update) }
-        sqlite3_bind_double(update, 1, now)
-        bind(documentID, to: update, at: 2)
-        try stepDone(update)
+    private func insertSentences(documentID: String, sentences: [ProjectSentence]) throws {
+        let insert = try prepare(
+            "INSERT INTO sentences (id, document_id, paragraph_id, ordinal, start_seconds, end_seconds, text, language, timing_state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )
+        defer { sqlite3_finalize(insert) }
+        for (ordinal, sentence) in sentences.enumerated() {
+            sqlite3_reset(insert)
+            sqlite3_clear_bindings(insert)
+            bind(sentence.id, to: insert, at: 1)
+            bind(documentID, to: insert, at: 2)
+            bind(sentence.paragraphID, to: insert, at: 3)
+            sqlite3_bind_int(insert, 4, Int32(ordinal))
+            bind(sentence.boundary.startSeconds, to: insert, at: 5)
+            bind(sentence.boundary.endSeconds, to: insert, at: 6)
+            bind(sentence.text, to: insert, at: 7)
+            bind(sentence.language, to: insert, at: 8)
+            bind(sentence.boundary.state.rawValue, to: insert, at: 9)
+            try stepDone(insert)
+        }
+    }
+
+    private func insertWords(documentID: String, words: [ProjectWord]) throws {
+        let insert = try prepare(
+            "INSERT INTO word_timings (id, document_id, paragraph_id, sentence_id, ordinal, start_seconds, end_seconds, text, timing_state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )
+        defer { sqlite3_finalize(insert) }
+        for (ordinal, word) in words.enumerated() {
+            sqlite3_reset(insert)
+            sqlite3_clear_bindings(insert)
+            bind(word.id, to: insert, at: 1)
+            bind(documentID, to: insert, at: 2)
+            bind(word.paragraphID, to: insert, at: 3)
+            bind(word.sentenceID, to: insert, at: 4)
+            sqlite3_bind_int(insert, 5, Int32(ordinal))
+            bind(word.boundary.startSeconds, to: insert, at: 6)
+            bind(word.boundary.endSeconds, to: insert, at: 7)
+            bind(word.text, to: insert, at: 8)
+            bind(word.boundary.state.rawValue, to: insert, at: 9)
+            try stepDone(insert)
+        }
     }
 
     private func createRevisionWithoutTransaction(
         documentID: String,
-        segments: [TranscriptSegment],
+        structure: TranscriptStructure,
         reason: String
     ) throws -> RevisionSummary {
         let revisionID = UUID().uuidString
         let createdAt = Date()
         let revision = try prepare(
-            "INSERT INTO revisions (id, document_id, created_at, reason) VALUES (?, ?, ?, ?)"
+            "INSERT INTO revisions (id, document_id, created_at, reason, structure_version) VALUES (?, ?, ?, ?, 1)"
         )
         defer { sqlite3_finalize(revision) }
         bind(revisionID, to: revision, at: 1)
@@ -518,27 +941,190 @@ actor TranscriptStore {
         bind(reason, to: revision, at: 4)
         try stepDone(revision)
 
-        let snapshot = try prepare(
-            "INSERT INTO revision_segments (revision_id, segment_id, ordinal, start_seconds, end_seconds, text, language) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        let paragraphInsert = try prepare(
+            "INSERT INTO revision_segments (revision_id, segment_id, ordinal, start_seconds, end_seconds, text, language, timing_state) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
         )
-        defer { sqlite3_finalize(snapshot) }
-        for (ordinal, segment) in segments.enumerated() {
-            sqlite3_reset(snapshot)
-            sqlite3_clear_bindings(snapshot)
-            bind(revisionID, to: snapshot, at: 1)
-            bind(segment.id, to: snapshot, at: 2)
-            sqlite3_bind_int(snapshot, 3, Int32(ordinal))
-            sqlite3_bind_double(snapshot, 4, segment.startSeconds)
-            sqlite3_bind_double(snapshot, 5, segment.endSeconds)
-            bind(segment.text, to: snapshot, at: 6)
-            bind(segment.language, to: snapshot, at: 7)
-            try stepDone(snapshot)
+        defer { sqlite3_finalize(paragraphInsert) }
+        for (ordinal, paragraph) in structure.paragraphs.enumerated() {
+            sqlite3_reset(paragraphInsert)
+            sqlite3_clear_bindings(paragraphInsert)
+            bind(revisionID, to: paragraphInsert, at: 1)
+            bind(paragraph.id, to: paragraphInsert, at: 2)
+            sqlite3_bind_int(paragraphInsert, 3, Int32(ordinal))
+            bind(paragraph.boundary.startSeconds, to: paragraphInsert, at: 4)
+            bind(paragraph.boundary.endSeconds, to: paragraphInsert, at: 5)
+            bind(paragraph.text, to: paragraphInsert, at: 6)
+            bind(paragraph.language, to: paragraphInsert, at: 7)
+            bind(paragraph.boundary.state.rawValue, to: paragraphInsert, at: 8)
+            try stepDone(paragraphInsert)
+        }
+
+        let sentenceInsert = try prepare(
+            "INSERT INTO revision_sentences (revision_id, sentence_id, paragraph_id, ordinal, start_seconds, end_seconds, text, language, timing_state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )
+        defer { sqlite3_finalize(sentenceInsert) }
+        for (ordinal, sentence) in structure.sentences.enumerated() {
+            sqlite3_reset(sentenceInsert)
+            sqlite3_clear_bindings(sentenceInsert)
+            bind(revisionID, to: sentenceInsert, at: 1)
+            bind(sentence.id, to: sentenceInsert, at: 2)
+            bind(sentence.paragraphID, to: sentenceInsert, at: 3)
+            sqlite3_bind_int(sentenceInsert, 4, Int32(ordinal))
+            bind(sentence.boundary.startSeconds, to: sentenceInsert, at: 5)
+            bind(sentence.boundary.endSeconds, to: sentenceInsert, at: 6)
+            bind(sentence.text, to: sentenceInsert, at: 7)
+            bind(sentence.language, to: sentenceInsert, at: 8)
+            bind(sentence.boundary.state.rawValue, to: sentenceInsert, at: 9)
+            try stepDone(sentenceInsert)
+        }
+
+        let wordInsert = try prepare(
+            "INSERT INTO revision_words (revision_id, word_id, paragraph_id, sentence_id, ordinal, start_seconds, end_seconds, text, timing_state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )
+        defer { sqlite3_finalize(wordInsert) }
+        for (ordinal, word) in structure.words.enumerated() {
+            sqlite3_reset(wordInsert)
+            sqlite3_clear_bindings(wordInsert)
+            bind(revisionID, to: wordInsert, at: 1)
+            bind(word.id, to: wordInsert, at: 2)
+            bind(word.paragraphID, to: wordInsert, at: 3)
+            bind(word.sentenceID, to: wordInsert, at: 4)
+            sqlite3_bind_int(wordInsert, 5, Int32(ordinal))
+            bind(word.boundary.startSeconds, to: wordInsert, at: 6)
+            bind(word.boundary.endSeconds, to: wordInsert, at: 7)
+            bind(word.text, to: wordInsert, at: 8)
+            bind(word.boundary.state.rawValue, to: wordInsert, at: 9)
+            try stepDone(wordInsert)
         }
         return RevisionSummary(
             id: revisionID,
             createdAt: createdAt,
             reason: reason,
-            segmentCount: segments.count
+            segmentCount: structure.paragraphs.count
+        )
+    }
+
+    private func loadRevisionStructure(revisionID: String) throws -> TranscriptStructure {
+        let paragraphStatement = try prepare(
+            "SELECT segment_id, start_seconds, end_seconds, text, language, timing_state FROM revision_segments WHERE revision_id = ? ORDER BY ordinal"
+        )
+        defer { sqlite3_finalize(paragraphStatement) }
+        bind(revisionID, to: paragraphStatement, at: 1)
+        var paragraphs: [ProjectParagraph] = []
+        while sqlite3_step(paragraphStatement) == SQLITE_ROW {
+            paragraphs.append(
+                ProjectParagraph(
+                    id: columnText(paragraphStatement, at: 0),
+                    text: columnText(paragraphStatement, at: 3),
+                    language: columnText(paragraphStatement, at: 4),
+                    boundary: boundary(paragraphStatement, start: 1, end: 2, state: 5)
+                )
+            )
+        }
+
+        let sentenceStatement = try prepare(
+            "SELECT sentence_id, paragraph_id, start_seconds, end_seconds, text, language, timing_state FROM revision_sentences WHERE revision_id = ? ORDER BY ordinal"
+        )
+        defer { sqlite3_finalize(sentenceStatement) }
+        bind(revisionID, to: sentenceStatement, at: 1)
+        var sentences: [ProjectSentence] = []
+        while sqlite3_step(sentenceStatement) == SQLITE_ROW {
+            sentences.append(
+                ProjectSentence(
+                    id: columnText(sentenceStatement, at: 0),
+                    paragraphID: columnText(sentenceStatement, at: 1),
+                    text: columnText(sentenceStatement, at: 4),
+                    language: columnText(sentenceStatement, at: 5),
+                    boundary: boundary(sentenceStatement, start: 2, end: 3, state: 6)
+                )
+            )
+        }
+
+        let wordStatement = try prepare(
+            "SELECT word_id, paragraph_id, sentence_id, start_seconds, end_seconds, text, timing_state FROM revision_words WHERE revision_id = ? ORDER BY ordinal"
+        )
+        defer { sqlite3_finalize(wordStatement) }
+        bind(revisionID, to: wordStatement, at: 1)
+        var words: [ProjectWord] = []
+        while sqlite3_step(wordStatement) == SQLITE_ROW {
+            words.append(
+                ProjectWord(
+                    id: columnText(wordStatement, at: 0),
+                    paragraphID: columnOptionalText(wordStatement, at: 1),
+                    sentenceID: columnOptionalText(wordStatement, at: 2),
+                    text: columnText(wordStatement, at: 5),
+                    boundary: boundary(wordStatement, start: 3, end: 4, state: 6)
+                )
+            )
+        }
+        return TranscriptStructure(paragraphs: paragraphs, sentences: sentences, words: words)
+    }
+
+    private func revisionStructureVersion(revisionID: String) throws -> Int {
+        let statement = try prepare("SELECT structure_version FROM revisions WHERE id = ?")
+        defer { sqlite3_finalize(statement) }
+        bind(revisionID, to: statement, at: 1)
+        guard sqlite3_step(statement) == SQLITE_ROW else {
+            throw TranscriptStoreError.database("修订版本不存在。")
+        }
+        return Int(sqlite3_column_int(statement, 0))
+    }
+
+    private func updateBoundary(
+        table: String,
+        id: String,
+        documentID: String,
+        boundary: ProjectTextBoundary
+    ) throws {
+        let statement = try prepare(
+            "UPDATE \(table) SET start_seconds = ?, end_seconds = ?, timing_state = ? WHERE id = ? AND document_id = ?"
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(boundary.startSeconds, to: statement, at: 1)
+        bind(boundary.endSeconds, to: statement, at: 2)
+        bind(boundary.state.rawValue, to: statement, at: 3)
+        bind(id, to: statement, at: 4)
+        bind(documentID, to: statement, at: 5)
+        try stepDone(statement)
+        try touchDocument(documentID)
+    }
+
+    private func deleteRows(table: String, documentID: String) throws {
+        let statement = try prepare("DELETE FROM \(table) WHERE document_id = ?")
+        defer { sqlite3_finalize(statement) }
+        bind(documentID, to: statement, at: 1)
+        try stepDone(statement)
+    }
+
+    private func touchDocument(_ documentID: String) throws {
+        let update = try prepare("UPDATE documents SET updated_at = ? WHERE id = ?")
+        defer { sqlite3_finalize(update) }
+        sqlite3_bind_double(update, 1, Date().timeIntervalSince1970)
+        bind(documentID, to: update, at: 2)
+        try stepDone(update)
+    }
+
+    private static func transcriptSegment(_ paragraph: ProjectParagraph) -> TranscriptSegment {
+        TranscriptSegment(
+            id: paragraph.id,
+            startSeconds: paragraph.boundary.startSeconds ?? 0,
+            endSeconds: paragraph.boundary.endSeconds ?? 0,
+            text: paragraph.text,
+            language: paragraph.language,
+            timingState: paragraph.boundary.state
+        )
+    }
+
+    private func boundary(
+        _ statement: OpaquePointer,
+        start: Int32,
+        end: Int32,
+        state: Int32
+    ) -> ProjectTextBoundary {
+        ProjectTextBoundary(
+            startSeconds: columnOptionalDouble(statement, at: start),
+            endSeconds: columnOptionalDouble(statement, at: end),
+            state: TranscriptTimingState(rawValue: columnText(statement, at: state)) ?? .unresolved
         )
     }
 
@@ -587,6 +1173,22 @@ actor TranscriptStore {
         sqlite3_bind_text(statement, index, value, -1, transient)
     }
 
+    private func bind(_ value: String?, to statement: OpaquePointer, at index: Int32) {
+        guard let value else {
+            sqlite3_bind_null(statement, index)
+            return
+        }
+        bind(value, to: statement, at: index)
+    }
+
+    private func bind(_ value: Double?, to statement: OpaquePointer, at index: Int32) {
+        guard let value else {
+            sqlite3_bind_null(statement, index)
+            return
+        }
+        sqlite3_bind_double(statement, index, value)
+    }
+
     private func bind(_ value: Data?, to statement: OpaquePointer, at index: Int32) {
         guard let value else {
             sqlite3_bind_null(statement, index)
@@ -600,5 +1202,15 @@ actor TranscriptStore {
     private func columnText(_ statement: OpaquePointer, at index: Int32) -> String {
         guard let text = sqlite3_column_text(statement, index) else { return "" }
         return String(cString: text)
+    }
+
+    private func columnOptionalText(_ statement: OpaquePointer, at index: Int32) -> String? {
+        guard sqlite3_column_type(statement, index) != SQLITE_NULL else { return nil }
+        return columnText(statement, at: index)
+    }
+
+    private func columnOptionalDouble(_ statement: OpaquePointer, at index: Int32) -> Double? {
+        guard sqlite3_column_type(statement, index) != SQLITE_NULL else { return nil }
+        return sqlite3_column_double(statement, index)
     }
 }

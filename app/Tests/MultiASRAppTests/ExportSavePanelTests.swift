@@ -32,4 +32,32 @@ final class ExportSavePanelTests: XCTestCase {
         XCTAssertFalse(formats.contains(.tsv))
         XCTAssertEqual(formats.count, 6)
     }
+
+    @MainActor
+    func testNativeAccessoryKeepsDraftAndFormatCallbackInSync() {
+        let draft = TranscriptExportPanelDraft(format: .txtTimed, timeline: "source", hasWords: true)
+        var change: (TranscriptExportFormat, TranscriptExportFormat)?
+        let accessory = TranscriptExportAccessoryNSView(draft: draft) { previous, next in
+            change = (previous, next)
+        }
+
+        accessory.chooseFormat(.srt)
+        accessory.chooseTimeline("selection")
+
+        XCTAssertEqual(draft.format, .srt)
+        XCTAssertEqual(draft.timeline, "selection")
+        XCTAssertEqual(change?.0, .txtTimed)
+        XCTAssertEqual(change?.1, .srt)
+    }
+
+    @MainActor
+    func testNativeAccessoryOmitsTSVWithoutWordTimings() {
+        let draft = TranscriptExportPanelDraft(format: .txtTimed, timeline: "source", hasWords: false)
+        let accessory = TranscriptExportAccessoryNSView(draft: draft) { _, _ in }
+        let values = accessory.formatPopUpButton.itemArray.compactMap {
+            $0.representedObject as? String
+        }
+
+        XCTAssertFalse(values.contains(TranscriptExportFormat.tsv.rawValue))
+    }
 }

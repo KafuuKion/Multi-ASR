@@ -132,5 +132,6 @@ def extract_waveform(
         "endSeconds": end,
         "sampleCount": sample_count,
         "analysisRateHz": effective_analysis_rate_hz,
+        "peakAmplitude": maximum,
         "samples": normalized,
     }

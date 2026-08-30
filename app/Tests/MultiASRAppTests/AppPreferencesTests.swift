@@ -12,6 +12,7 @@ final class AppPreferencesTests: XCTestCase {
 
         XCTAssertFalse(preferences.useSystemAccentColor)
         XCTAssertTrue(preferences.clickStartsPlayback)
+        XCTAssertTrue(preferences.selectionMovesPlaybackPosition)
         XCTAssertEqual(preferences.paragraphClickOffsetSeconds, -0.5)
         XCTAssertEqual(preferences.sentenceClickOffsetSeconds, -0.5)
         XCTAssertEqual(preferences.wordClickOffsetSeconds, -0.5)
@@ -29,6 +30,7 @@ final class AppPreferencesTests: XCTestCase {
         let first = AppPreferences(defaults: defaults)
         first.useSystemAccentColor = true
         first.clickStartsPlayback = false
+        first.selectionMovesPlaybackPosition = false
         first.paragraphClickOffsetSeconds = -1.2
         first.sentenceClickOffsetSeconds = -0.8
         first.wordClickOffsetSeconds = -0.3
@@ -43,6 +45,7 @@ final class AppPreferencesTests: XCTestCase {
         let second = AppPreferences(defaults: defaults)
         XCTAssertTrue(second.useSystemAccentColor)
         XCTAssertFalse(second.clickStartsPlayback)
+        XCTAssertFalse(second.selectionMovesPlaybackPosition)
         XCTAssertEqual(second.paragraphClickOffsetSeconds, -1.2)
         XCTAssertEqual(second.sentenceClickOffsetSeconds, -0.8)
         XCTAssertEqual(second.wordClickOffsetSeconds, -0.3)

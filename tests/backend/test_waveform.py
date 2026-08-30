@@ -50,6 +50,7 @@ class WaveformTests(unittest.TestCase):
         self.assertIs(popen.call_args.kwargs["stdin"], subprocess.DEVNULL)
         self.assertEqual(result["event"], "waveform.result")
         self.assertEqual(len(result["samples"]), 40)
+        self.assertGreater(result["peakAmplitude"], 0)
         self.assertAlmostEqual(max(result["samples"]), 1.0, places=6)
         self.assertTrue(all(0.0 <= value <= 1.0 for value in result["samples"]))
 

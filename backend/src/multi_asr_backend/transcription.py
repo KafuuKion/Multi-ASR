@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -90,13 +91,94 @@ def _validate_range(start_seconds: float, end_seconds: float | None, duration: f
     return min(effective_end, duration)
 
 
-def _application_chunks(start_seconds: float, end_seconds: float, chunk_seconds: float) -> list[tuple[float, float]]:
+_SILENCE_START_PATTERN = re.compile(r"silence_start: (?P<seconds>\d+(?:\.\d+)?)")
+_SILENCE_END_PATTERN = re.compile(r"silence_end: (?P<seconds>\d+(?:\.\d+)?)")
+
+
+def _detect_pause_boundaries(
+    source_path: Path,
+    start_seconds: float,
+    end_seconds: float,
+) -> list[float]:
+    """Return source-timeline midpoints for sustained, clearly audible pauses."""
+
+    ffmpeg_path = shutil.which("ffmpeg")
+    if ffmpeg_path is None:
+        raise TranscriptionError("ffmpeg_unavailable", "ffmpeg is not available on PATH.", source_path)
+    completed = subprocess.run(
+        [
+            ffmpeg_path,
+            "-nostdin",
+            "-v",
+            "info",
+            "-ss",
+            str(start_seconds),
+            "-i",
+            str(source_path),
+            "-t",
+            str(end_seconds - start_seconds),
+            "-vn",
+            "-af",
+            "silencedetect=noise=-35dB:d=0.5",
+            "-f",
+            "null",
+            "-",
+        ],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        message = completed.stderr.strip() or "ffmpeg could not inspect the selected audio."
+        raise TranscriptionError("ffmpeg_failed", message, source_path)
+
+    boundaries: list[float] = []
+    silence_start: float | None = None
+    for line in completed.stderr.splitlines():
+        start_match = _SILENCE_START_PATTERN.search(line)
+        if start_match is not None:
+            silence_start = float(start_match.group("seconds"))
+            continue
+        end_match = _SILENCE_END_PATTERN.search(line)
+        if end_match is None or silence_start is None:
+            continue
+        silence_end = float(end_match.group("seconds"))
+        boundary = start_seconds + (silence_start + silence_end) / 2.0
+        if start_seconds < boundary < end_seconds:
+            boundaries.append(boundary)
+        silence_start = None
+    return boundaries
+
+
+def _application_chunks(
+    start_seconds: float,
+    end_seconds: float,
+    chunk_seconds: float,
+    pause_boundaries: list[float],
+) -> list[tuple[float, float]]:
+    """Choose pause boundaries near the target length and never hard-cut audio."""
+
     if chunk_seconds <= 0:
         raise ValueError("Application chunk duration must be greater than zero.")
+    boundaries = sorted(
+        {
+            boundary
+            for boundary in pause_boundaries
+            if start_seconds < boundary < end_seconds
+        }
+    )
     chunks: list[tuple[float, float]] = []
     cursor = start_seconds
     while cursor < end_seconds:
-        chunk_end = min(cursor + chunk_seconds, end_seconds)
+        minimum_useful = cursor + chunk_seconds * 0.5
+        eligible = [boundary for boundary in boundaries if boundary >= minimum_useful]
+        if not eligible:
+            chunks.append((cursor, end_seconds))
+            break
+        target = cursor + chunk_seconds
+        nearby = [boundary for boundary in eligible if boundary <= target + chunk_seconds * 0.5]
+        chunk_end = min(nearby, key=lambda boundary: abs(boundary - target)) if nearby else eligible[0]
         chunks.append((cursor, chunk_end))
         cursor = chunk_end
     return chunks
@@ -213,11 +295,19 @@ def run_transcription(
         raise TranscriptionError("invalid_range", "Media duration is unavailable.", path)
     try:
         effective_end = _validate_range(start_seconds, end_seconds, duration)
-        application_chunks = _application_chunks(start_seconds, effective_end, chunk_seconds)
+        if chunk_seconds <= 0:
+            raise ValueError("Application chunk duration must be greater than zero.")
     except ValueError as error:
         code = "invalid_chunk_size" if chunk_seconds <= 0 else "invalid_range"
         raise TranscriptionError(code, str(error), path) from error
 
+    pause_boundaries = _detect_pause_boundaries(path, start_seconds, effective_end)
+    application_chunks = _application_chunks(
+        start_seconds,
+        effective_end,
+        chunk_seconds,
+        pause_boundaries,
+    )
     model = _resolve_model(model_id)
     emit(
         {

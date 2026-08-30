@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let secondaryAccent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
+private let secondaryAccent = Color(nsColor: .controlAccentColor)
 
 struct RealtimeWorkspaceView: View {
     @ObservedObject var realtime: RealtimeViewModel
@@ -281,7 +281,18 @@ struct HistoryWorkspaceView: View {
 struct ModelManagementView: View {
     @ObservedObject var viewModel: AppViewModel
     @ObservedObject var memoryPressure: MemoryPressureMonitor
+    @ObservedObject private var runtime: AppRuntime
     @State private var pendingDeletionModelID: String?
+
+    init(
+        viewModel: AppViewModel,
+        memoryPressure: MemoryPressureMonitor,
+        runtime: AppRuntime = .shared
+    ) {
+        self.viewModel = viewModel
+        self.memoryPressure = memoryPressure
+        self.runtime = runtime
+    }
 
     var body: some View {
         ScrollView {
@@ -312,7 +323,12 @@ struct ModelManagementView: View {
                         }
                         HStack {
                             Text(ByteCountFormatter.string(fromByteCount: Int64(model.expectedDownloadBytes), countStyle: .file))
-                            Text(model.validationState)
+                            if model.validationState == "unverified" {
+                                Label("尚未验证，仅建议先试跑确认", systemImage: "exclamationmark.triangle")
+                                    .foregroundStyle(.orange)
+                            } else {
+                                Text(model.validationState)
+                            }
                             if model.supportsStreaming { Label("支持实时", systemImage: "waveform.badge.mic") }
                         }
                         .font(.caption2).foregroundStyle(.secondary)
@@ -322,22 +338,23 @@ struct ModelManagementView: View {
                                     .background(secondaryAccent.opacity(0.10), in: .capsule)
                             }
                             Spacer()
-                            if viewModel.downloadingModelID == model.id {
+                            if viewModel.downloadingModelID == model.id
+                                || runtime.catalogDownloadingModelID == model.id {
                                 ProgressView().controlSize(.small)
                                 Text("正在下载").font(.caption)
                             } else if viewModel.deletingModelID == model.id {
                                 ProgressView().controlSize(.small)
                                 Text("正在删除").font(.caption)
                             } else {
-                                if model.canDownload {
+                                if ModelManagementDownloadPolicy.canOfferDownload(model) {
                                     Button(
                                         model.downloadState == "incomplete" ? "继续下载" : "下载",
                                         systemImage: "arrow.down.circle"
                                     ) {
-                                        viewModel.downloadModel(model.id)
+                                        runtime.downloadModelFromManagement(model.id)
                                     }
-                                } else if !model.enabled && !model.isAvailable && model.kind != "aligner" {
-                                    Text("目录中停用").font(.caption).foregroundStyle(.secondary)
+                                    .disabled(viewModel.downloadingModelID != nil
+                                        || runtime.catalogDownloadingModelID != nil)
                                 }
                                 if model.canDelete {
                                     Button(role: .destructive) {
@@ -382,6 +399,12 @@ struct ModelManagementView: View {
     }
 }
 
+enum ModelManagementDownloadPolicy {
+    static func canOfferDownload(_ model: ASRModel) -> Bool {
+        !model.isAvailable
+    }
+}
+
 struct SettingsWorkspaceView: View {
     @ObservedObject var shortcuts: GlobalShortcutManager
     @ObservedObject var applicationShortcuts: ApplicationShortcutManager
@@ -404,7 +427,14 @@ struct SettingsWorkspaceView: View {
                         "点击段落、句子或字词后自动播放",
                         isOn: $preferences.clickStartsPlayback
                     )
-                    Text("关闭后只移动播放位置。负数 offset 表示提前定位。")
+                    Text("关闭自动播放后，点击仍会移动播放位置。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Toggle(
+                        "选择条目时改变播放位置",
+                        isOn: $preferences.selectionMovesPlaybackPosition
+                    )
+                    Text("控制键盘选择前后条目时是否同步定位；负数 offset 表示提前定位。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     offsetStepper(

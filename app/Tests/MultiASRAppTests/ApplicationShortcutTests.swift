@@ -57,6 +57,23 @@ final class ApplicationShortcutTests: XCTestCase {
         XCTAssertNotNil(manager.errorMessage)
     }
 
+    @MainActor
+    func testManyShortcutRecordersRenderWithoutManualTextDrawingCrash() throws {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 32 * 24))
+        for index in 0..<24 {
+            let recorder = ShortcutRecorderNSView(
+                frame: NSRect(x: 8, y: CGFloat(index * 32), width: 304, height: 28)
+            )
+            recorder.definition = ApplicationShortcutAction.allCases[index].defaultDefinition
+            container.addSubview(recorder)
+        }
+
+        let bitmap = try XCTUnwrap(container.bitmapImageRepForCachingDisplay(in: container.bounds))
+        container.cacheDisplay(in: container.bounds, to: bitmap)
+        XCTAssertGreaterThan(bitmap.pixelsWide, 0)
+        XCTAssertGreaterThan(bitmap.pixelsHigh, 0)
+    }
+
     private func definition(
         _ keyCode: UInt16,
         _ label: String,

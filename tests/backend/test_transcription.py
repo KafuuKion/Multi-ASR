@@ -65,6 +65,10 @@ class TranscriptionTests(unittest.TestCase):
                     "multi_asr_backend.transcription._resolve_model",
                     return_value={"localPath": "/model"},
                 ),
+                patch(
+                    "multi_asr_backend.transcription._detect_pause_boundaries",
+                    return_value=[],
+                ),
                 patch("multi_asr_backend.transcription._extract_selection"),
             ):
                 complete = run_transcription(
@@ -107,6 +111,24 @@ class TranscriptionTests(unittest.TestCase):
 
         self.assertEqual(raised.exception.code, "invalid_range")
 
+    def test_pause_detection_returns_original_timeline_midpoints(self) -> None:
+        from multi_asr_backend.transcription import _detect_pause_boundaries
+
+        completed = SimpleNamespace(
+            returncode=0,
+            stderr=(
+                "[silencedetect] silence_start: 4.0\n"
+                "[silencedetect] silence_end: 5.0 | silence_duration: 1.0\n"
+            ),
+        )
+        with (
+            patch("multi_asr_backend.transcription.shutil.which", return_value="/usr/bin/ffmpeg"),
+            patch("multi_asr_backend.transcription.subprocess.run", return_value=completed),
+        ):
+            boundaries = _detect_pause_boundaries(Path("/tmp/source.wav"), 10.0, 22.0)
+
+        self.assertEqual(boundaries, [14.5])
+
     def test_ffmpeg_extracts_selected_audio(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "source.wav"
@@ -140,7 +162,62 @@ class TranscriptionTests(unittest.TestCase):
             self.assertTrue(output.is_file())
             self.assertGreater(output.stat().st_size, 44)
 
-    def test_application_chunks_emit_segments_before_next_chunk(self) -> None:
+    def test_no_boundary_preserves_the_complete_long_segment(self) -> None:
+        events: list[dict] = []
+        extracted_ranges: list[tuple[float, float]] = []
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "sample.wav"
+            source.touch()
+
+            def fake_extract(
+                _source: Path,
+                _output: Path,
+                start: float,
+                end: float,
+            ) -> None:
+                extracted_ranges.append((start, end))
+
+            result = SimpleNamespace(
+                text="one uninterrupted long segment",
+                language="English",
+                chunks=[],
+                finish_reason="stop",
+                truncated=False,
+            )
+            with (
+                patch(
+                    "multi_asr_backend.transcription.build_file_probe_result",
+                    return_value={"file": {"audioStreamCount": 1, "durationSeconds": 30.0}},
+                ),
+                patch(
+                    "multi_asr_backend.transcription._detect_pause_boundaries",
+                    return_value=[],
+                ),
+                patch(
+                    "multi_asr_backend.transcription._resolve_model",
+                    return_value={"localPath": "/model"},
+                ),
+                patch("multi_asr_backend.transcription._extract_selection", side_effect=fake_extract),
+            ):
+                complete = run_transcription(
+                    source,
+                    start_seconds=10.0,
+                    end_seconds=22.0,
+                    chunk_seconds=5.0,
+                    task_id="task-no-boundary",
+                    emit=events.append,
+                    transcriber=lambda *_args, **_kwargs: result,
+                )
+
+        self.assertEqual(extracted_ranges, [(10.0, 22.0)])
+        segments = [event for event in events if event["event"] == "transcription.segment"]
+        self.assertEqual(
+            [(segment["startSeconds"], segment["endSeconds"]) for segment in segments],
+            [(10.0, 22.0)],
+        )
+        self.assertEqual(complete["applicationChunkCount"], 1)
+
+    def test_pause_boundaries_are_preferred_near_target_length(self) -> None:
         events: list[dict] = []
         extracted_ranges: list[tuple[float, float]] = []
         transcriber_calls = 0
@@ -160,14 +237,14 @@ class TranscriptionTests(unittest.TestCase):
                 nonlocal transcriber_calls
                 index = transcriber_calls
                 transcriber_calls += 1
+                duration = extracted_ranges[index][1] - extracted_ranges[index][0]
                 kwargs["on_progress"](
                     {
                         "event": "chunk_completed",
                         "progress": 1.0,
-                        "processed_audio_sec": 5.0 if index < 2 else 2.0,
+                        "processed_audio_sec": duration,
                     }
                 )
-                duration = 5.0 if index < 2 else 2.0
                 return SimpleNamespace(
                     text=f"part {index}",
                     language="English",
@@ -191,6 +268,10 @@ class TranscriptionTests(unittest.TestCase):
                     return_value={"file": {"audioStreamCount": 1, "durationSeconds": 30.0}},
                 ),
                 patch(
+                    "multi_asr_backend.transcription._detect_pause_boundaries",
+                    return_value=[16.0, 20.0],
+                ),
+                patch(
                     "multi_asr_backend.transcription._resolve_model",
                     return_value={"localPath": "/model"},
                 ),
@@ -201,34 +282,88 @@ class TranscriptionTests(unittest.TestCase):
                     start_seconds=10.0,
                     end_seconds=22.0,
                     chunk_seconds=5.0,
-                    task_id="task-progressive",
+                    task_id="task-pauses",
                     emit=events.append,
                     transcriber=fake_transcriber,
                 )
 
-        self.assertEqual(extracted_ranges, [(10.0, 15.0), (15.0, 20.0), (20.0, 22.0)])
-        self.assertEqual(
-            [event["event"] for event in events],
-            [
-                "transcription.started",
-                "transcription.progress",
-                "transcription.segment",
-                "transcription.progress",
-                "transcription.segment",
-                "transcription.progress",
-                "transcription.segment",
-                "transcription.complete",
-            ],
-        )
+        self.assertEqual(extracted_ranges, [(10.0, 16.0), (16.0, 20.0), (20.0, 22.0)])
         segments = [event for event in events if event["event"] == "transcription.segment"]
         self.assertEqual(
             [(segment["startSeconds"], segment["endSeconds"]) for segment in segments],
-            [(10.0, 15.0), (15.0, 20.0), (20.0, 22.0)],
+            extracted_ranges,
         )
         progress = [event["progress"] for event in events if event["event"] == "transcription.progress"]
-        self.assertEqual(progress, [5.0 / 12.0, 10.0 / 12.0, 1.0])
+        self.assertEqual(progress, [0.5, 10.0 / 12.0, 1.0])
         self.assertEqual(complete["text"], "part 0 part 1 part 2")
         self.assertEqual(complete["applicationChunkCount"], 3)
+
+    def test_model_chunks_supply_sentence_boundaries_when_no_pause_exists(self) -> None:
+        events: list[dict] = []
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "sample.wav"
+            source.touch()
+            result = SimpleNamespace(
+                text="First sentence. Second sentence.",
+                language="English",
+                chunks=[
+                    {
+                        "text": "First sentence.",
+                        "start": 0.0,
+                        "end": 4.0,
+                        "language": "English",
+                        "finish_reason": "stop",
+                        "truncated": False,
+                    },
+                    {
+                        "text": "Second sentence.",
+                        "start": 4.0,
+                        "end": 12.0,
+                        "language": "English",
+                        "finish_reason": "stop",
+                        "truncated": False,
+                    },
+                ],
+                finish_reason="stop",
+                truncated=False,
+            )
+            with (
+                patch(
+                    "multi_asr_backend.transcription.build_file_probe_result",
+                    return_value={"file": {"audioStreamCount": 1, "durationSeconds": 30.0}},
+                ),
+                patch(
+                    "multi_asr_backend.transcription._detect_pause_boundaries",
+                    return_value=[],
+                ),
+                patch(
+                    "multi_asr_backend.transcription._resolve_model",
+                    return_value={"localPath": "/model"},
+                ),
+                patch("multi_asr_backend.transcription._extract_selection"),
+            ):
+                complete = run_transcription(
+                    source,
+                    start_seconds=10.0,
+                    end_seconds=22.0,
+                    chunk_seconds=5.0,
+                    task_id="task-sentences",
+                    emit=events.append,
+                    transcriber=lambda *_args, **_kwargs: result,
+                )
+
+        segments = [event for event in events if event["event"] == "transcription.segment"]
+        self.assertEqual(
+            [
+                (segment["startSeconds"], segment["endSeconds"], segment["text"])
+                for segment in segments
+            ],
+            [
+                (10.0, 14.0, "First sentence."),
+                (14.0, 22.0, "Second sentence."),
+            ],
+        )
+        self.assertEqual(complete["applicationChunkCount"], 1)
 
 
 if __name__ == "__main__":

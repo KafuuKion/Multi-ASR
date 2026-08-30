@@ -2,9 +2,10 @@ import Foundation
 
 struct WordTiming: Identifiable, Sendable, Equatable {
     let id: String
-    let startSeconds: Double
-    let endSeconds: Double
+    var startSeconds: Double
+    var endSeconds: Double
     let text: String
+    var timingState: TranscriptTimingState = .aligned
 }
 
 struct TranscriptExportDocument: Encodable, Sendable {

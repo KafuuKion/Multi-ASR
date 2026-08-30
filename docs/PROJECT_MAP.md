@@ -20,7 +20,10 @@
 
 | 路径 | 职责 | 当前状态 |
 |---|---|---|
-| `app/` | SwiftUI macOS 文件、实时、历史、模型和设置工作区 | 文件 MVP 已通过既有门禁；实时、菜单栏和快捷键代码已接入，待延期验收 |
+| `app/` | SwiftUI macOS 文件、实时、历史、模型和设置工作区 | C 全宽时间轴、结构编辑和工程文件已接入并通过自动化，待集中原生验收 |
+| `app/Sources/MultiASRApp/ProjectDocument.swift` | `multi-asr-project` v1、legacy JSON 兼容和媒体重关联数据格式 | 已建立 |
+| `app/Sources/MultiASRApp/WorkbenchProjectEditing.swift` | 段落/句子/字词时间修改、结构菜单和工程保存/导入接线 | 已建立 |
+| `app/Sources/MultiASRApp/WorkbenchSupportViews.swift` | 滚轮检测、时间边界编辑和整体波形双端视窗 | 已建立 |
 | `backend/` | Python 3.12 MLX 文件/实时转录、时间对齐与模型管理 | 已建立文件与实时监督 worker、波形、字词对齐和六种导出；实时路径待延期验收 |
 | `backend/pyproject.toml` | 后端 Python 版本与精确依赖清单 | 已建立 |
 | `backend/uv.lock` | 可复现的后端依赖锁文件 | 已建立 |

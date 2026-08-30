@@ -1,7 +1,8 @@
 import AppKit
+import Combine
 import SwiftUI
 
-enum WorkspaceSection: String, CaseIterable, Identifiable {
+enum WorkspaceSection: String, CaseIterable, Identifiable, Sendable {
     case fileTranscription
     case realtime
     case history
@@ -9,6 +10,17 @@ enum WorkspaceSection: String, CaseIterable, Identifiable {
     case settings
 
     var id: String { rawValue }
+}
+
+enum ApplicationCommandEvent: Equatable, Sendable {
+    case selectWorkspace(WorkspaceSection)
+    case openSettings
+    case saveProject
+    case saveProjectAs
+    case export
+    case selectPreviousItem
+    case selectNextItem
+    case insertItemAfter
 }
 
 @MainActor
@@ -22,8 +34,11 @@ final class AppRuntime: ObservableObject {
     let memoryPressure: MemoryPressureMonitor
     let shortcuts: GlobalShortcutManager
     let applicationShortcuts: ApplicationShortcutManager
+    let commandShortcuts: ApplicationCommandShortcutManager
+    let commandEvents = PassthroughSubject<ApplicationCommandEvent, Never>()
 
     @Published var selectedSection = WorkspaceSection.fileTranscription
+    @Published private(set) var catalogDownloadingModelID: String?
 
     private weak var mainWindow: NSWindow?
     private var openMainWindowAction: (() -> Void)?
@@ -40,6 +55,7 @@ final class AppRuntime: ObservableObject {
         memoryPressure = MemoryPressureMonitor()
         shortcuts = GlobalShortcutManager()
         applicationShortcuts = ApplicationShortcutManager()
+        commandShortcuts = ApplicationCommandShortcutManager()
     }
 
     func installApplicationServices() {
@@ -56,6 +72,10 @@ final class AppRuntime: ObservableObject {
         shortcuts.onToggleRealtime = { [weak self] in self?.toggleRealtimeFromShortcut() }
         shortcuts.onToggleQuickPanel = { [weak self] in self?.menuBarController?.togglePopover() }
         applicationShortcuts.install()
+        commandShortcuts.onAction = { [weak self] action in
+            self?.perform(action.commandEvent)
+        }
+        commandShortcuts.install()
     }
 
     func registerMainWindowOpener(_ action: @escaping () -> Void) {
@@ -80,6 +100,61 @@ final class AppRuntime: ObservableObject {
             openMainWindowAction?()
         }
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func perform(_ command: ApplicationCommandEvent) {
+        switch command {
+        case let .selectWorkspace(section):
+            showMainWindow(section: section)
+        case .openSettings:
+            showMainWindow(section: .settings)
+        case .saveProject, .saveProjectAs, .export,
+             .selectPreviousItem, .selectNextItem, .insertItemAfter:
+            break
+        }
+        commandEvents.send(command)
+    }
+
+    func downloadModelFromManagement(_ modelID: String) {
+        guard let model = fileViewModel.models.first(where: { $0.id == modelID }),
+              !model.isAvailable else { return }
+        if model.canDownload {
+            fileViewModel.downloadModel(modelID)
+            return
+        }
+        guard catalogDownloadingModelID == nil,
+              fileViewModel.downloadingModelID == nil,
+              fileViewModel.deletingModelID == nil,
+              modelTasks.acquire(.modelDownload) else { return }
+
+        let backend: BackendClient
+        do {
+            backend = try BackendClient()
+        } catch {
+            modelTasks.release(.modelDownload)
+            fileViewModel.errorMessage = error.localizedDescription
+            return
+        }
+
+        catalogDownloadingModelID = modelID
+        fileViewModel.errorMessage = nil
+        Task {
+            defer {
+                catalogDownloadingModelID = nil
+                modelTasks.release(.modelDownload)
+            }
+            do {
+                for try await message in backend.events(arguments: ["model.download", modelID]) {
+                    if message.event == "model.download.result" {
+                        await fileViewModel.refreshModels()
+                    } else if message.event == "model.download.error" {
+                        fileViewModel.errorMessage = message.errorMessage ?? "模型下载失败。"
+                    }
+                }
+            } catch {
+                fileViewModel.errorMessage = error.localizedDescription
+            }
+        }
     }
 
     private func toggleRealtimeFromShortcut() {

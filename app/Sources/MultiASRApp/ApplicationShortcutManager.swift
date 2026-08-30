@@ -1,6 +1,61 @@
 import AppKit
 import SwiftUI
 
+enum ApplicationCommandShortcutAction: Equatable, Sendable {
+    case selectPreviousItem
+    case selectNextItem
+    case insertItemAfter
+
+    var commandEvent: ApplicationCommandEvent {
+        switch self {
+        case .selectPreviousItem: .selectPreviousItem
+        case .selectNextItem: .selectNextItem
+        case .insertItemAfter: .insertItemAfter
+        }
+    }
+}
+
+@MainActor
+final class ApplicationCommandShortcutManager {
+    var onAction: ((ApplicationCommandShortcutAction) -> Void)?
+
+    private var eventMonitor: Any?
+
+    func install() {
+        guard eventMonitor == nil else { return }
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            let responder = NSApp.keyWindow?.firstResponder
+            let isTextInputFocused = responder is NSTextView || responder is NSTextField
+            guard let action = Self.action(
+                keyCode: event.keyCode,
+                modifiers: event.modifierFlags,
+                isTextInputFocused: isTextInputFocused
+            ) else { return event }
+            onAction?(action)
+            return nil
+        }
+    }
+
+    static func action(
+        keyCode: UInt16,
+        modifiers: NSEvent.ModifierFlags,
+        isTextInputFocused: Bool
+    ) -> ApplicationCommandShortcutAction? {
+        let relevantModifiers = modifiers.intersection([.shift, .control, .option, .command])
+        guard relevantModifiers == .command else { return nil }
+        if isTextInputFocused, keyCode == 123 || keyCode == 124 {
+            return nil
+        }
+        switch keyCode {
+        case 123: return .selectPreviousItem
+        case 124: return .selectNextItem
+        case 34 where !isTextInputFocused: return .insertItemAfter
+        default: return nil
+        }
+    }
+}
+
 struct ApplicationShortcutDefinition: Codable, Equatable, Sendable {
     let keyCode: UInt16
     let modifiers: UInt

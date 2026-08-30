@@ -12,6 +12,9 @@ final class AppPreferences: ObservableObject {
     @Published var clickStartsPlayback: Bool {
         didSet { defaults.set(clickStartsPlayback, forKey: Key.clickStartsPlayback) }
     }
+    @Published var selectionMovesPlaybackPosition: Bool {
+        didSet { defaults.set(selectionMovesPlaybackPosition, forKey: Key.selectionMovesPlaybackPosition) }
+    }
     @Published var paragraphClickOffsetSeconds: Double {
         didSet { defaults.set(paragraphClickOffsetSeconds, forKey: Key.paragraphClickOffsetSeconds) }
     }
@@ -38,6 +41,7 @@ final class AppPreferences: ObservableObject {
         self.defaults = defaults
         useSystemAccentColor = defaults.bool(forKey: Key.useSystemAccentColor)
         clickStartsPlayback = defaults.object(forKey: Key.clickStartsPlayback) as? Bool ?? true
+        selectionMovesPlaybackPosition = defaults.object(forKey: Key.selectionMovesPlaybackPosition) as? Bool ?? true
         paragraphClickOffsetSeconds = defaults.object(forKey: Key.paragraphClickOffsetSeconds) as? Double ?? -0.5
         sentenceClickOffsetSeconds = defaults.object(forKey: Key.sentenceClickOffsetSeconds) as? Double ?? -0.5
         wordClickOffsetSeconds = defaults.object(forKey: Key.wordClickOffsetSeconds) as? Double ?? -0.5
@@ -63,6 +67,7 @@ final class AppPreferences: ObservableObject {
     private enum Key {
         static let useSystemAccentColor = "preferences.useSystemAccentColor"
         static let clickStartsPlayback = "preferences.clickStartsPlayback"
+        static let selectionMovesPlaybackPosition = "preferences.selectionMovesPlaybackPosition"
         static let paragraphClickOffsetSeconds = "preferences.paragraphClickOffsetSeconds"
         static let sentenceClickOffsetSeconds = "preferences.sentenceClickOffsetSeconds"
         static let wordClickOffsetSeconds = "preferences.wordClickOffsetSeconds"

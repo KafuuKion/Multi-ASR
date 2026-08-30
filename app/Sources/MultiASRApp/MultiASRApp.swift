@@ -37,6 +37,60 @@ private struct MainWindowSceneBridge: View {
     }
 }
 
+private struct MultiASRCommands: Commands {
+    let runtime: AppRuntime
+
+    var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("设置…") {
+                runtime.perform(.openSettings)
+            }
+            .keyboardShortcut(",", modifiers: .command)
+        }
+
+        CommandGroup(replacing: .saveItem) {
+            Button("保存工程") {
+                runtime.perform(.saveProject)
+            }
+            .keyboardShortcut("s", modifiers: .command)
+            Button("工程另存为…") {
+                runtime.perform(.saveProjectAs)
+            }
+            .keyboardShortcut("s", modifiers: [.command, .shift])
+            Button("导出…") {
+                runtime.perform(.export)
+            }
+            .keyboardShortcut("s", modifiers: [.command, .option])
+        }
+
+        CommandMenu("工作区") {
+            Button("文件转录") { runtime.perform(.selectWorkspace(.fileTranscription)) }
+                .keyboardShortcut("1", modifiers: .command)
+            Button("实时转录") { runtime.perform(.selectWorkspace(.realtime)) }
+                .keyboardShortcut("2", modifiers: .command)
+            Button("历史记录") { runtime.perform(.selectWorkspace(.history)) }
+                .keyboardShortcut("3", modifiers: .command)
+            Button("模型管理") { runtime.perform(.selectWorkspace(.models)) }
+                .keyboardShortcut("4", modifiers: .command)
+            Button("设置") { runtime.perform(.selectWorkspace(.settings)) }
+                .keyboardShortcut("5", modifiers: .command)
+        }
+
+        CommandMenu("条目") {
+            Button("选择上一个条目　⌘←") {
+                runtime.perform(.selectPreviousItem)
+            }
+            Button("选择下一个条目　⌘→") {
+                runtime.perform(.selectNextItem)
+            }
+            Divider()
+            Button("向后插入条目　⌘I") {
+                runtime.perform(.insertItemAfter)
+            }
+        }
+    }
+}
+
 @main
 struct MultiASRApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -49,5 +103,8 @@ struct MultiASRApp: App {
         }
         .defaultSize(width: 1_360, height: 840)
         .windowToolbarStyle(.unified(showsTitle: true))
+        .commands {
+            MultiASRCommands(runtime: .shared)
+        }
     }
 }

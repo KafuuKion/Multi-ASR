@@ -2,10 +2,11 @@ import Foundation
 
 struct TranscriptSegment: Identifiable, Sendable {
     let id: String
-    let startSeconds: Double
-    let endSeconds: Double
+    var startSeconds: Double
+    var endSeconds: Double
     var text: String
     let language: String
+    var timingState: TranscriptTimingState = .aligned
     var isActive = false
 }
 
@@ -65,6 +66,9 @@ final class AppViewModel: ObservableObject {
     @Published var taskState = "等待文件"
     @Published var progress = 0.0
     @Published private(set) var waveformSamples: [Double] = []
+    @Published private(set) var overviewWaveformSamples: [Double] = []
+    @Published private(set) var waveformPeakAmplitude = 0.0
+    @Published private(set) var overviewWaveformPeakAmplitude = 0.0
     @Published private(set) var waveformRangeStart = 0.0
     @Published private(set) var waveformRangeEnd = 0.0
     @Published private(set) var waveformState = "尚未读取"
@@ -72,7 +76,7 @@ final class AppViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published private(set) var saveState = "未保存"
     @Published private(set) var revisions: [RevisionSummary] = []
-    @Published private(set) var words: [WordTiming] = []
+    @Published var words: [WordTiming] = []
     @Published private(set) var alignmentState = "未对齐"
     @Published private(set) var isAligning = false
     @Published private(set) var exportTimeline: String
@@ -85,10 +89,10 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var modelDownloadState = "尚未下载"
 
     private let backend: BackendClient?
-    private let store: TranscriptStore?
+    let store: TranscriptStore?
     private let modelTasks: ModelTaskCoordinator
     private let preferences: AppPreferences
-    private var documentID: String?
+    var documentID: String?
     private var autosaveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
     private var transcriptionInvocation: BackendInvocation?
@@ -156,6 +160,9 @@ final class AppViewModel: ObservableObject {
         activeSegmentID = nil
         progress = 0
         waveformSamples = []
+        overviewWaveformSamples = []
+        waveformPeakAmplitude = 0
+        overviewWaveformPeakAmplitude = 0
         waveformRangeStart = 0
         waveformRangeEnd = 0
         waveformState = "正在读取波形"
@@ -466,7 +473,8 @@ final class AppViewModel: ObservableObject {
 
     func exportTranscript(_ request: TranscriptExportRequest) {
         guard let backend, let importedURL, !segments.isEmpty, !isExporting else { return }
-        guard request.format != .tsv || !words.isEmpty else {
+        let exportableWords = words.filter { $0.timingState == .aligned || $0.timingState == .manual }
+        guard request.format != .tsv || !exportableWords.isEmpty else {
             errorMessage = "TSV 需要先生成真实字词时间。"
             return
         }
@@ -498,7 +506,7 @@ final class AppViewModel: ObservableObject {
                     selectionStartSeconds: parsedSelectionStart,
                     selectionEndSeconds: parsedSelectionEnd,
                     segments: segments,
-                    words: words
+                    words: exportableWords
                 )
                 try document.encodedData().write(to: inputURL, options: .atomic)
 
@@ -553,7 +561,7 @@ final class AppViewModel: ObservableObject {
                     timeline: request.timeline,
                     parentDirectory: authorizedDirectory
                 )
-                if request.format == .all, words.isEmpty {
+                if request.format == .all, exportableWords.isEmpty {
                     exportState = "已导出 \(exportedFiles.count) 个格式 · TSV 需先对齐"
                 } else {
                     exportState = request.format == .all
@@ -570,11 +578,20 @@ final class AppViewModel: ObservableObject {
     func updateSegmentText(id: String, text: String) {
         guard let index = segments.firstIndex(where: { $0.id == id }),
               segments[index].text != text else { return }
+        let affectedRange = segments[index].startSeconds...segments[index].endSeconds
         segments[index].text = text
-        if !words.isEmpty {
-            words = []
-            alignmentState = "需重新对齐"
-            Task { await saveWords([]) }
+        var invalidatedWords = false
+        for wordIndex in words.indices where
+            affectedRange.overlaps(words[wordIndex].startSeconds...words[wordIndex].endSeconds) {
+            words[wordIndex].timingState = .stale
+            invalidatedWords = true
+        }
+        if invalidatedWords {
+            alignmentState = "部分段落需重新对齐"
+        }
+        Task {
+            if invalidatedWords { await saveWords() }
+            await markSentenceTimingsStale(paragraphID: id)
         }
         scheduleAutosave()
         scheduleRevision()
@@ -737,7 +754,12 @@ final class AppViewModel: ObservableObject {
         do {
             for try await message in invocation.events {
                 if message.event == "waveform.result" {
-                    waveformSamples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? []
+                    let samples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? []
+                    let peak = message["peakAmplitude"]?.doubleValue ?? 0
+                    waveformSamples = samples
+                    overviewWaveformSamples = samples
+                    waveformPeakAmplitude = peak
+                    overviewWaveformPeakAmplitude = peak
                     waveformRangeStart = message["startSeconds"]?.doubleValue ?? 0
                     waveformRangeEnd = message["endSeconds"]?.doubleValue ?? mediaDurationSeconds
                     waveformState = waveformSamples.isEmpty ? "波形不可用" : "已读取波形"
@@ -806,7 +828,15 @@ final class AppViewModel: ObservableObject {
                 for try await message in invocation.events {
                     guard generation == waveformRequestGeneration else { return }
                     if message.event == "waveform.result" {
-                        waveformSamples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? waveformSamples
+                        let samples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? waveformSamples
+                        let peak = message["peakAmplitude"]?.doubleValue ?? waveformPeakAmplitude
+                        waveformSamples = samples
+                        waveformPeakAmplitude = peak
+                        if startSeconds <= 0.001,
+                           endSeconds >= mediaDurationSeconds - 0.001 {
+                            overviewWaveformSamples = samples
+                            overviewWaveformPeakAmplitude = peak
+                        }
                         waveformRangeStart = message["startSeconds"]?.doubleValue ?? startSeconds
                         waveformRangeEnd = message["endSeconds"]?.doubleValue ?? endSeconds
                         waveformState = "已读取波形"
@@ -865,7 +895,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func scheduleAutosave() {
+    func scheduleAutosave() {
         autosaveTask?.cancel()
         saveState = "等待保存"
         autosaveTask = Task { [weak self] in
@@ -875,7 +905,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func scheduleRevision() {
+    func scheduleRevision() {
         revisionTask?.cancel()
         revisionTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
@@ -885,7 +915,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func saveWorkingCopy() async {
+    func saveWorkingCopy() async {
         guard let store, let documentID else { return }
         autosaveTask = nil
         saveState = "正在保存"
@@ -898,7 +928,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func saveWords(_ snapshot: [WordTiming]? = nil) async {
+    func saveWords(_ snapshot: [WordTiming]? = nil) async {
         guard let store, let documentID else { return }
         do {
             try await store.replaceWords(documentID: documentID, words: snapshot ?? words)
@@ -908,7 +938,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func createRevision(reason: String) async {
+    func createRevision(reason: String) async {
         guard let store, let documentID, !segments.isEmpty else { return }
         do {
             let revision = try await store.createRevision(

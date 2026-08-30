@@ -53,8 +53,8 @@ struct ContentView: View {
     @State private var waveformCenterSeconds = 0.0
     @State private var waveformPixelWidth = 800.0
     @State private var fileWorkspaceWidth = 1_200.0
-    @State private var windowContentWidth = 1_360.0
     @State private var showingCompactInspector = false
+    @State private var showingCompactNavigation = false
     @FocusState private var focusedTimeField: SelectionTimeField?
     @FocusState private var focusedTranscriptItemID: String?
 
@@ -71,31 +71,23 @@ struct ContentView: View {
     private var accent: Color { preferences.controlTint }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $navigationSplitVisibility) {
-            sidebar
-                .navigationSplitViewColumnWidth(min: 176, ideal: 190, max: 220)
-        } detail: {
-            selectedMainWorkspace
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        GeometryReader { geometry in
+            Group {
+                if geometry.size.width < 760 {
+                    compactMainNavigation
+                } else {
+                    regularMainNavigation
+                        .onAppear {
+                            if navigationSplitVisibility == .detailOnly {
+                                navigationSplitVisibility = .all
+                            }
+                        }
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .tint(preferences.controlTint)
         .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
-        .background(
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { windowContentWidth = proxy.size.width }
-                    .onChange(of: proxy.size.width) { _, width in
-                        windowContentWidth = width
-                    }
-            }
-        )
-        .onChange(of: windowContentWidth) { _, width in
-            if width < 760 {
-                navigationSplitVisibility = .detailOnly
-            } else if navigationSplitVisibility == .detailOnly {
-                navigationSplitVisibility = .all
-            }
-        }
         .background(MainWindowAccessor(runtime: runtime))
         .onAppear {
             runtime.installApplicationServices()
@@ -186,10 +178,42 @@ struct ContentView: View {
         }
     }
 
+    private var regularMainNavigation: some View {
+        NavigationSplitView(columnVisibility: $navigationSplitVisibility) {
+            sidebar
+                .navigationSplitViewColumnWidth(min: 176, ideal: 190, max: 220)
+        } detail: {
+            selectedMainWorkspace
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private var compactMainNavigation: some View {
+        selectedMainWorkspace
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    Button {
+                        showingCompactNavigation.toggle()
+                    } label: {
+                        Image(systemName: "sidebar.left")
+                    }
+                    .popover(isPresented: $showingCompactNavigation, arrowEdge: .top) {
+                        sidebar
+                            .frame(width: 220, height: 480)
+                    }
+                    .help("展开左侧导航栏")
+                }
+            }
+    }
+
     private var sidebar: some View {
         List(selection: Binding(
             get: { runtime.selectedSection },
-            set: { runtime.selectedSection = $0 }
+            set: {
+                runtime.selectedSection = $0
+                showingCompactNavigation = false
+            }
         )) {
             Label("文件转录", systemImage: "doc.text").tag(WorkspaceSection.fileTranscription)
             Label("实时转录", systemImage: "waveform.badge.mic").tag(WorkspaceSection.realtime)
@@ -292,7 +316,7 @@ struct ContentView: View {
     private var workspace: some View {
         GeometryReader { geometry in
             let availableHeight = max(geometry.size.height - 12, 1)
-            let minimumTimelineHeight: CGFloat = 210
+            let minimumTimelineHeight: CGFloat = geometry.size.width < 760 ? 252 : 210
             let minimumResultsHeight: CGFloat = 220
             let preferredTimelineHeight = availableHeight * preferences.fileTimelineFraction
             let timelineHeight = min(
@@ -361,35 +385,7 @@ struct ContentView: View {
     private var timelineWorkspaceCard: some View {
         glassCard {
             VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Text(viewModel.importedURL?.lastPathComponent ?? "尚未导入文件")
-                        .font(.headline)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Button("导入", systemImage: "plus") { showingFileImporter = true }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                    Spacer(minLength: 8)
-                    if fileWorkspaceWidth >= 720 {
-                        selectionTimeFields
-                    }
-                    Button {
-                        if fileWorkspaceWidth < 900 {
-                            showingCompactInspector.toggle()
-                        } else {
-                            preferences.fileInspectorVisible.toggle()
-                        }
-                    } label: {
-                        Image(systemName: "sidebar.right")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .popover(isPresented: $showingCompactInspector, arrowEdge: .trailing) {
-                        inspector
-                            .frame(width: 320, height: 560)
-                    }
-                    .help(fileWorkspaceWidth < 900 ? "临时展开右侧边栏" : (preferences.fileInspectorVisible ? "收起右侧边栏" : "展开右侧边栏"))
-                }
+                timelineHeader
                 VStack(spacing: 8) {
                     waveform
                     WaveformOverviewView(
@@ -419,6 +415,62 @@ struct ContentView: View {
         }
     }
 
+    @ViewBuilder
+    private var timelineHeader: some View {
+        if fileWorkspaceWidth >= 520 {
+            HStack(spacing: 8) {
+                fileTitleAndImport
+                Spacer(minLength: 8)
+                selectionTimeFields
+            }
+        } else {
+            VStack(spacing: 6) {
+                fileTitleAndImport
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                selectionTimeFields
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    private var fileTitleAndImport: some View {
+        HStack(spacing: 8) {
+            Text(viewModel.importedURL?.lastPathComponent ?? "尚未导入文件")
+                .font(.headline)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .layoutPriority(1)
+            Button("导入", systemImage: "plus") { showingFileImporter = true }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize()
+        }
+    }
+
+    private var inspectorToggleButton: some View {
+        Button {
+            if fileWorkspaceWidth < 900 {
+                showingCompactInspector.toggle()
+            } else {
+                preferences.fileInspectorVisible.toggle()
+            }
+        } label: {
+            Image(systemName: "sidebar.right")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .fixedSize()
+        .popover(isPresented: $showingCompactInspector, arrowEdge: .trailing) {
+            inspector
+                .frame(width: min(320, max(280, fileWorkspaceWidth - 24)), height: 520)
+        }
+        .help(
+            fileWorkspaceWidth < 900
+                ? "临时展开右侧边栏"
+                : (preferences.fileInspectorVisible ? "收起右侧边栏" : "展开右侧边栏")
+        )
+    }
+
     private var selectionTimeFields: some View {
         HStack(spacing: 6) {
             TextField(
@@ -434,7 +486,7 @@ struct ContentView: View {
                 viewModel.commitSelectionInputs()
                 focusedTimeField = nil
             }
-            .frame(width: 112)
+            .frame(width: fileWorkspaceWidth < 500 ? 88 : 112)
             Image(systemName: "arrow.right")
             TextField(
                 "结束",
@@ -449,71 +501,17 @@ struct ContentView: View {
                 viewModel.commitSelectionInputs()
                 focusedTimeField = nil
             }
-            .frame(width: 112)
+            .frame(width: fileWorkspaceWidth < 500 ? 88 : 112)
         }
     }
 
     private var transcriptResults: some View {
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
-                HStack {
-                    ViewThatFits(in: .horizontal) {
-                        Text(resultMode == .word ? "真实字词时间 · 只读显示" : "可编辑转录 · 点击时间跳转播放")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: true, vertical: false)
-                        EmptyView()
-                    }
-                    Spacer()
-                    if !isAutoFollowEnabled {
-                        Button {
-                            isAutoFollowEnabled = true
-                            lastAutoFollowTargetID = nil
-                            scrollToCurrentResult(proxy: proxy)
-                        } label: {
-                            Label("继续跟随", systemImage: "location.fill")
-                                .labelStyle(.titleAndIcon)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .tint(preferences.controlTint)
-                    }
-                    Button(isTimeEditing ? "完成时间修改" : "时间修改", systemImage: "clock.arrow.2.circlepath") {
-                        isTimeEditing.toggle()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .tint(preferences.controlTint)
-                    HStack(spacing: 6) {
-                        if fileWorkspaceWidth >= 700 {
-                            Text("结果模式")
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .frame(width: 62, alignment: .trailing)
-                        }
-                        Picker("", selection: $resultMode) {
-                            ForEach(TranscriptResultMode.allCases) { mode in
-                                Text(mode.label)
-                                    .tag(mode)
-                                    .disabled(mode == .word && viewModel.words.isEmpty)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
-                        .frame(width: 190)
-                    }
-                    ViewThatFits(in: .horizontal) {
-                        Toggle("显示时间戳", isOn: $showTimestamps)
-                            .fixedSize()
-                        Toggle("时间戳", isOn: $showTimestamps)
-                            .fixedSize()
-                        Toggle("", isOn: $showTimestamps)
-                            .labelsHidden()
-                    }
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
+                GeometryReader { geometry in
+                    transcriptResultsHeader(width: geometry.size.width, proxy: proxy)
                 }
-                .padding(.horizontal, 14).padding(.vertical, 10)
+                .frame(height: 48)
                 Divider()
                 switch resultMode {
                 case .paragraph:
@@ -529,6 +527,93 @@ struct ContentView: View {
                 scrollToCurrentResult(proxy: proxy)
             }
         }
+    }
+
+    private func transcriptResultsHeader(
+        width: CGFloat,
+        proxy: ScrollViewProxy
+    ) -> some View {
+        HStack(spacing: width < 420 ? 6 : 8) {
+            if width >= 760 {
+                Text(
+                    resultMode == .word
+                        ? "真实字词时间 · 只读显示"
+                        : "可编辑转录 · 点击时间跳转播放"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+            }
+            Spacer(minLength: width >= 760 ? 8 : 0)
+            if !isAutoFollowEnabled {
+                Button {
+                    isAutoFollowEnabled = true
+                    lastAutoFollowTargetID = nil
+                    scrollToCurrentResult(proxy: proxy)
+                } label: {
+                    if width >= 560 {
+                        Label("继续跟随", systemImage: "location.fill")
+                    } else {
+                        Image(systemName: "location.fill")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(preferences.controlTint)
+                .help("继续跟随播放位置")
+            }
+            Button {
+                isTimeEditing.toggle()
+            } label: {
+                if width >= 560 {
+                    Label(
+                        isTimeEditing ? "完成时间修改" : "时间修改",
+                        systemImage: "clock.arrow.2.circlepath"
+                    )
+                } else {
+                    Image(systemName: "clock.arrow.2.circlepath")
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .tint(preferences.controlTint)
+            .help(isTimeEditing ? "完成时间修改" : "时间修改")
+            HStack(spacing: 6) {
+                if width >= 700 {
+                    Text("结果模式")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .frame(width: 62, alignment: .trailing)
+                }
+                Picker("", selection: $resultMode) {
+                    ForEach(TranscriptResultMode.allCases) { mode in
+                        Text(mode.label)
+                            .tag(mode)
+                            .disabled(mode == .word && viewModel.words.isEmpty)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: width >= 560 ? 190 : (width >= 420 ? 148 : 96))
+            }
+            Group {
+                if width >= 700 {
+                    Toggle("显示时间戳", isOn: $showTimestamps)
+                } else if width >= 520 {
+                    Toggle("时间戳", isOn: $showTimestamps)
+                } else {
+                    Toggle("", isOn: $showTimestamps)
+                        .labelsHidden()
+                }
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .fixedSize()
+            inspectorToggleButton
+        }
+        .padding(.horizontal, width < 420 ? 10 : 14)
+        .padding(.vertical, 10)
     }
 
     @ViewBuilder
@@ -1022,27 +1107,29 @@ struct ContentView: View {
     }
 
     private var playerControls: some View {
-        HStack(spacing: 8) {
-            adaptiveControlButton("段首", systemImage: "backward.end") {
+        let iconOnly = fileWorkspaceWidth < 820
+        return HStack(spacing: fileWorkspaceWidth < 420 ? 3 : 8) {
+            adaptiveControlButton("段首", systemImage: "backward.end", iconOnly: iconOnly) {
                 navigateToSegmentBoundary(
                     viewModel.activeSegment?.startSeconds ?? viewModel.parsedSelectionStart
                 )
             }
-            adaptiveControlButton("后退 5 秒", systemImage: "gobackward.5") {
+            adaptiveControlButton("后退 5 秒", systemImage: "gobackward.5", iconOnly: iconOnly) {
                 playback.skip(seconds: -5)
             }
             adaptiveControlButton(
                 playback.isPlaying ? "暂停" : "播放",
-                systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
+                systemImage: playback.isPlaying ? "pause.fill" : "play.fill",
+                iconOnly: iconOnly
             ) {
                 playback.togglePlayback()
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent)
             .tint(preferences.controlTint)
-            adaptiveControlButton("前进 5 秒", systemImage: "goforward.5") {
+            adaptiveControlButton("前进 5 秒", systemImage: "goforward.5", iconOnly: iconOnly) {
                 playback.skip(seconds: 5)
             }
-            adaptiveControlButton("段尾", systemImage: "forward.end") {
+            adaptiveControlButton("段尾", systemImage: "forward.end", iconOnly: iconOnly) {
                 let start = viewModel.activeSegment?.startSeconds ?? viewModel.parsedSelectionStart
                 let end = viewModel.activeSegment?.endSeconds ?? viewModel.parsedSelectionEnd
                 navigateToSegmentBoundary(max(start, end - 2))
@@ -1059,30 +1146,31 @@ struct ContentView: View {
                         Text("\(rate, specifier: "%.2f")×").tag(rate)
                     }
                 }
-                .labelsHidden().frame(width: 84)
+                .labelsHidden()
+                .frame(width: 84)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
             if fileWorkspaceWidth >= 520 {
                 ControlGroup {
-                Button {
-                    changeWaveformZoom(dividingBy: 1.5)
-                } label: {
-                    Image(systemName: "minus.magnifyingglass")
-                }
-                Text("\(waveformZoom, specifier: "%.2f")×")
-                    .font(.system(size: 11, design: .monospaced))
-                    .frame(minWidth: 48)
-                Button {
-                    changeWaveformZoom(multiplyingBy: 1.5)
-                } label: {
-                    Image(systemName: "plus.magnifyingglass")
-                }
-                Button {
-                    zoomToSelection()
-                } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                }
-                .help("放大到选区")
+                    Button {
+                        changeWaveformZoom(dividingBy: 1.5)
+                    } label: {
+                        Image(systemName: "minus.magnifyingglass")
+                    }
+                    Text("\(waveformZoom, specifier: "%.2f")×")
+                        .font(.system(size: 11, design: .monospaced))
+                        .frame(minWidth: 48)
+                    Button {
+                        changeWaveformZoom(multiplyingBy: 1.5)
+                    } label: {
+                        Image(systemName: "plus.magnifyingglass")
+                    }
+                    Button {
+                        zoomToSelection()
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    }
+                    .help("放大到选区")
                 }
             }
             VStack(alignment: .trailing, spacing: 1) {
@@ -1090,9 +1178,13 @@ struct ContentView: View {
                 Text(AppViewModel.formatTimestamp(playbackDuration, precision: displayPrecision))
                     .foregroundStyle(.tertiary)
             }
-            .font(.system(size: 9, design: .monospaced))
+            .font(.system(size: fileWorkspaceWidth < 420 ? 8 : 9, design: .monospaced))
             .foregroundStyle(.secondary)
-            .frame(width: 88, height: 28, alignment: .trailing)
+            .frame(
+                width: fileWorkspaceWidth < 420 ? 64 : 88,
+                height: 28,
+                alignment: .trailing
+            )
         }
         .disabled(viewModel.importedURL == nil)
     }
@@ -1337,7 +1429,7 @@ struct ContentView: View {
     private func handleTimelineScrollZoom(_ delta: Double, _ precise: Bool) {
         guard abs(delta) > 0.001 else { return }
         if precise {
-            setWaveformZoomKeepingPlayhead(waveformZoom * exp(-delta * 0.012))
+            setWaveformZoomAroundVisibleCenter(waveformZoom * exp(-delta * 0.012))
         } else if delta > 0 {
             changeWaveformZoom(dividingBy: 1.5)
         } else {
@@ -1347,7 +1439,7 @@ struct ContentView: View {
 
     private func handleTimelineMagnify(_ magnification: Double) {
         guard abs(magnification) > 0.000_1 else { return }
-        setWaveformZoomKeepingPlayhead(
+        setWaveformZoomAroundVisibleCenter(
             waveformZoom * max(0.2, 1 + magnification)
         )
     }
@@ -1366,16 +1458,10 @@ struct ContentView: View {
         requestVisibleWaveform()
     }
 
-    private func setWaveformZoomKeepingPlayhead(_ value: Double) {
-        let duration = max(playbackDuration, 0.001)
-        let oldDuration = max(waveformVisibleEnd - waveformVisibleStart, 0.001)
-        let playhead = min(max(playback.currentTimeSeconds, 0), duration)
-        let anchorFraction = min(max((playhead - waveformVisibleStart) / oldDuration, 0), 1)
+    private func setWaveformZoomAroundVisibleCenter(_ value: Double) {
+        let visibleCenter = (waveformVisibleStart + waveformVisibleEnd) / 2
         waveformZoom = min(max(value, 1), 64)
-        let nextDuration = duration / waveformZoom
-        let maximumStart = max(0, duration - nextDuration)
-        let nextStart = min(max(playhead - anchorFraction * nextDuration, 0), maximumStart)
-        waveformCenterSeconds = clampedWaveformCenter(nextStart + nextDuration / 2)
+        waveformCenterSeconds = clampedWaveformCenter(visibleCenter)
         requestVisibleWaveform()
     }
 
@@ -1385,13 +1471,8 @@ struct ContentView: View {
         let safeStart = waveformVisibleStart + visibleDuration * 0.10
         let safeEnd = waveformVisibleStart + visibleDuration * 0.85
         guard seconds < safeStart || seconds > safeEnd else { return }
-        let targetFraction = seconds < safeStart ? 0.15 : 0.80
-        let desiredStart = seconds - visibleDuration * targetFraction
-        let maximumStep = visibleDuration * 0.04
-        let requestedShift = desiredStart - waveformVisibleStart
-        let limitedShift = min(max(requestedShift, -maximumStep), maximumStep)
         let nextStart = min(
-            max(waveformVisibleStart + limitedShift, 0),
+            max(seconds - visibleDuration * 0.10, 0),
             max(0, playbackDuration - visibleDuration)
         )
         waveformCenterSeconds = clampedWaveformCenter(nextStart + visibleDuration / 2)
@@ -1417,7 +1498,7 @@ struct ContentView: View {
     }
 
     private func setWaveformZoom(_ value: Double) {
-        setWaveformZoomKeepingPlayhead(value)
+        setWaveformZoomAroundVisibleCenter(value)
     }
 
     private func zoomToSelection() {
@@ -1433,12 +1514,15 @@ struct ContentView: View {
     private func adaptiveControlButton(
         _ title: String,
         systemImage: String,
+        iconOnly: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            ViewThatFits(in: .horizontal) {
-                Label(title, systemImage: systemImage).fixedSize()
+            if iconOnly {
                 Image(systemName: systemImage)
+            } else {
+                Label(title, systemImage: systemImage)
+                    .fixedSize()
             }
         }
         .help(title)

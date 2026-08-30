@@ -1076,7 +1076,7 @@ final class AppViewModel: ObservableObject {
     }
 
     nonisolated static func waveformSampleCount(forDuration duration: Double) -> Int {
-        min(32_768, max(160, Int((max(duration, 0) * 20).rounded(.up))))
+        min(32_768, max(2_048, Int((max(duration, 0) * 1_000).rounded(.up))))
     }
 
     nonisolated static func normalizeTimestampInput(_ value: String) -> String {

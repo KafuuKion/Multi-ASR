@@ -222,7 +222,7 @@ final class AppViewModelIntegrationTests: XCTestCase {
 
         viewModel.importFile(sample)
         try await waitUntil("file import", timeout: 8) { viewModel.canTranscribe }
-        try await waitUntil("waveform", timeout: 8) { viewModel.waveformSamples.count == 160 }
+        try await waitUntil("waveform", timeout: 8) { viewModel.waveformSamples.count == 4_774 }
         viewModel.startTranscription()
         try await waitUntil("transcription", timeout: 20) { !viewModel.isWorking }
 
@@ -258,7 +258,7 @@ final class AppViewModelIntegrationTests: XCTestCase {
         playback.load(sample)
         viewModel.importFile(sample)
         try await waitUntil("waveform", timeout: 8) {
-            viewModel.waveformSamples.count == 160 && viewModel.taskState == "准备就绪"
+            viewModel.waveformSamples.count == 4_774 && viewModel.taskState == "准备就绪"
         }
 
         XCTAssertEqual(viewModel.waveformState, "已读取波形")

@@ -96,9 +96,10 @@ final class WorkbenchInputPolicyTests: XCTestCase {
         XCTAssertEqual(AppViewModel.normalizeTimestampInput("1::2．34"), "1::2.34")
     }
 
-    func testWaveformSampleCountScalesForLongAudioWithinSafetyCap() {
-        XCTAssertEqual(AppViewModel.waveformSampleCount(forDuration: 4.773), 160)
-        XCTAssertEqual(AppViewModel.waveformSampleCount(forDuration: 60), 1_200)
+    func testWaveformSampleCountPreservesShortAudioDetailWithinSafetyCap() {
+        XCTAssertEqual(AppViewModel.waveformSampleCount(forDuration: 1), 2_048)
+        XCTAssertEqual(AppViewModel.waveformSampleCount(forDuration: 4.773_061), 4_774)
+        XCTAssertEqual(AppViewModel.waveformSampleCount(forDuration: 60), 32_768)
         XCTAssertEqual(AppViewModel.waveformSampleCount(forDuration: 3_600), 32_768)
     }
 }

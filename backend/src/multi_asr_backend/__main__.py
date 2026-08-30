@@ -17,6 +17,7 @@ from pathlib import Path
 from .alignment import AlignmentError, run_alignment
 from .diagnostics import build_doctor_result
 from .exporters import ExportError, write_exports
+from .karaoke import KaraokeCancelled, KaraokeError, render_karaoke_video, write_karaoke_export
 from .media_probe import MediaProbeError, build_file_probe_result
 from .model_catalog import build_model_list_result
 from .model_download import ModelDeleteError, ModelDownloadError, delete_model, download_model
@@ -95,6 +96,22 @@ def build_parser() -> argparse.ArgumentParser:
     export_parser.add_argument("--output", required=True)
     export_parser.add_argument("--timeline", choices=("source", "selection"), default="source")
     export_parser.add_argument("--overwrite", action="store_true")
+    karaoke_export_parser = subparsers.add_parser(
+        "karaoke.export",
+        help="Export a karaoke project to ASS, enhanced LRC, or JSON",
+    )
+    karaoke_export_parser.add_argument("input", help="Path to KaraokeProject JSON")
+    karaoke_export_parser.add_argument("--format", choices=("ass", "lrc", "json"), required=True)
+    karaoke_export_parser.add_argument("--output", required=True)
+    karaoke_export_parser.add_argument("--overwrite", action="store_true")
+    karaoke_render_parser = subparsers.add_parser(
+        "karaoke.render",
+        help="Burn karaoke subtitles into a local video with FFmpeg/libass",
+    )
+    karaoke_render_parser.add_argument("input", help="Path to KaraokeProject JSON")
+    karaoke_render_parser.add_argument("--media", required=True)
+    karaoke_render_parser.add_argument("--output", required=True)
+    karaoke_render_parser.add_argument("--overwrite", action="store_true")
     file_probe_parser = subparsers.add_parser(
         "file.probe",
         help="Inspect a local audio or video file without loading a model",
@@ -386,6 +403,39 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             return 0
         except ExportError as error:
+            _write_event(error.as_event())
+            return 2
+
+    if args.command == "karaoke.export":
+        try:
+            _write_event(
+                write_karaoke_export(
+                    args.input,
+                    output=args.output,
+                    export_format=args.format,
+                    overwrite=args.overwrite,
+                )
+            )
+            return 0
+        except KaraokeError as error:
+            _write_event(error.as_event())
+            return 2
+
+    if args.command == "karaoke.render":
+        try:
+            _write_event(
+                render_karaoke_video(
+                    args.input,
+                    media=args.media,
+                    output=args.output,
+                    overwrite=args.overwrite,
+                )
+            )
+            return 0
+        except KaraokeCancelled as canceled:
+            _write_event(canceled.as_event())
+            return 130
+        except KaraokeError as error:
             _write_event(error.as_event())
             return 2
 

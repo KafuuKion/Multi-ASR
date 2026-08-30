@@ -9,6 +9,7 @@ final class PlaybackController: ObservableObject {
     @Published private(set) var playbackRate = 1.0
 
     private let player = AVPlayer()
+    var previewPlayer: AVPlayer { player }
     private var timeObserver: Any?
     private var scopedURL: URL?
     private var hasSecurityScope = false

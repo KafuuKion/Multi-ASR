@@ -25,6 +25,11 @@ struct RestoredStructureRevision: Sendable {
     let createdRevision: RevisionSummary
 }
 
+struct RestoredKaraokeRevision: Sendable {
+    let project: KaraokeProject
+    let createdRevision: KaraokeRevisionSummary
+}
+
 struct RealtimeSessionSummary: Identifiable, Sendable {
     let id: String
     let createdAt: Date
@@ -357,6 +362,92 @@ actor TranscriptStore {
         return revisions
     }
 
+    func saveKaraokeProject(documentID: String, project: KaraokeProject) throws {
+        try transaction {
+            try saveKaraokeProjectWithoutTransaction(documentID: documentID, project: project)
+            try touchDocument(documentID)
+        }
+    }
+
+    func loadKaraokeProject(documentID: String) throws -> KaraokeProject? {
+        let statement = try prepare("SELECT project_json FROM karaoke_states WHERE document_id = ?")
+        defer { sqlite3_finalize(statement) }
+        bind(documentID, to: statement, at: 1)
+        guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
+        let data = Data(columnText(statement, at: 0).utf8)
+        do {
+            return try JSONDecoder().decode(KaraokeProject.self, from: data)
+        } catch {
+            throw TranscriptStoreError.database("歌词工作副本无法解码：\(error.localizedDescription)")
+        }
+    }
+
+    func createKaraokeRevision(
+        documentID: String,
+        project: KaraokeProject,
+        reason: String
+    ) throws -> KaraokeRevisionSummary {
+        try transaction {
+            try createKaraokeRevisionWithoutTransaction(
+                documentID: documentID,
+                project: project,
+                reason: reason
+            )
+        }
+    }
+
+    func loadKaraokeRevisions(documentID: String) throws -> [KaraokeRevisionSummary] {
+        let statement = try prepare(
+            "SELECT id, created_at, reason, line_count FROM karaoke_revisions WHERE document_id = ? ORDER BY created_at DESC"
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(documentID, to: statement, at: 1)
+        var revisions: [KaraokeRevisionSummary] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            revisions.append(
+                KaraokeRevisionSummary(
+                    id: columnText(statement, at: 0),
+                    createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 1)),
+                    reason: columnText(statement, at: 2),
+                    lineCount: Int(sqlite3_column_int(statement, 3))
+                )
+            )
+        }
+        return revisions
+    }
+
+    func restoreKaraokeRevision(
+        documentID: String,
+        revisionID: String
+    ) throws -> RestoredKaraokeRevision {
+        try transaction {
+            let statement = try prepare(
+                "SELECT project_json FROM karaoke_revisions WHERE id = ? AND document_id = ?"
+            )
+            defer { sqlite3_finalize(statement) }
+            bind(revisionID, to: statement, at: 1)
+            bind(documentID, to: statement, at: 2)
+            guard sqlite3_step(statement) == SQLITE_ROW else {
+                throw TranscriptStoreError.database("歌词修订版本不存在。")
+            }
+            let data = Data(columnText(statement, at: 0).utf8)
+            let project: KaraokeProject
+            do {
+                project = try JSONDecoder().decode(KaraokeProject.self, from: data)
+            } catch {
+                throw TranscriptStoreError.database("歌词修订无法解码：\(error.localizedDescription)")
+            }
+            try saveKaraokeProjectWithoutTransaction(documentID: documentID, project: project)
+            let created = try createKaraokeRevisionWithoutTransaction(
+                documentID: documentID,
+                project: project,
+                reason: "恢复歌词版本"
+            )
+            try touchDocument(documentID)
+            return RestoredKaraokeRevision(project: project, createdRevision: created)
+        }
+    }
+
     func saveRealtimeSession(
         id: String,
         modelID: String,
@@ -520,6 +611,19 @@ actor TranscriptStore {
                 timing_state TEXT NOT NULL DEFAULT 'aligned',
                 PRIMARY KEY (revision_id, segment_id)
             );
+            CREATE TABLE IF NOT EXISTS karaoke_states (
+                document_id TEXT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+                project_json TEXT NOT NULL,
+                updated_at REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS karaoke_revisions (
+                id TEXT PRIMARY KEY,
+                document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                created_at REAL NOT NULL,
+                reason TEXT NOT NULL,
+                line_count INTEGER NOT NULL,
+                project_json TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS realtime_sessions (
                 id TEXT PRIMARY KEY,
                 created_at REAL NOT NULL,
@@ -584,9 +688,10 @@ actor TranscriptStore {
             CREATE INDEX IF NOT EXISTS sentences_document_ordinal ON sentences(document_id, ordinal);
             CREATE INDEX IF NOT EXISTS word_timings_document_ordinal ON word_timings(document_id, ordinal);
             CREATE INDEX IF NOT EXISTS revisions_document_created ON revisions(document_id, created_at DESC);
+            CREATE INDEX IF NOT EXISTS karaoke_revisions_document_created ON karaoke_revisions(document_id, created_at DESC);
             CREATE INDEX IF NOT EXISTS realtime_sessions_created ON realtime_sessions(created_at DESC);
             CREATE INDEX IF NOT EXISTS realtime_segments_session_ordinal ON realtime_segments(session_id, ordinal);
-            PRAGMA user_version = 1;
+            PRAGMA user_version = 2;
             """)
     }
 
@@ -1068,6 +1173,59 @@ actor TranscriptStore {
             throw TranscriptStoreError.database("修订版本不存在。")
         }
         return Int(sqlite3_column_int(statement, 0))
+    }
+
+    private func saveKaraokeProjectWithoutTransaction(
+        documentID: String,
+        project: KaraokeProject
+    ) throws {
+        let data = try JSONEncoder().encode(project)
+        guard let json = String(data: data, encoding: .utf8) else {
+            throw TranscriptStoreError.database("歌词工作副本无法编码。")
+        }
+        let statement = try prepare(
+            """
+            INSERT INTO karaoke_states (document_id, project_json, updated_at) VALUES (?, ?, ?)
+            ON CONFLICT(document_id) DO UPDATE SET
+                project_json = excluded.project_json,
+                updated_at = excluded.updated_at
+            """
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(documentID, to: statement, at: 1)
+        bind(json, to: statement, at: 2)
+        sqlite3_bind_double(statement, 3, Date().timeIntervalSince1970)
+        try stepDone(statement)
+    }
+
+    private func createKaraokeRevisionWithoutTransaction(
+        documentID: String,
+        project: KaraokeProject,
+        reason: String
+    ) throws -> KaraokeRevisionSummary {
+        let id = UUID().uuidString
+        let createdAt = Date()
+        let data = try JSONEncoder().encode(project)
+        guard let json = String(data: data, encoding: .utf8) else {
+            throw TranscriptStoreError.database("歌词修订无法编码。")
+        }
+        let statement = try prepare(
+            "INSERT INTO karaoke_revisions (id, document_id, created_at, reason, line_count, project_json) VALUES (?, ?, ?, ?, ?, ?)"
+        )
+        defer { sqlite3_finalize(statement) }
+        bind(id, to: statement, at: 1)
+        bind(documentID, to: statement, at: 2)
+        sqlite3_bind_double(statement, 3, createdAt.timeIntervalSince1970)
+        bind(reason, to: statement, at: 4)
+        sqlite3_bind_int(statement, 5, Int32(project.lines.count))
+        bind(json, to: statement, at: 6)
+        try stepDone(statement)
+        return KaraokeRevisionSummary(
+            id: id,
+            createdAt: createdAt,
+            reason: reason,
+            lineCount: project.lines.count
+        )
     }
 
     private func updateBoundary(

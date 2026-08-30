@@ -38,7 +38,7 @@ final class ProjectDocumentTests: XCTestCase {
 
         XCTAssertEqual(decoded, document)
         XCTAssertEqual(decoded.format, "multi-asr-project")
-        XCTAssertEqual(decoded.version, 1)
+        XCTAssertEqual(decoded.version, 2)
         XCTAssertEqual(decoded.timeline, .originalFile)
         XCTAssertNil(decoded.words)
     }

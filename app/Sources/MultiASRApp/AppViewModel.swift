@@ -92,7 +92,7 @@ final class AppViewModel: ObservableObject {
     let store: TranscriptStore?
     private let modelTasks: ModelTaskCoordinator
     private let preferences: AppPreferences
-    var documentID: String?
+    @Published var documentID: String?
     private var autosaveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
     private var transcriptionInvocation: BackendInvocation?

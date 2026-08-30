@@ -62,7 +62,7 @@ struct TranscriptStructure: Equatable, Sendable {
 
 struct ProjectDocument: Codable, Equatable, Sendable {
     static let formatIdentifier = "multi-asr-project"
-    static let currentVersion = 1
+    static let currentVersion = 2
     static let fileExtension = "asrproj"
 
     var format: String
@@ -75,6 +75,7 @@ struct ProjectDocument: Codable, Equatable, Sendable {
     var paragraphs: [ProjectParagraph]
     var sentences: [ProjectSentence]
     var words: [ProjectWord]?
+    var karaoke: KaraokeProject?
 
     enum Timeline: String, Codable, Sendable {
         case originalFile = "original-file"
@@ -87,7 +88,8 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         selection: ProjectSelection,
         paragraphs: [ProjectParagraph],
         sentences: [ProjectSentence],
-        words: [ProjectWord]?
+        words: [ProjectWord]?,
+        karaoke: KaraokeProject? = nil
     ) {
         format = Self.formatIdentifier
         version = Self.currentVersion
@@ -99,6 +101,7 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         self.paragraphs = paragraphs
         self.sentences = sentences
         self.words = words
+        self.karaoke = karaoke
     }
 
     func relinkingMedia(to url: URL, durationSeconds: Double? = nil) -> ProjectDocument {
@@ -132,6 +135,7 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         case paragraphs
         case sentences
         case words
+        case karaoke
         case sourcePath
         case selectionStartSeconds
         case selectionEndSeconds
@@ -150,6 +154,7 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         try container.encode(paragraphs, forKey: .paragraphs)
         try container.encode(sentences, forKey: .sentences)
         try container.encodeIfPresent(words, forKey: .words)
+        try container.encodeIfPresent(karaoke, forKey: .karaoke)
     }
 
     private struct LegacyTimedText: Decodable {
@@ -164,7 +169,7 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         if try container.decodeIfPresent(String.self, forKey: .format) == Self.formatIdentifier {
             let decodedVersion = try container.decode(Int.self, forKey: .version)
-            guard decodedVersion == Self.currentVersion else {
+            guard (1...Self.currentVersion).contains(decodedVersion) else {
                 throw DecodingError.dataCorruptedError(
                     forKey: .version,
                     in: container,
@@ -189,6 +194,7 @@ struct ProjectDocument: Codable, Equatable, Sendable {
             paragraphs = try container.decode([ProjectParagraph].self, forKey: .paragraphs)
             sentences = try container.decode([ProjectSentence].self, forKey: .sentences)
             words = try container.decodeIfPresent([ProjectWord].self, forKey: .words)
+            karaoke = try container.decodeIfPresent(KaraokeProject.self, forKey: .karaoke)
             return
         }
 
@@ -251,6 +257,7 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         } else {
             words = nil
         }
+        karaoke = nil
     }
 
     private static func legacyBoundary(start: Double?, end: Double?) -> ProjectTextBoundary {

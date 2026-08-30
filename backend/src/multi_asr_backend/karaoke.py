@@ -1,0 +1,346 @@
+"""Karaoke subtitle export and FFmpeg/libass video rendering."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import signal
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from . import PROTOCOL_VERSION
+
+
+class KaraokeCancelled(RuntimeError):
+    def as_event(self) -> dict[str, Any]:
+        return {
+            "protocolVersion": PROTOCOL_VERSION,
+            "event": "karaoke.canceled",
+            "reason": "user",
+        }
+
+
+class KaraokeError(RuntimeError):
+    def __init__(self, code: str, message: str, path: Path) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.path = path
+
+    def as_event(self) -> dict[str, Any]:
+        return {
+            "protocolVersion": PROTOCOL_VERSION,
+            "event": "karaoke.error",
+            "error": {"code": self.code, "message": self.message, "path": str(self.path)},
+        }
+
+
+def _load_project(input_path: str | Path) -> tuple[Path, dict[str, Any]]:
+    path = Path(input_path).expanduser().resolve()
+    if not path.is_file():
+        raise KaraokeError("input_not_found", "Karaoke input file does not exist.", path)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise KaraokeError("invalid_input", str(error), path) from error
+    if not isinstance(data, dict) or not isinstance(data.get("lines"), list):
+        raise KaraokeError("invalid_input", "Karaoke input must contain lines.", path)
+    return path, data
+
+
+def _seconds(value: object, label: str, path: Path) -> float | None:
+    if value is None:
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError) as error:
+        raise KaraokeError("invalid_timeline", f"{label} must be numeric.", path) from error
+    if result < 0:
+        raise KaraokeError("invalid_timeline", f"{label} cannot be negative.", path)
+    return result
+
+
+def _boundary(item: dict[str, Any], path: Path) -> tuple[float | None, float | None]:
+    boundary = item.get("boundary")
+    if not isinstance(boundary, dict):
+        return None, None
+    start = _seconds(boundary.get("startSeconds"), "startSeconds", path)
+    end = _seconds(boundary.get("endSeconds"), "endSeconds", path)
+    if start is not None and end is not None and end < start:
+        raise KaraokeError("invalid_timeline", "Karaoke boundary is reversed.", path)
+    return start, end
+
+
+def _ass_timestamp(seconds: float) -> str:
+    centiseconds = round(seconds * 100)
+    hours, remainder = divmod(centiseconds, 360_000)
+    minutes, remainder = divmod(remainder, 6_000)
+    secs, fraction = divmod(remainder, 100)
+    return f"{hours}:{minutes:02d}:{secs:02d}.{fraction:02d}"
+
+
+def _lrc_timestamp(seconds: float, *, angle: bool = False) -> str:
+    centiseconds = round(seconds * 100)
+    minutes, remainder = divmod(centiseconds, 6_000)
+    secs, fraction = divmod(remainder, 100)
+    value = f"{minutes:02d}:{secs:02d}.{fraction:02d}"
+    return f"<{value}>" if angle else f"[{value}]"
+
+
+def _ass_color(hex_value: object, fallback: str) -> str:
+    value = str(hex_value or fallback).lstrip("#")
+    if len(value) != 6 or any(char not in "0123456789abcdefABCDEF" for char in value):
+        value = fallback.lstrip("#")
+    red, green, blue = value[0:2], value[2:4], value[4:6]
+    return f"&H00{blue}{green}{red}".upper()
+
+
+def _ass_escape(text: object) -> str:
+    return str(text or "").replace("\\", r"\\").replace("{", r"\{").replace("}", r"\}").replace("\n", r"\N")
+
+
+def _indexed_units(data: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    indexed: dict[str, list[dict[str, Any]]] = {}
+    for raw in data.get("units", []):
+        if isinstance(raw, dict) and isinstance(raw.get("lineID"), str):
+            indexed.setdefault(raw["lineID"], []).append(raw)
+    for units in indexed.values():
+        units.sort(
+            key=lambda item: (
+                float("inf")
+                if _boundary(item, Path("units"))[0] is None
+                else _boundary(item, Path("units"))[0]
+            )
+        )
+    return indexed
+
+
+def render_ass(data: dict[str, Any], path: Path) -> str:
+    style = data.get("style") if isinstance(data.get("style"), dict) else {}
+    singers = [item for item in data.get("singers", []) if isinstance(item, dict)]
+    if not singers:
+        singers = [{"id": "lead", "name": "主唱", "baseColorHex": "#F5F7F8", "wipeColorHex": "#35C7C3"}]
+    singer_by_id = {str(item.get("id")): item for item in singers}
+    font = str(style.get("fontName") or "Hiragino Sans").replace(",", " ")
+    size = max(8, float(style.get("fontSize") or 42))
+    outline = max(0, float(style.get("outlineWidth") or 3))
+    shadow = max(0, float(style.get("shadowDepth") or 1))
+    margin = max(0, int(style.get("marginVertical") or 60))
+    alignment = {"top": 8, "center": 5, "bottom": 2}.get(style.get("verticalPosition"), 2)
+    bold = -1 if style.get("isBold", True) else 0
+    header = [
+        "[Script Info]",
+        "ScriptType: v4.00+",
+        "WrapStyle: 0",
+        "ScaledBorderAndShadow: yes",
+        "PlayResX: 1920",
+        "PlayResY: 1080",
+        "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+    ]
+    for singer in singers:
+        name = "Singer_" + "".join(char if char.isalnum() else "_" for char in str(singer.get("id") or "lead"))
+        base = _ass_color(singer.get("baseColorHex"), "#F5F7F8")
+        wipe = _ass_color(singer.get("wipeColorHex"), "#35C7C3")
+        header.append(
+            f"Style: {name},{font},{size:g},{wipe},{base},&H00000000,&H80000000,{bold},0,0,0,100,100,0,0,1,{outline:g},{shadow:g},{alignment},40,40,{margin},1"
+        )
+    header.extend(["", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"])
+
+    units_by_line = _indexed_units(data)
+    dialogues: list[str] = []
+    previous_start = -1.0
+    for line in data.get("lines", []):
+        if not isinstance(line, dict):
+            continue
+        start, end = _boundary(line, path)
+        if start is None or end is None:
+            continue
+        if start < previous_start:
+            raise KaraokeError("invalid_timeline", "Karaoke lines are not ordered.", path)
+        previous_start = start
+        singer = singer_by_id.get(str(line.get("singerID"))) or singers[0]
+        style_name = "Singer_" + "".join(char if char.isalnum() else "_" for char in str(singer.get("id") or "lead"))
+        units = units_by_line.get(str(line.get("id")), [])
+        timed_units: list[tuple[dict[str, Any], float, float]] = []
+        for unit in units:
+            unit_start, unit_end = _boundary(unit, path)
+            boundary = unit.get("boundary") if isinstance(unit.get("boundary"), dict) else {}
+            if (
+                boundary.get("state") in {"aligned", "manual"}
+                and unit_start is not None
+                and unit_end is not None
+            ):
+                timed_units.append((unit, max(start, unit_start), min(end, unit_end)))
+        if timed_units:
+            body_parts: list[str] = []
+            target_cs = max(0, round((end - start) * 100))
+            cursor_cs = 0
+            for unit, unit_start, unit_end in timed_units:
+                unit_start_cs = min(target_cs, max(cursor_cs, round((unit_start - start) * 100)))
+                unit_end_cs = min(target_cs, max(unit_start_cs, round((unit_end - start) * 100)))
+                if unit_start_cs > cursor_cs:
+                    body_parts.append(f"{{\\k{unit_start_cs - cursor_cs}}}")
+                body_parts.append(
+                    f"{{\\kf{unit_end_cs - unit_start_cs}}}{_ass_escape(unit.get('text'))}"
+                )
+                cursor_cs = unit_end_cs
+            if cursor_cs < target_cs:
+                body_parts.append(f"{{\\k{target_cs - cursor_cs}}}")
+            body = "".join(body_parts)
+            ruby = " ".join(str(unit.get("ruby") or "") for unit, _, _ in timed_units).strip()
+            if ruby:
+                body = f"{{\\fs{max(8, size * 0.45):g}}}{_ass_escape(ruby)}\\N{{\\fs{size:g}}}" + body
+        else:
+            body = _ass_escape(line.get("text"))
+        dialogues.append(
+            f"Dialogue: 0,{_ass_timestamp(start)},{_ass_timestamp(end)},{style_name},,0,0,0,,{body}"
+        )
+    return "\n".join(header + dialogues) + "\n"
+
+
+def render_lrc(data: dict[str, Any], path: Path) -> str:
+    units_by_line = _indexed_units(data)
+    rows: list[str] = []
+    for line in data.get("lines", []):
+        if not isinstance(line, dict):
+            continue
+        start, _ = _boundary(line, path)
+        if start is None:
+            continue
+        units = units_by_line.get(str(line.get("id")), [])
+        timed = []
+        for unit in units:
+            unit_start, _ = _boundary(unit, path)
+            boundary = unit.get("boundary") if isinstance(unit.get("boundary"), dict) else {}
+            if boundary.get("state") in {"aligned", "manual"} and unit_start is not None:
+                timed.append(f"{_lrc_timestamp(unit_start, angle=True)}{unit.get('text', '')}")
+        body = "".join(timed) if timed else str(line.get("text") or "")
+        rows.append(f"{_lrc_timestamp(start)}{body}")
+    return "\n".join(rows) + ("\n" if rows else "")
+
+
+def write_karaoke_export(
+    input_path: str | Path,
+    *,
+    output: str | Path,
+    export_format: str,
+    overwrite: bool = False,
+) -> dict[str, Any]:
+    source, data = _load_project(input_path)
+    target = Path(output).expanduser().resolve()
+    if target.exists() and not overwrite:
+        raise KaraokeError("output_exists", "Output file already exists.", target)
+    if target.exists() and target.is_dir():
+        raise KaraokeError("invalid_output", "Karaoke output must be a file.", target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if export_format == "ass":
+        rendered = render_ass(data, source)
+    elif export_format == "lrc":
+        rendered = render_lrc(data, source)
+    elif export_format == "json":
+        rendered = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    else:
+        raise KaraokeError("invalid_format", "Unsupported karaoke export format.", target)
+    try:
+        target.write_text(rendered, encoding="utf-8")
+    except OSError as error:
+        raise KaraokeError("output_failed", str(error), target) from error
+    return {
+        "protocolVersion": PROTOCOL_VERSION,
+        "event": "karaoke.export.result",
+        "format": export_format,
+        "path": str(target),
+    }
+
+
+def _ffmpeg_filter_path(path: Path) -> str:
+    value = str(path).replace("\\", r"\\").replace(":", r"\:").replace("'", r"\'")
+    return f"ass=filename='{value}'"
+
+
+def render_karaoke_video(
+    input_path: str | Path,
+    *,
+    media: str | Path,
+    output: str | Path,
+    overwrite: bool = False,
+) -> dict[str, Any]:
+    source, data = _load_project(input_path)
+    media_path = Path(media).expanduser().resolve()
+    target = Path(output).expanduser().resolve()
+    if not media_path.is_file():
+        raise KaraokeError("media_not_found", "Media file does not exist.", media_path)
+    if target.exists() and not overwrite:
+        raise KaraokeError("output_exists", "Output video already exists.", target)
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise KaraokeError("ffmpeg_missing", "FFmpeg is not installed.", media_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="multi-asr-karaoke-") as temporary:
+        temporary_path = Path(temporary)
+        ass_path = temporary_path / "subtitles.ass"
+        ass_path.write_text(render_ass(data, source), encoding="utf-8")
+        suffix = target.suffix if target.suffix.lower() in {".mp4", ".mov"} else ".mp4"
+        temporary_output = temporary_path / f"rendered{suffix}"
+        command = [
+            ffmpeg,
+            "-nostdin",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(media_path),
+            "-vf",
+            _ffmpeg_filter_path(ass_path),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "18",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-movflags",
+            "+faststart",
+            "-y",
+            str(temporary_output),
+        ]
+        process: subprocess.Popen[str] | None = None
+        previous_handler = signal.getsignal(signal.SIGTERM)
+
+        def cancel_render(_signum: int, _frame: object) -> None:
+            if process is not None and process.poll() is None:
+                process.terminate()
+            raise KaraokeCancelled()
+
+        signal.signal(signal.SIGTERM, cancel_render)
+        try:
+            process = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            _, stderr = process.communicate()
+            if process.returncode != 0 or not temporary_output.is_file():
+                detail = stderr.strip() or "FFmpeg did not create the output video."
+                raise KaraokeError("render_failed", detail, media_path)
+            os.replace(temporary_output, target)
+        finally:
+            signal.signal(signal.SIGTERM, previous_handler)
+            if process is not None and process.poll() is None:
+                process.kill()
+                process.wait()
+    return {
+        "protocolVersion": PROTOCOL_VERSION,
+        "event": "karaoke.render.result",
+        "path": str(target),
+    }

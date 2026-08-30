@@ -1,0 +1,580 @@
+import Foundation
+
+@MainActor
+final class KaraokeViewModel: ObservableObject {
+    @Published var project = KaraokeProject.empty
+    @Published var selectedLineID: String?
+    @Published var selectedUnitID: String?
+    @Published private(set) var revisions: [KaraokeRevisionSummary] = []
+    @Published private(set) var saveState = "尚无歌词"
+    @Published private(set) var outputState = "尚未导出"
+    @Published private(set) var isOutputting = false
+
+    private unowned let fileViewModel: AppViewModel
+    private let backend: BackendClient?
+    private var saveTask: Task<Void, Never>?
+    private var revisionTask: Task<Void, Never>?
+    private var outputInvocation: BackendInvocation?
+    private var hasPendingMediaAttachment = false
+
+    init(fileViewModel: AppViewModel) {
+        self.fileViewModel = fileViewModel
+        backend = try? BackendClient()
+    }
+
+    var selectedLine: KaraokeLine? {
+        guard let selectedLineID else { return nil }
+        return project.lines.first(where: { $0.id == selectedLineID })
+    }
+
+    var selectedUnit: KaraokeUnit? {
+        guard let selectedUnitID else { return nil }
+        return project.units.first(where: { $0.id == selectedUnitID })
+    }
+
+    func prepareForMediaImport(preserveUnattachedLyrics: Bool) {
+        if preserveUnattachedLyrics {
+            hasPendingMediaAttachment = true
+            saveState = "等待附着媒体"
+            return
+        }
+        resetForNewMedia()
+    }
+
+    func resetForNewMedia() {
+        saveTask?.cancel()
+        revisionTask?.cancel()
+        project = .empty
+        selectedLineID = nil
+        selectedUnitID = nil
+        revisions = []
+        saveState = "尚无歌词"
+        outputState = "尚未导出"
+        hasPendingMediaAttachment = false
+    }
+
+    func load(project: KaraokeProject?) async {
+        saveTask?.cancel()
+        revisionTask?.cancel()
+        self.project = project ?? .empty
+        selectedLineID = self.project.lines.first?.id
+        selectedUnitID = selectedLineID.flatMap { self.project.units(for: $0).first?.id }
+        saveState = self.project.lines.isEmpty ? "尚无歌词" : "工程已载入"
+        hasPendingMediaAttachment = false
+        guard let store = fileViewModel.store,
+              let documentID = fileViewModel.documentID else { return }
+        do {
+            try await store.saveKaraokeProject(documentID: documentID, project: self.project)
+            if !self.project.lines.isEmpty {
+                _ = try await store.createKaraokeRevision(
+                    documentID: documentID,
+                    project: self.project,
+                    reason: "载入歌词工程"
+                )
+            }
+            revisions = try await store.loadKaraokeRevisions(documentID: documentID)
+            saveState = self.project.lines.isEmpty ? "尚无歌词" : "已保存"
+        } catch {
+            fileViewModel.errorMessage = error.localizedDescription
+        }
+    }
+
+    func attachPendingLyricsIfNeeded() async {
+        guard hasPendingMediaAttachment,
+              let store = fileViewModel.store,
+              let documentID = fileViewModel.documentID else { return }
+        do {
+            try await store.saveKaraokeProject(documentID: documentID, project: project)
+            _ = try await store.createKaraokeRevision(
+                documentID: documentID,
+                project: project,
+                reason: "歌词附着媒体"
+            )
+            revisions = try await store.loadKaraokeRevisions(documentID: documentID)
+            hasPendingMediaAttachment = false
+            saveState = "已保存"
+        } catch {
+            fileViewModel.errorMessage = error.localizedDescription
+        }
+    }
+
+    func loadStoredProjectIfAvailable() async {
+        guard let store = fileViewModel.store,
+              let documentID = fileViewModel.documentID else { return }
+        do {
+            if let stored = try await store.loadKaraokeProject(documentID: documentID) {
+                project = stored
+                selectedLineID = stored.lines.first?.id
+                selectedUnitID = selectedLineID.flatMap { stored.units(for: $0).first?.id }
+                saveState = "已载入自动保存"
+            }
+            revisions = try await store.loadKaraokeRevisions(documentID: documentID)
+        } catch {
+            fileViewModel.errorMessage = error.localizedDescription
+        }
+    }
+
+    func generateFromTranscript() {
+        guard !fileViewModel.segments.isEmpty else {
+            fileViewModel.errorMessage = "当前工程还没有可用于生成歌词的转录结果。"
+            return
+        }
+        var generated = KaraokeProject.empty
+        generated.lines = fileViewModel.segments.map { segment in
+            KaraokeLine(
+                id: segment.id,
+                text: segment.text,
+                language: segment.language,
+                singerID: KaraokeSinger.defaultSinger.id,
+                boundary: ProjectTextBoundary(
+                    startSeconds: segment.timingState == .unresolved ? nil : segment.startSeconds,
+                    endSeconds: segment.timingState == .unresolved ? nil : segment.endSeconds,
+                    state: segment.timingState
+                )
+            )
+        }
+        for line in generated.lines {
+            guard let lineStart = line.boundary.startSeconds,
+                  let lineEnd = line.boundary.endSeconds else { continue }
+            generated.units.append(contentsOf: fileViewModel.words.filter {
+                $0.startSeconds >= lineStart && $0.endSeconds <= lineEnd
+            }.map { word in
+                KaraokeUnit(
+                    id: word.id,
+                    lineID: line.id,
+                    text: word.text,
+                    ruby: "",
+                    romanization: "",
+                    level: .word,
+                    boundary: ProjectTextBoundary(
+                        startSeconds: word.startSeconds,
+                        endSeconds: word.endSeconds,
+                        state: word.timingState
+                    )
+                )
+            })
+        }
+        project = generated
+        selectedLineID = generated.lines.first?.id
+        selectedUnitID = selectedLineID.flatMap { generated.units(for: $0).first?.id }
+        persist(reason: "从当前转录生成歌词", immediateRevision: true)
+    }
+
+    func importLyrics(from url: URL) {
+        do {
+            project = try KaraokeImportParser.parse(url: url)
+            hasPendingMediaAttachment = fileViewModel.importedURL == nil
+            selectedLineID = project.lines.first?.id
+            selectedUnitID = selectedLineID.flatMap { project.units(for: $0).first?.id }
+            persist(reason: "导入歌词文件", immediateRevision: true)
+        } catch {
+            fileViewModel.errorMessage = error.localizedDescription
+        }
+    }
+
+    func selectLine(_ id: String) {
+        selectedLineID = id
+        selectedUnitID = project.units(for: id).first?.id
+    }
+
+    func line(at seconds: Double) -> KaraokeLine? {
+        project.lines.last { line in
+            guard let start = line.boundary.startSeconds else { return false }
+            return start <= seconds
+        }.flatMap { line in
+            guard let end = line.boundary.endSeconds else { return line }
+            return seconds <= end ? line : nil
+        }
+    }
+
+    func wipeProgress(for line: KaraokeLine, at seconds: Double) -> Double {
+        let timedUnits = project.units(for: line.id).filter {
+            $0.boundary.state == .aligned || $0.boundary.state == .manual
+        }
+        if !timedUnits.isEmpty {
+            var completed = 0.0
+            let total = Double(timedUnits.count)
+            for unit in timedUnits {
+                guard let start = unit.boundary.startSeconds,
+                      let end = unit.boundary.endSeconds else { continue }
+                if seconds >= end {
+                    completed += 1
+                } else if seconds > start {
+                    completed += min(max((seconds - start) / max(end - start, 0.001), 0), 1)
+                    break
+                } else {
+                    break
+                }
+            }
+            return min(max(completed / total, 0), 1)
+        }
+        guard let start = line.boundary.startSeconds,
+              let end = line.boundary.endSeconds else { return 0 }
+        return min(max((seconds - start) / max(end - start, 0.001), 0), 1)
+    }
+
+    func addLine(after lineID: String?) {
+        let index = lineID.flatMap { id in project.lines.firstIndex(where: { $0.id == id }) }
+            ?? project.lines.indices.last
+        let insertionIndex = index.map { $0 + 1 } ?? 0
+        let previousEnd = index.flatMap { project.lines[$0].boundary.endSeconds }
+        let newLine = KaraokeLine(
+            id: UUID().uuidString,
+            text: "",
+            language: selectedLine?.language ?? "und",
+            singerID: selectedLine?.singerID ?? project.singers.first?.id ?? "lead",
+            boundary: ProjectTextBoundary(
+                startSeconds: previousEnd,
+                endSeconds: previousEnd,
+                state: .unresolved
+            )
+        )
+        project.lines.insert(newLine, at: insertionIndex)
+        selectedLineID = newLine.id
+        selectedUnitID = nil
+        persist(reason: "新增歌词行")
+    }
+
+    func deleteLine(_ id: String) {
+        project.lines.removeAll { $0.id == id }
+        project.units.removeAll { $0.lineID == id }
+        selectedLineID = project.lines.first?.id
+        selectedUnitID = selectedLineID.flatMap { project.units(for: $0).first?.id }
+        persist(reason: "删除歌词行")
+    }
+
+    func mergeLineWithNext(_ id: String) {
+        guard let index = project.lines.firstIndex(where: { $0.id == id }),
+              index + 1 < project.lines.count else { return }
+        let next = project.lines.remove(at: index + 1)
+        project.lines[index].text += next.text
+        project.lines[index].boundary.endSeconds = next.boundary.endSeconds
+        project.lines[index].boundary.state = .manual
+        for unitIndex in project.units.indices where project.units[unitIndex].lineID == next.id {
+            project.units[unitIndex].lineID = id
+        }
+        persist(reason: "合并歌词行")
+    }
+
+    func splitLineAtMiddle(_ id: String) {
+        guard let index = project.lines.firstIndex(where: { $0.id == id }) else { return }
+        let characters = Array(project.lines[index].text)
+        guard characters.count > 1 else { return }
+        let split = characters.count / 2
+        let firstText = String(characters[..<split]).trimmingCharacters(in: .whitespaces)
+        let secondText = String(characters[split...]).trimmingCharacters(in: .whitespaces)
+        guard !firstText.isEmpty, !secondText.isEmpty else { return }
+        let originalEnd = project.lines[index].boundary.endSeconds
+        let midpoint: Double?
+        if let start = project.lines[index].boundary.startSeconds, let end = originalEnd {
+            midpoint = start + (end - start) / 2
+        } else {
+            midpoint = nil
+        }
+        project.lines[index].text = firstText
+        project.lines[index].boundary.endSeconds = midpoint
+        project.lines[index].boundary.state = .unresolved
+        project.units.removeAll { $0.lineID == id }
+        let next = KaraokeLine(
+            id: UUID().uuidString,
+            text: secondText,
+            language: project.lines[index].language,
+            singerID: project.lines[index].singerID,
+            boundary: ProjectTextBoundary(
+                startSeconds: midpoint,
+                endSeconds: originalEnd,
+                state: .unresolved
+            )
+        )
+        project.lines.insert(next, at: index + 1)
+        selectedLineID = next.id
+        selectedUnitID = nil
+        persist(reason: "拆分歌词行")
+    }
+
+    func updateLineText(id: String, text: String) {
+        guard let index = project.lines.firstIndex(where: { $0.id == id }) else { return }
+        project.lines[index].text = text
+        persist(reason: "修改歌词正文")
+    }
+
+    func updateLineBoundary(id: String, start: Double, end: Double) {
+        guard start >= 0, end >= start,
+              let index = project.lines.firstIndex(where: { $0.id == id }) else { return }
+        project.lines[index].boundary = ProjectTextBoundary(
+            startSeconds: start,
+            endSeconds: end,
+            state: .manual
+        )
+        persist(reason: "修改歌词行时间")
+    }
+
+    func setSinger(lineID: String, singerID: String) {
+        guard let index = project.lines.firstIndex(where: { $0.id == lineID }) else { return }
+        project.lines[index].singerID = singerID
+        persist(reason: "修改歌手角色")
+    }
+
+    func regenerateUnits(lineID: String, level: KaraokeUnitLevel) {
+        guard let line = project.lines.first(where: { $0.id == lineID }) else { return }
+        project.units.removeAll { $0.lineID == lineID }
+        let pieces: [String]
+        if level == .word, line.text.contains(where: \.isWhitespace) {
+            pieces = line.text.split(whereSeparator: \.isWhitespace).map(String.init)
+        } else {
+            pieces = line.text.map(String.init).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        }
+        let start = line.boundary.startSeconds
+        let end = line.boundary.endSeconds
+        let duration = zip(start.map { [$0] } ?? [], end.map { [$0] } ?? []).first.map { $1 - $0 }
+        project.units.append(contentsOf: pieces.enumerated().map { offset, text in
+            let unitStart = start.flatMap { base in duration.map { base + $0 * Double(offset) / Double(max(pieces.count, 1)) } }
+            let unitEnd = start.flatMap { base in duration.map { base + $0 * Double(offset + 1) / Double(max(pieces.count, 1)) } }
+            return KaraokeUnit(
+                id: UUID().uuidString,
+                lineID: lineID,
+                text: text,
+                ruby: "",
+                romanization: "",
+                level: level,
+                boundary: ProjectTextBoundary(
+                    startSeconds: unitStart,
+                    endSeconds: unitEnd,
+                    state: .unresolved
+                )
+            )
+        })
+        selectedUnitID = project.units(for: lineID).first?.id
+        persist(reason: "重新生成演唱单元")
+    }
+
+    func updateUnit(
+        id: String,
+        text: String? = nil,
+        ruby: String? = nil,
+        romanization: String? = nil
+    ) {
+        guard let index = project.units.firstIndex(where: { $0.id == id }) else { return }
+        if let text { project.units[index].text = text }
+        if let ruby { project.units[index].ruby = ruby }
+        if let romanization { project.units[index].romanization = romanization }
+        persist(reason: "修改演唱单元")
+    }
+
+    func updateUnitBoundary(id: String, start: Double, end: Double) {
+        guard start >= 0, end >= start,
+              let index = project.units.firstIndex(where: { $0.id == id }) else { return }
+        let line = project.lines.first(where: { $0.id == project.units[index].lineID })
+        guard start >= (line?.boundary.startSeconds ?? 0),
+              end <= (line?.boundary.endSeconds ?? .greatestFiniteMagnitude) else {
+            fileViewModel.errorMessage = "演唱单元时间必须位于所属歌词行内。"
+            return
+        }
+        project.units[index].boundary = ProjectTextBoundary(
+            startSeconds: start,
+            endSeconds: end,
+            state: .manual
+        )
+        persist(reason: "修改演唱单元时间")
+    }
+
+    func addSinger() {
+        let singer = KaraokeSinger(
+            id: UUID().uuidString,
+            name: "新歌手",
+            baseColorHex: "#F5F7F8",
+            wipeColorHex: "#F178AB"
+        )
+        project.singers.append(singer)
+        persist(reason: "新增歌手角色")
+    }
+
+    func removeSinger(_ id: String) {
+        guard id != KaraokeSinger.defaultSinger.id else { return }
+        project.singers.removeAll { $0.id == id }
+        for index in project.lines.indices where project.lines[index].singerID == id {
+            project.lines[index].singerID = KaraokeSinger.defaultSinger.id
+        }
+        persist(reason: "删除歌手角色")
+    }
+
+    func updateSinger(id: String, name: String? = nil, base: String? = nil, wipe: String? = nil) {
+        guard let index = project.singers.firstIndex(where: { $0.id == id }) else { return }
+        if let name { project.singers[index].name = name }
+        if let base { project.singers[index].baseColorHex = base }
+        if let wipe { project.singers[index].wipeColorHex = wipe }
+        persist(reason: "修改歌手样式")
+    }
+
+    func updateStyle(_ transform: (inout KaraokeStyle) -> Void) {
+        transform(&project.style)
+        persist(reason: "修改字幕样式")
+    }
+
+    func updatePreview(_ transform: (inout KaraokePreviewSettings) -> Void) {
+        transform(&project.preview)
+        persist(reason: "修改预览设置")
+    }
+
+    func restore(_ revision: KaraokeRevisionSummary) {
+        guard let store = fileViewModel.store,
+              let documentID = fileViewModel.documentID else { return }
+        Task {
+            do {
+                let restored = try await store.restoreKaraokeRevision(
+                    documentID: documentID,
+                    revisionID: revision.id
+                )
+                project = restored.project
+                selectedLineID = project.lines.first?.id
+                selectedUnitID = selectedLineID.flatMap { project.units(for: $0).first?.id }
+                revisions = try await store.loadKaraokeRevisions(documentID: documentID)
+                saveState = "已恢复歌词版本"
+            } catch {
+                fileViewModel.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func export(to url: URL, format: String, overwrite: Bool) {
+        runBackendOutput(
+            arguments: ["karaoke.export", temporaryInputPath, "--format", format, "--output", url.path]
+                + (overwrite ? ["--overwrite"] : []),
+            successEvent: "karaoke.export.result",
+            workingLabel: "正在导出歌词",
+            successLabel: "歌词已导出"
+        )
+    }
+
+    func cancelOutput() {
+        outputState = "正在取消"
+        outputInvocation?.cancel()
+    }
+
+    func renderVideo(to url: URL, overwrite: Bool) {
+        guard let mediaURL = fileViewModel.importedURL else {
+            fileViewModel.errorMessage = "请先导入带画面的视频。"
+            return
+        }
+        runBackendOutput(
+            arguments: [
+                "karaoke.render", temporaryInputPath,
+                "--media", mediaURL.path,
+                "--output", url.path,
+            ] + (overwrite ? ["--overwrite"] : []),
+            successEvent: "karaoke.render.result",
+            workingLabel: "正在生成视频",
+            successLabel: "视频已生成",
+            securityScopedURL: mediaURL
+        )
+    }
+
+    private var temporaryInputPath: String {
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-karaoke-\(UUID().uuidString).json")
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try encoder.encode(project).write(to: url, options: .atomic)
+            return url.path
+        } catch {
+            fileViewModel.errorMessage = "无法准备歌词导出：\(error.localizedDescription)"
+            return ""
+        }
+    }
+
+    private func runBackendOutput(
+        arguments: [String],
+        successEvent: String,
+        workingLabel: String,
+        successLabel: String,
+        securityScopedURL: URL? = nil
+    ) {
+        guard let backend, arguments.count > 1, !arguments[1].isEmpty else {
+            if self.backend == nil { fileViewModel.errorMessage = "本地后端不可用。" }
+            return
+        }
+        isOutputting = true
+        outputState = workingLabel
+        Task {
+            let inputURL = URL(fileURLWithPath: arguments[1])
+            defer {
+                try? FileManager.default.removeItem(at: inputURL)
+                outputInvocation = nil
+                isOutputting = false
+            }
+            let accessed = securityScopedURL?.startAccessingSecurityScopedResource() ?? false
+            defer { if accessed { securityScopedURL?.stopAccessingSecurityScopedResource() } }
+            do {
+                var completed = false
+                let invocation = backend.start(arguments: arguments)
+                outputInvocation = invocation
+                for try await message in invocation.events {
+                    if message.event == successEvent {
+                        completed = true
+                        outputState = successLabel
+                    } else if message.event == "karaoke.canceled" {
+                        completed = true
+                        outputState = "已取消"
+                    } else if message.event == "karaoke.error" {
+                        fileViewModel.errorMessage = message.errorMessage ?? "歌词输出失败。"
+                    }
+                }
+                if !completed, fileViewModel.errorMessage == nil {
+                    fileViewModel.errorMessage = "歌词输出未返回完成结果。"
+                }
+            } catch {
+                fileViewModel.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func persist(reason: String, immediateRevision: Bool = false) {
+        saveTask?.cancel()
+        revisionTask?.cancel()
+        saveState = "保存中"
+        let snapshot = project
+        saveTask = Task {
+            if !immediateRevision {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+            }
+            guard let store = fileViewModel.store,
+                  let documentID = fileViewModel.documentID else {
+                saveState = "等待媒体记录"
+                return
+            }
+            do {
+                try await store.saveKaraokeProject(documentID: documentID, project: snapshot)
+                saveState = "已保存"
+            } catch {
+                saveState = "保存失败"
+                fileViewModel.errorMessage = error.localizedDescription
+            }
+        }
+        revisionTask = Task {
+            if !immediateRevision {
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+            }
+            guard let store = fileViewModel.store,
+                  let documentID = fileViewModel.documentID else { return }
+            do {
+                _ = try await store.createKaraokeRevision(
+                    documentID: documentID,
+                    project: snapshot,
+                    reason: reason
+                )
+                revisions = try await store.loadKaraokeRevisions(documentID: documentID)
+            } catch {
+                fileViewModel.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func refreshRevisions() async {
+        guard let store = fileViewModel.store,
+              let documentID = fileViewModel.documentID else { return }
+        revisions = (try? await store.loadKaraokeRevisions(documentID: documentID)) ?? []
+    }
+}

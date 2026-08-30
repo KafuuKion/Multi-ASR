@@ -5,6 +5,7 @@ import SwiftUI
 enum WorkspaceSection: String, CaseIterable, Identifiable, Sendable {
     case fileTranscription
     case realtime
+    case karaoke
     case history
     case models
     case settings
@@ -30,6 +31,7 @@ final class AppRuntime: ObservableObject {
     let modelTasks: ModelTaskCoordinator
     let preferences: AppPreferences
     let fileViewModel: AppViewModel
+    let karaokeViewModel: KaraokeViewModel
     let realtimeViewModel: RealtimeViewModel
     let memoryPressure: MemoryPressureMonitor
     let shortcuts: GlobalShortcutManager
@@ -50,7 +52,9 @@ final class AppRuntime: ObservableObject {
         let appPreferences = AppPreferences()
         modelTasks = tasks
         preferences = appPreferences
-        fileViewModel = AppViewModel(modelTasks: tasks, preferences: appPreferences)
+        let files = AppViewModel(modelTasks: tasks, preferences: appPreferences)
+        fileViewModel = files
+        karaokeViewModel = KaraokeViewModel(fileViewModel: files)
         realtimeViewModel = RealtimeViewModel(modelTasks: tasks)
         memoryPressure = MemoryPressureMonitor()
         shortcuts = GlobalShortcutManager()

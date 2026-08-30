@@ -1,6 +1,6 @@
 # Multi-ASR
 
-Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Apple Silicon Mac 上提供可播放、可编辑、可追溯的文件转录和麦克风近实时转录。
+Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标是在 Apple Silicon Mac 上提供可播放、可编辑、可追溯的文件转录、麦克风近实时转录和ニコカラ制作。
 
 ## 目标语言
 
@@ -21,10 +21,11 @@ Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Ap
 - 支持用户选择识别模型，并根据内存压力给出安全提示
 - 麦克风临时/确认文字、停顿分段和分段语言重判
 - 菜单栏快速面板、实时历史和默认未分配的可配置全局快捷键
+- 独立歌词打轴工作区：行/词/音节时间、ルビ、罗马字、多人颜色、ワイプ预览、ASS/LRC/JSON 与视频成片
 
 ## 当前阶段
 
-文件转录 MVP 和ニコカラ前模块已完成代码接入。第三轮工作台采用 C2「可折叠文字侧栏」：全宽双层波形、精简播放控制和完整结构编辑已接入；媒体、`.asrproj` 工程以及 TXT/TSV/JSON/SRT/VTT 共用自动判定导入入口，替换前可保存当前工程。Swift 定向自动化门禁已通过；最新原生布局、统一导入、工程重关联及真实多语言质量仍待集中人工验收。
+文件转录、实时转录及独立「歌词打轴」工作区均已完成代码接入。ニコカラ部分采用预览主导打轴台，可从当前转录或 TXT/LRC/ASS/JSON 生成歌词，编辑行与演唱单元时间、ルビ、罗马字、歌手和字幕样式，预览连续ワイプ，并导出 ASS/LRC/JSON 或通过 FFmpeg 生成 MP4/MOV。`.asrproj` 已升级为兼容 v1 的 v2，并用 SQLite 保存歌词工作副本和不可变修订。按用户要求，本轮仅完成静态诊断，构建、自动化、真实日文和成片验收待用户回来后集中执行。
 
 ## 项目文档
 
@@ -38,6 +39,8 @@ Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Ap
 - [麦克风近实时转录规格](docs/REALTIME_TRANSCRIPTION_SPEC.md)
 - [延期分阶段验收计划](docs/DEFERRED_ACCEPTANCE_PLAN.md)
 - [歌词打轴与ニコカラ能力评估](docs/KARAOKE_AUTHORING_ASSESSMENT.md)
+- [歌词打轴与ニコカラ工作区规格](docs/KARAOKE_AUTHORING_SPEC.md)
+- [歌词打轴三方案与已采用方案 B](docs/mockups/karaoke-workspace-options.html)
 - [设计系统](docs/DESIGN_SYSTEM.md)
 - [模型策略](docs/MODEL_STRATEGY.md)
 - [后端子进程协议](docs/BACKEND_PROTOCOL.md)

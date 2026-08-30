@@ -173,3 +173,16 @@
 - ニコカラメーカー 3 在 Windows 11 ARM 虚拟机中的实际表现；官方明确不支持 Arm，因此不应把可运行视为既定事实。
 - 现有工具对中文、上海话、韩语歌词的逐字ワイプ和字体回退体验。
 - 自动人声分离是否属于用户所说的「做ニコカラ」。
+
+## 8. 实施结果（2026-08-30）
+
+评估阶段确认的独立工作区路线已经转入实现：
+
+- 规格：`docs/KARAOKE_AUTHORING_SPEC.md`。
+- 三方案与采用基线：`docs/mockups/karaoke-workspace-options.html`，采用方案 B。
+- 原生实现：`KaraokeDocument.swift`、`KaraokeViewModel.swift`、`KaraokeWorkspaceView.swift`。
+- 后端实现：`backend/src/multi_asr_backend/karaoke.py`。
+- 工程/历史：`.asrproj` v2 和 SQLite 歌词工作副本/修订。
+- 格式：TXT/LRC/ASS/JSON 导入，ASS/增强 LRC/JSON 导出，FFmpeg/libass MP4/MOV 成片。
+
+按用户要求，本轮没有运行测试、构建、真实日文样本、真实 FFmpeg 成片或原生视觉验收；因此这里只表示代码接入完成，不表示运行验收通过。原评估中的 Aegisub M5 兼容性仍未验证，但已经不再阻塞 Multi-ASR 自身实现。

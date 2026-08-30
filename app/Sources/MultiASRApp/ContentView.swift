@@ -28,6 +28,7 @@ struct ContentView: View {
     @ObservedObject private var runtime: AppRuntime
     @ObservedObject private var viewModel: AppViewModel
     @ObservedObject private var realtime: RealtimeViewModel
+    @ObservedObject private var karaoke: KaraokeViewModel
     @ObservedObject private var memoryPressure: MemoryPressureMonitor
     @ObservedObject private var applicationShortcuts: ApplicationShortcutManager
     @ObservedObject private var preferences: AppPreferences
@@ -55,6 +56,7 @@ struct ContentView: View {
         _runtime = ObservedObject(wrappedValue: runtime)
         _viewModel = ObservedObject(wrappedValue: runtime.fileViewModel)
         _realtime = ObservedObject(wrappedValue: runtime.realtimeViewModel)
+        _karaoke = ObservedObject(wrappedValue: runtime.karaokeViewModel)
         _memoryPressure = ObservedObject(wrappedValue: runtime.memoryPressure)
         _applicationShortcuts = ObservedObject(wrappedValue: runtime.applicationShortcuts)
         _preferences = ObservedObject(wrappedValue: runtime.preferences)
@@ -128,6 +130,9 @@ struct ContentView: View {
         .onChange(of: viewModel.segments.map(\.id)) { _, _ in
             Task { sentenceBoundaries = await viewModel.storedSentenceBoundaries() }
         }
+        .onChange(of: viewModel.documentID) { _, _ in
+            Task { await karaoke.attachPendingLyricsIfNeeded() }
+        }
         .alert(
             "无法完成操作",
             isPresented: Binding(
@@ -145,6 +150,7 @@ struct ContentView: View {
         List {
             sidebarButton("文件转录", systemImage: "doc.text", section: .fileTranscription)
             sidebarButton("实时转录", systemImage: "waveform.badge.mic", section: .realtime)
+            sidebarButton("歌词打轴", systemImage: "music.note.list", section: .karaoke)
             sidebarButton("历史记录", systemImage: "clock.arrow.circlepath", section: .history)
             sidebarButton("模型管理", systemImage: "shippingbox", section: .models)
             Divider()
@@ -214,6 +220,14 @@ struct ContentView: View {
             workspace
         case .realtime:
             RealtimeWorkspaceView(realtime: realtime, accent: accent)
+        case .karaoke:
+            KaraokeWorkspaceView(
+                karaoke: karaoke,
+                fileViewModel: viewModel,
+                playback: playback,
+                accent: accent
+            )
+            .task { await karaoke.loadStoredProjectIfAvailable() }
         case .history:
             HistoryWorkspaceView(
                 fileViewModel: viewModel,
@@ -1242,14 +1256,15 @@ struct ContentView: View {
     }
 
     private func handleApplicationCommand(_ command: ApplicationCommandEvent) {
-        guard runtime.selectedSection == .fileTranscription else { return }
+        guard runtime.selectedSection == .fileTranscription
+                || runtime.selectedSection == .karaoke else { return }
         switch command {
         case .saveProject:
             saveProject(forceSaveAs: false)
         case .saveProjectAs:
             saveProject(forceSaveAs: true)
         case .export:
-            presentExportSavePanel()
+            if runtime.selectedSection == .fileTranscription { presentExportSavePanel() }
         case .selectPreviousItem:
             selectAdjacentItem(forward: false)
         case .selectNextItem:
@@ -1363,7 +1378,9 @@ struct ContentView: View {
     private func writeProject(to url: URL, completion: ((Bool) -> Void)? = nil) {
         Task {
             do {
-                let project = try await viewModel.projectDocumentSnapshot()
+                let project = try await viewModel.projectDocumentSnapshot(
+                    karaoke: karaoke.project.lines.isEmpty ? nil : karaoke.project
+                )
                 try project.encodedData().write(to: url, options: .atomic)
                 completion?(true)
             } catch {
@@ -1463,6 +1480,7 @@ struct ContentView: View {
         Task {
             do {
                 try await viewModel.importProjectDocument(project, mediaURL: mediaURL)
+                await karaoke.load(project: project.karaoke)
                 currentProjectURL = projectURL
                 sentenceBoundaries = Dictionary(
                     uniqueKeysWithValues: project.sentences.map { ($0.id, $0.boundary) }
@@ -1582,6 +1600,9 @@ struct ContentView: View {
             viewModel.errorMessage = "仅支持本地音频文件或含音轨视频。"
             return false
         }
+        let preserveUnattachedLyrics = viewModel.importedURL == nil
+            && !karaoke.project.lines.isEmpty
+        karaoke.prepareForMediaImport(preserveUnattachedLyrics: preserveUnattachedLyrics)
         playback.load(url)
         viewModel.importFile(url)
         currentProjectURL = nil

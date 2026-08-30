@@ -249,7 +249,7 @@ extension AppViewModel {
         )
     }
 
-    func projectDocumentSnapshot() async throws -> ProjectDocument {
+    func projectDocumentSnapshot(karaoke: KaraokeProject? = nil) async throws -> ProjectDocument {
         guard let importedURL else {
             throw CocoaError(.fileNoSuchFile)
         }
@@ -270,7 +270,8 @@ extension AppViewModel {
             ),
             paragraphs: structure.paragraphs,
             sentences: structure.sentences,
-            words: structure.words.isEmpty ? nil : structure.words
+            words: structure.words.isEmpty ? nil : structure.words,
+            karaoke: karaoke
         )
     }
 

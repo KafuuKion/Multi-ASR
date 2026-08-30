@@ -247,6 +247,37 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/p
 - `invalid_output_target`
 - `output_failed`
 
+### `karaoke.export`
+
+用途：从完整 `KaraokeProject` JSON 确定性导出 ASS、增强 LRC 或可继续编辑的 JSON，不加载 MLX。
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend karaoke.export karaoke.json --format ass --output song.ass
+```
+
+输入包含 `lines`、`units`、`singers`、`style` 和 `preview`。ASS 为每个歌手生成 Style；只有边界状态为 `aligned` 或 `manual` 的演唱单元才写 `\kf` 厘秒标签，最后一个单元吸收舍入差。增强 LRC 使用行级 `[mm:ss.xx]` 和词级 `<mm:ss.xx>`。默认拒绝已存在文件；用户在原生保存窗口确认后才传 `--overwrite`。成功返回 `karaoke.export.result`；失败返回 `karaoke.error`。
+
+### `karaoke.render`
+
+用途：生成临时 ASS，使用本机 FFmpeg/libass 将ワイプ字幕烧录到视频，并以 H.264/AAC 输出 MP4 或 MOV；不加载 MLX。
+
+```bash
+PYTHONPATH=backend/src python3.12 -m multi_asr_backend karaoke.render karaoke.json --media song.mp4 --output song-karaoke.mp4
+```
+
+后端向 FFmpeg 传 `-nostdin`，输出先写到临时目录，完整成功后再原子移动到目标。Swift 终止 invocation 时，后端同时终止 FFmpeg、清理临时目录、返回 `karaoke.canceled` 并以状态码 `130` 结束。成功返回 `karaoke.render.result`。当前错误码：
+
+- `input_not_found`
+- `invalid_input`
+- `invalid_timeline`
+- `invalid_format`
+- `media_not_found`
+- `ffmpeg_missing`
+- `render_failed`
+- `output_exists`
+- `invalid_output`
+- `output_failed`
+
 ## 4. 下一批协议
 
 当前一命令一进程模式已通过进程生命周期实现取消，并保持 ASR 与 ForcedAligner 不共存。后续协议包括：

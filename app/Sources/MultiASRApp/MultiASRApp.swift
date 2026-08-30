@@ -74,6 +74,8 @@ private struct MultiASRCommands: Commands {
                 .keyboardShortcut("4", modifiers: .command)
             Button("设置") { runtime.perform(.selectWorkspace(.settings)) }
                 .keyboardShortcut("5", modifiers: .command)
+            Button("歌词打轴") { runtime.perform(.selectWorkspace(.karaoke)) }
+                .keyboardShortcut("6", modifiers: .command)
         }
 
         CommandMenu("条目") {

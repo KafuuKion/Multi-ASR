@@ -218,6 +218,7 @@ struct BackendClient: Sendable {
     func start(arguments: [String]) -> BackendInvocation {
         let processHandle = BackendProcessHandle()
         let configuration = configuration
+        let command = arguments.first
         let stream = AsyncThrowingStream<BackendMessage, Error> { continuation in
             continuation.onTermination = { termination in
                 if case .cancelled = termination {
@@ -259,7 +260,7 @@ struct BackendClient: Sendable {
                             do {
                                 let message = try decoder.decode(BackendMessage.self, from: lineData)
                                 receivedProtocolFailure = receivedProtocolFailure || message.event.hasSuffix(".error")
-                                receivedCancellation = receivedCancellation || message.event == "transcription.canceled"
+                                receivedCancellation = receivedCancellation || message.event.hasSuffix(".canceled")
                                 continuation.yield(message)
                             } catch {
                                 let line = String(decoding: lineData, as: UTF8.self)
@@ -270,7 +271,7 @@ struct BackendClient: Sendable {
                     if !pending.isEmpty {
                         let message = try decoder.decode(BackendMessage.self, from: pending)
                         receivedProtocolFailure = receivedProtocolFailure || message.event.hasSuffix(".error")
-                        receivedCancellation = receivedCancellation || message.event == "transcription.canceled"
+                        receivedCancellation = receivedCancellation || message.event.hasSuffix(".canceled")
                         continuation.yield(message)
                     }
 
@@ -282,7 +283,7 @@ struct BackendClient: Sendable {
                             BackendMessage(
                                 values: [
                                     "protocolVersion": .number(1),
-                                    "event": .string("transcription.canceled"),
+                                    "event": .string(command == "karaoke.render" ? "karaoke.canceled" : "transcription.canceled"),
                                     "reason": .string("user"),
                                 ]
                             )

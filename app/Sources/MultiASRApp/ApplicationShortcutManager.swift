@@ -5,12 +5,16 @@ enum ApplicationCommandShortcutAction: Equatable, Sendable {
     case selectPreviousItem
     case selectNextItem
     case insertItemAfter
+    case undo
+    case redo
 
     var commandEvent: ApplicationCommandEvent {
         switch self {
         case .selectPreviousItem: .selectPreviousItem
         case .selectNextItem: .selectNextItem
         case .insertItemAfter: .insertItemAfter
+        case .undo: .undo
+        case .redo: .redo
         }
     }
 }
@@ -43,6 +47,12 @@ final class ApplicationCommandShortcutManager {
         isTextInputFocused: Bool
     ) -> ApplicationCommandShortcutAction? {
         let relevantModifiers = modifiers.intersection([.shift, .control, .option, .command])
+        if keyCode == 6 {
+            guard !isTextInputFocused else { return nil }
+            if relevantModifiers == .command { return .undo }
+            if relevantModifiers == [.command, .shift] { return .redo }
+            return nil
+        }
         guard relevantModifiers == .command else { return nil }
         if isTextInputFocused, keyCode == 123 || keyCode == 124 {
             return nil

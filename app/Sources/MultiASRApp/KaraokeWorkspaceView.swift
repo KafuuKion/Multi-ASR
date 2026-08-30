@@ -11,6 +11,7 @@ struct KaraokeWorkspaceView: View {
 
     @State private var showingLyricsImporter = false
     @State private var unitLevel = KaraokeUnitLevel.word
+    @State private var pendingLossyExport: KaraokeLossyExport?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -22,10 +23,20 @@ struct KaraokeWorkspaceView: View {
                     VSplitView {
                         preview
                             .frame(minHeight: 270)
+                            .overlay(alignment: .bottom) {
+                                WorkspaceSplitHandle(dragAxis: .vertical)
+                                    .allowsHitTesting(false)
+                                    .offset(y: 6)
+                            }
                         editor
                             .frame(minHeight: 310)
                     }
                     .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.PreviewEditor"))
+                    .overlay(alignment: .trailing) {
+                        WorkspaceSplitHandle(dragAxis: .horizontal)
+                            .allowsHitTesting(false)
+                            .offset(x: 6)
+                    }
                     inspector
                         .frame(minWidth: 280, idealWidth: 310, maxWidth: 360)
                 }
@@ -45,6 +56,27 @@ struct KaraokeWorkspaceView: View {
             case let .failure(error):
                 fileViewModel.errorMessage = error.localizedDescription
             }
+        }
+        .confirmationDialog(
+            "当前输出路径不会完整保留预览样式",
+            isPresented: Binding(
+                get: { pendingLossyExport != nil },
+                set: { if !$0 { pendingLossyExport = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("继续输出") {
+                let pending = pendingLossyExport
+                pendingLossyExport = nil
+                switch pending {
+                case .ass: presentSubtitlePanel(format: "ass")
+                case .video: presentVideoPanel()
+                case nil: break
+                }
+            }
+            Button("取消", role: .cancel) { pendingLossyExport = nil }
+        } message: {
+            Text("ASS 与当前 MP4/MOV 成片都会把渐变压成第一个色标，并忽略渐变角度、阴影角度、模糊、Gamma 及未唱状态的独立描边/阴影。歌词 JSON 会完整保存这些参数。")
         }
     }
 
@@ -72,11 +104,11 @@ struct KaraokeWorkspaceView: View {
                 showingLyricsImporter = true
             }
             Menu("导出 / 成片", systemImage: "square.and.arrow.up") {
-                Button("导出 ASS 字幕…") { presentSubtitlePanel(format: "ass") }
+                Button("导出 ASS 字幕…") { pendingLossyExport = .ass }
                 Button("导出增强 LRC…") { presentSubtitlePanel(format: "lrc") }
                 Button("导出歌词 JSON…") { presentSubtitlePanel(format: "json") }
                 Divider()
-                Button("生成 MP4 / MOV…") { presentVideoPanel() }
+                Button("生成 MP4 / MOV…") { pendingLossyExport = .video }
                     .disabled(!hasVideoMedia || karaoke.project.lines.isEmpty)
             }
             .buttonStyle(.borderedProminent)
@@ -173,13 +205,11 @@ struct KaraokeWorkspaceView: View {
                 KaraokeWipeText(
                     text: line.text,
                     progress: karaoke.wipeProgress(for: line, at: playback.currentTimeSeconds),
-                    baseColor: Color(karaokeHex: singer?.baseColorHex ?? "#F5F7F8"),
-                    wipeColor: Color(karaokeHex: singer?.wipeColorHex ?? "#35C7C3"),
+                    unsungStyle: singer?.unsungStyle ?? KaraokeSinger.defaultSinger.unsungStyle,
+                    sungStyle: singer?.sungStyle ?? KaraokeSinger.defaultSinger.sungStyle,
                     fontName: karaoke.project.style.fontName,
                     fontSize: karaoke.project.style.fontSize,
-                    isBold: karaoke.project.style.isBold,
-                    outlineWidth: karaoke.project.style.outlineWidth,
-                    shadowDepth: karaoke.project.style.shadowDepth
+                    isBold: karaoke.project.style.isBold
                 )
                 if karaoke.project.preview.showsRomanization {
                     let romanization = units.map(\.romanization).filter { !$0.isEmpty }.joined(separator: " ")
@@ -206,7 +236,13 @@ struct KaraokeWorkspaceView: View {
             playerBar
             Divider()
             HSplitView {
-                lineList.frame(minWidth: 400)
+                lineList
+                    .frame(minWidth: 400)
+                    .overlay(alignment: .trailing) {
+                        WorkspaceSplitHandle(dragAxis: .horizontal)
+                            .allowsHitTesting(false)
+                            .offset(x: 6)
+                    }
                 unitTimeline.frame(minWidth: 340)
             }
             .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.LineUnits"))
@@ -405,7 +441,7 @@ struct KaraokeWorkspaceView: View {
     private var singerInspector: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("歌手角色").font(.headline)
+                Text("歌手角色与配色").font(.headline)
                 Spacer()
                 Button("新增", systemImage: "plus") { karaoke.addSinger() }.labelStyle(.iconOnly)
             }
@@ -418,37 +454,171 @@ struct KaraokeWorkspaceView: View {
                 }
             }
             ForEach(karaoke.project.singers) { singer in
-                VStack(spacing: 6) {
-                    HStack {
-                        Text(singer.name).font(.caption.bold())
-                        Spacer()
-                        if singer.id != KaraokeSinger.defaultSinger.id {
-                            Button(role: .destructive) { karaoke.removeSinger(singer.id) } label: {
-                                Image(systemName: "trash")
-                            }
-                            .buttonStyle(.plain).help("删除歌手角色")
-                        }
-                    }
-                    TextField("名称", text: Binding(
-                        get: { karaoke.project.singers.first(where: { $0.id == singer.id })?.name ?? singer.name },
-                        set: { karaoke.updateSinger(id: singer.id, name: $0) }
-                    ))
-                    HStack {
-                        Circle().fill(Color(karaokeHex: singer.baseColorHex)).frame(width: 14, height: 14)
-                        TextField("未唱颜色", text: Binding(
-                            get: { karaoke.project.singers.first(where: { $0.id == singer.id })?.baseColorHex ?? singer.baseColorHex },
-                            set: { karaoke.updateSinger(id: singer.id, base: $0) }
-                        ))
-                        Circle().fill(Color(karaokeHex: singer.wipeColorHex)).frame(width: 14, height: 14)
-                        TextField("已唱颜色", text: Binding(
-                            get: { karaoke.project.singers.first(where: { $0.id == singer.id })?.wipeColorHex ?? singer.wipeColorHex },
-                            set: { karaoke.updateSinger(id: singer.id, wipe: $0) }
-                        ))
-                    }
-                }
+                singerPaletteCard(singer)
             }
         }
         .karaokeCard()
+    }
+
+    private func singerPaletteCard(_ singer: KaraokeSinger) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(singer.name).font(.caption.bold())
+                Spacer()
+                if singer.id != KaraokeSinger.defaultSinger.id {
+                    Button(role: .destructive) { karaoke.removeSinger(singer.id) } label: {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.plain).help("删除歌手角色")
+                }
+            }
+            TextField("名称", text: Binding(
+                get: {
+                    karaoke.project.singers.first(where: { $0.id == singer.id })?.name
+                        ?? singer.name
+                },
+                set: { karaoke.updateSinger(id: singer.id, name: $0) }
+            ))
+            KaraokeAccentEditor(accentHex: singer.accentColorHex) { value in
+                karaoke.updateSingerAccent(id: singer.id, accentHex: value)
+            }
+            Toggle("主色变化时自动计算细则", isOn: Binding(
+                get: {
+                    karaoke.project.singers.first(where: { $0.id == singer.id })?
+                        .automaticallyDerivesPalette ?? singer.automaticallyDerivesPalette
+                },
+                set: { karaoke.setSingerAutomaticDerivation(id: singer.id, enabled: $0) }
+            ))
+            HStack {
+                Button("重新计算当前角色", systemImage: "arrow.clockwise") {
+                    karaoke.recalculateSingerPalette(id: singer.id)
+                }
+                .controlSize(.small)
+                Spacer()
+                paletteSummary(singer.unsungStyle)
+                Image(systemName: "arrow.right").foregroundStyle(.tertiary)
+                paletteSummary(singer.sungStyle)
+            }
+            Text("重新计算会替换当前角色的配色，可用 ⌘Z 撤销。")
+                .font(.caption2).foregroundStyle(.secondary)
+            DisclosureGroup(KaraokeVocalState.unsung.label) {
+                singerVisualStateEditor(singer: singer, state: .unsung)
+                    .padding(.top, 6)
+            }
+            DisclosureGroup(KaraokeVocalState.sung.label) {
+                singerVisualStateEditor(singer: singer, state: .sung)
+                    .padding(.top, 6)
+            }
+        }
+        .padding(9)
+        .background(
+            Color(nsColor: .textBackgroundColor).opacity(0.32),
+            in: .rect(cornerRadius: 11)
+        )
+    }
+
+    private func paletteSummary(_ style: KaraokeVisualState) -> some View {
+        HStack(spacing: 3) {
+            RoundedRectangle(cornerRadius: 3)
+                .fill(Color(karaokeHex: style.fill.representativeColorHex))
+                .frame(width: 15, height: 15)
+            RoundedRectangle(cornerRadius: 3)
+                .fill(Color(karaokeHex: style.outline.paint.representativeColorHex))
+                .frame(width: 15, height: 15)
+            RoundedRectangle(cornerRadius: 3)
+                .fill(Color(karaokeHex: style.shadow.paint.representativeColorHex))
+                .frame(width: 15, height: 15)
+        }
+    }
+
+    private func singerVisualStateEditor(
+        singer: KaraokeSinger,
+        state: KaraokeVocalState
+    ) -> some View {
+        let visual = state == .unsung ? singer.unsungStyle : singer.sungStyle
+        return VStack(alignment: .leading, spacing: 8) {
+            KaraokePaintEditor(title: "文字", paint: visual.fill) { paint in
+                karaoke.updateSingerVisualState(id: singer.id, state: state) { $0.fill = paint }
+            }
+            Divider()
+            Stepper(
+                "描边宽度 \(visual.outline.width, specifier: "%.1f") pt",
+                value: Binding(
+                    get: { visual.outline.width },
+                    set: { value in
+                        karaoke.updateSingerVisualState(id: singer.id, state: state) {
+                            $0.outline.width = value
+                        }
+                    }
+                ),
+                in: 0...10,
+                step: 0.5
+            )
+            KaraokePaintEditor(title: "描边", paint: visual.outline.paint) { paint in
+                karaoke.updateSingerVisualState(id: singer.id, state: state) {
+                    $0.outline.paint = paint
+                }
+            }
+            Divider()
+            Stepper(
+                "阴影距离 \(visual.shadow.distance, specifier: "%.1f") pt",
+                value: Binding(
+                    get: { visual.shadow.distance },
+                    set: { value in
+                        karaoke.updateSingerVisualState(id: singer.id, state: state) {
+                            $0.shadow.distance = value
+                        }
+                    }
+                ),
+                in: 0...20,
+                step: 0.5
+            )
+            Stepper(
+                "阴影角度 \(visual.shadow.angleDegrees, specifier: "%.0f")°",
+                value: Binding(
+                    get: { visual.shadow.angleDegrees },
+                    set: { value in
+                        karaoke.updateSingerVisualState(id: singer.id, state: state) {
+                            $0.shadow.angleDegrees = value
+                        }
+                    }
+                ),
+                in: 0...360,
+                step: 5
+            )
+            Stepper(
+                "阴影模糊 \(visual.shadow.blurRadius, specifier: "%.1f") pt",
+                value: Binding(
+                    get: { visual.shadow.blurRadius },
+                    set: { value in
+                        karaoke.updateSingerVisualState(id: singer.id, state: state) {
+                            $0.shadow.blurRadius = value
+                        }
+                    }
+                ),
+                in: 0...20,
+                step: 0.5
+            )
+            Stepper(
+                "阴影 Gamma \(visual.shadow.gamma, specifier: "%.2f")",
+                value: Binding(
+                    get: { visual.shadow.gamma },
+                    set: { value in
+                        karaoke.updateSingerVisualState(id: singer.id, state: state) {
+                            $0.shadow.gamma = value
+                        }
+                    }
+                ),
+                in: 0.2...3,
+                step: 0.1
+            )
+            KaraokePaintEditor(title: "阴影", paint: visual.shadow.paint) { paint in
+                karaoke.updateSingerVisualState(id: singer.id, state: state) {
+                    $0.shadow.paint = paint
+                }
+            }
+        }
+        .font(.caption)
     }
 
     private var styleInspector: some View {
@@ -470,24 +640,6 @@ struct KaraokeWorkspaceView: View {
                 get: { karaoke.project.style.isBold },
                 set: { value in karaoke.updateStyle { $0.isBold = value } }
             ))
-            Stepper(
-                "描边 \(karaoke.project.style.outlineWidth, specifier: "%.1f")",
-                value: Binding(
-                    get: { karaoke.project.style.outlineWidth },
-                    set: { value in karaoke.updateStyle { $0.outlineWidth = value } }
-                ),
-                in: 0...8,
-                step: 0.5
-            )
-            Stepper(
-                "阴影 \(karaoke.project.style.shadowDepth, specifier: "%.1f")",
-                value: Binding(
-                    get: { karaoke.project.style.shadowDepth },
-                    set: { value in karaoke.updateStyle { $0.shadowDepth = value } }
-                ),
-                in: 0...8,
-                step: 0.5
-            )
             Picker("位置", selection: Binding(
                 get: { karaoke.project.style.verticalPosition },
                 set: { value in karaoke.updateStyle { $0.verticalPosition = value } }
@@ -573,6 +725,12 @@ struct KaraokeWorkspaceView: View {
                     Button("取消输出", systemImage: "stop.circle") { karaoke.cancelOutput() }
                 }
             }
+            Label(
+                "ASS 与 MP4/MOV 使用同一降级路径：渐变取首色，阴影高级参数及未唱状态独立描边/阴影不保留；歌词 JSON 完整保留。",
+                systemImage: "exclamationmark.triangle"
+            )
+            .font(.caption)
+            .foregroundStyle(.orange)
             if !hasVideoMedia {
                 Label("当前媒体没有可用于成片的视频画面；仍可导出字幕。", systemImage: "info.circle")
                     .font(.caption).foregroundStyle(.secondary)
@@ -648,6 +806,65 @@ struct KaraokeWorkspaceView: View {
     }
 }
 
+private enum KaraokeLossyExport {
+    case ass
+    case video
+}
+
+private struct KaraokeAccentEditor: View {
+    let accentHex: String
+    let onCommit: (String) -> Void
+
+    @State private var draft: String
+    @FocusState private var isFocused: Bool
+
+    init(accentHex: String, onCommit: @escaping (String) -> Void) {
+        self.accentHex = accentHex
+        self.onCommit = onCommit
+        _draft = State(initialValue: accentHex)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Circle()
+                    .fill(Color(karaokeHex: normalizedDraft ?? accentHex))
+                    .frame(width: 18, height: 18)
+                TextField("主色 #RRGGBB", text: $draft)
+                    .focused($isFocused)
+                    .onSubmit(commitIfValid)
+            }
+            if normalizedDraft == nil {
+                Text("请输入 6 位十六进制颜色，例如 #35C7C3。")
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+            }
+        }
+        .onChange(of: isFocused) { _, focused in
+            if !focused { commitIfValid() }
+        }
+        .onChange(of: accentHex) { _, value in
+            if !isFocused { draft = value }
+        }
+    }
+
+    private var normalizedDraft: String? {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let digits = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
+        let hexadecimal = CharacterSet(charactersIn: "0123456789ABCDEFabcdef")
+        guard digits.count == 6,
+              digits.unicodeScalars.allSatisfy(hexadecimal.contains)
+        else { return nil }
+        return "#" + digits.uppercased()
+    }
+
+    private func commitIfValid() {
+        guard let normalizedDraft else { return }
+        draft = normalizedDraft
+        if normalizedDraft != accentHex { onCommit(normalizedDraft) }
+    }
+}
+
 private struct KaraokeLineRow: View {
     let line: KaraokeLine
     let isSelected: Bool
@@ -671,7 +888,11 @@ private struct KaraokeLineRow: View {
                 onCommit: onBoundaryChange
             )
             .frame(width: 150)
-            TextField("歌词正文", text: Binding(get: { line.text }, set: onTextChange), axis: .vertical)
+            TextField(
+                "歌词正文",
+                text: Binding(get: { line.text }, set: { onTextChange($0) }),
+                axis: .vertical
+            )
                 .textFieldStyle(.plain)
                 .lineLimit(1...3)
             Text(stateLabel).font(.caption2.bold())
@@ -713,44 +934,202 @@ private struct KaraokeVideoSurface: NSViewRepresentable {
     }
 }
 
+private struct KaraokePaintEditor: View {
+    let title: String
+    let paint: KaraokePaint
+    let onChange: (KaraokePaint) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).font(.caption.bold())
+                Spacer()
+                Picker("类型", selection: Binding(
+                    get: { paint.kind },
+                    set: { kind in
+                        var next = paint
+                        next.kind = kind
+                        if kind == .linearGradient, next.gradientStops.count < 2 {
+                            next.gradientStops = [
+                                KaraokeGradientStop(colorHex: next.solidColorHex, location: 0),
+                                KaraokeGradientStop(colorHex: next.solidColorHex, location: 1),
+                            ]
+                        }
+                        onChange(next)
+                    }
+                )) {
+                    ForEach(KaraokePaintKind.allCases) { kind in
+                        Text(kind.label).tag(kind)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 106)
+            }
+            if paint.kind == .solid {
+                HStack {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color(karaokeHex: paint.solidColorHex))
+                        .frame(width: 20, height: 20)
+                    TextField("#RRGGBB", text: Binding(
+                        get: { paint.solidColorHex },
+                        set: { value in
+                            var next = paint
+                            next.solidColorHex = value
+                            onChange(next)
+                        }
+                    ))
+                }
+            } else {
+                ForEach(0..<2, id: \.self) { index in
+                    let stop = gradientStop(at: index)
+                    HStack {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color(karaokeHex: stop.colorHex))
+                            .frame(width: 20, height: 20)
+                        TextField("色标 \(index + 1)", text: Binding(
+                            get: { gradientStop(at: index).colorHex },
+                            set: { value in updateGradientStop(at: index, colorHex: value) }
+                        ))
+                    }
+                }
+                Stepper(
+                    "渐变角度 \(paint.angleDegrees, specifier: "%.0f")°",
+                    value: Binding(
+                        get: { paint.angleDegrees },
+                        set: { value in
+                            var next = paint
+                            next.angleDegrees = value
+                            onChange(next)
+                        }
+                    ),
+                    in: 0...360,
+                    step: 5
+                )
+            }
+        }
+    }
+
+    private func gradientStop(at index: Int) -> KaraokeGradientStop {
+        if paint.gradientStops.indices.contains(index) { return paint.gradientStops[index] }
+        return KaraokeGradientStop(colorHex: paint.solidColorHex, location: Double(index))
+    }
+
+    private func updateGradientStop(at index: Int, colorHex: String) {
+        var next = paint
+        while next.gradientStops.count < 2 {
+            next.gradientStops.append(
+                KaraokeGradientStop(
+                    colorHex: next.solidColorHex,
+                    location: Double(next.gradientStops.count)
+                )
+            )
+        }
+        next.gradientStops[index].colorHex = colorHex
+        next.gradientStops[index].location = Double(index)
+        onChange(next)
+    }
+}
+
 private struct KaraokeWipeText: View {
     let text: String
     let progress: Double
-    let baseColor: Color
-    let wipeColor: Color
+    let unsungStyle: KaraokeVisualState
+    let sungStyle: KaraokeVisualState
     let fontName: String
     let fontSize: Double
     let isBold: Bool
-    let outlineWidth: Double
-    let shadowDepth: Double
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                styledText.foregroundStyle(baseColor)
-                styledText
-                    .foregroundStyle(wipeColor)
-                    .mask {
-                        HStack(spacing: 0) {
-                            Rectangle()
-                                .frame(width: geometry.size.width * min(max(progress, 0), 1))
-                            Spacer(minLength: 0)
-                        }
+                KaraokeStyledTextLayer(
+                    text: text,
+                    style: unsungStyle,
+                    fontName: fontName,
+                    fontSize: fontSize,
+                    isBold: isBold
+                )
+                KaraokeStyledTextLayer(
+                    text: text,
+                    style: sungStyle,
+                    fontName: fontName,
+                    fontSize: fontSize,
+                    isBold: isBold
+                )
+                .mask {
+                    HStack(spacing: 0) {
+                        Rectangle()
+                            .frame(width: geometry.size.width * min(max(progress, 0), 1))
+                        Spacer(minLength: 0)
                     }
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
         .frame(height: max(56, fontSize * 1.55))
     }
+}
 
-    private var styledText: some View {
+private struct KaraokeStyledTextLayer: View {
+    let text: String
+    let style: KaraokeVisualState
+    let fontName: String
+    let fontSize: Double
+    let isBold: Bool
+
+    var body: some View {
+        let radians = style.shadow.angleDegrees * .pi / 180
+        let shadowX = cos(radians) * style.shadow.distance
+        let shadowY = sin(radians) * style.shadow.distance
+        ZStack {
+            paintedText(style.shadow.paint)
+                .blur(radius: max(0, style.shadow.blurRadius))
+                .offset(x: shadowX, y: shadowY)
+                .opacity(pow(0.68, max(0.2, style.shadow.gamma)))
+            ForEach(0..<8, id: \.self) { index in
+                let angle = Double(index) * .pi / 4
+                paintedText(style.outline.paint)
+                    .offset(
+                        x: cos(angle) * style.outline.width,
+                        y: sin(angle) * style.outline.width
+                    )
+            }
+            paintedText(style.fill)
+        }
+    }
+
+    private func paintedText(_ paint: KaraokePaint) -> some View {
         Text(text)
             .font(.custom(fontName, size: fontSize).weight(isBold ? .bold : .regular))
             .lineLimit(1)
             .minimumScaleFactor(0.45)
-            .shadow(color: .black, radius: max(1, outlineWidth), x: 0, y: 0)
-            .shadow(color: .black, radius: max(0, shadowDepth), x: 0, y: shadowDepth)
+            .foregroundStyle(shapeStyle(paint))
             .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    private func shapeStyle(_ paint: KaraokePaint) -> AnyShapeStyle {
+        if paint.kind == .solid {
+            return AnyShapeStyle(Color(karaokeHex: paint.solidColorHex))
+        }
+        let radians = paint.angleDegrees * .pi / 180
+        let dx = cos(radians) * 0.5
+        let dy = sin(radians) * 0.5
+        let stops = paint.gradientStops.isEmpty
+            ? [KaraokeGradientStop(colorHex: paint.solidColorHex, location: 0)]
+            : paint.gradientStops
+        return AnyShapeStyle(
+            LinearGradient(
+                stops: stops.map {
+                    Gradient.Stop(
+                        color: Color(karaokeHex: $0.colorHex),
+                        location: min(max($0.location, 0), 1)
+                    )
+                },
+                startPoint: UnitPoint(x: 0.5 - dx, y: 0.5 - dy),
+                endPoint: UnitPoint(x: 0.5 + dx, y: 0.5 + dy)
+            )
+        )
     }
 }
 

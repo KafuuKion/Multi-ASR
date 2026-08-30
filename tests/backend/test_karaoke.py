@@ -101,5 +101,62 @@ class KaraokeExportTests(unittest.TestCase):
         self.assertIn('"lines"', output.read_text(encoding="utf-8"))
 
 
+    def test_ass_flattens_advanced_singer_style_to_representative_colours(self) -> None:
+        data = json.loads(self.input.read_text(encoding="utf-8"))
+        data["singers"][0].update(
+            {
+                "unsungStyle": {
+                    "fill": {
+                        "kind": "linearGradient",
+                        "solidColorHex": "#E2E9E9",
+                        "gradientStops": [
+                            {"colorHex": "#112233", "location": 0},
+                            {"colorHex": "#445566", "location": 1},
+                        ],
+                        "angleDegrees": 90,
+                    }
+                },
+                "sungStyle": {
+                    "fill": {
+                        "kind": "solid",
+                        "solidColorHex": "#35C7C3",
+                        "gradientStops": [],
+                        "angleDegrees": 0,
+                    },
+                    "outline": {
+                        "width": 4.5,
+                        "paint": {
+                            "kind": "solid",
+                            "solidColorHex": "#123456",
+                            "gradientStops": [],
+                            "angleDegrees": 0,
+                        },
+                    },
+                    "shadow": {
+                        "distance": 6,
+                        "angleDegrees": 135,
+                        "blurRadius": 3,
+                        "gamma": 1.2,
+                        "paint": {
+                            "kind": "solid",
+                            "solidColorHex": "#654321",
+                            "gradientStops": [],
+                            "angleDegrees": 0,
+                        },
+                    },
+                },
+            }
+        )
+        self.input.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        output = self.root / "advanced.ass"
+        write_karaoke_export(self.input, output=output, export_format="ass")
+        rendered = output.read_text(encoding="utf-8")
+        self.assertIn("gradients and shadow gamma are flattened", rendered)
+        self.assertIn("&H00332211", rendered)
+        self.assertIn("&H00563412", rendered)
+        self.assertIn("&H00214365", rendered)
+        self.assertIn(",4.5,6,", rendered)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7,9 +7,12 @@ enum TranscriptMergeDirection: Sendable {
 
 extension AppViewModel {
     func storedSentenceBoundaries() async -> [String: ProjectTextBoundary] {
+        if !sentenceBoundaries.isEmpty { return sentenceBoundaries }
         guard let store, let documentID,
               let structure = try? await store.loadStructure(documentID: documentID) else { return [:] }
-        return Dictionary(uniqueKeysWithValues: structure.sentences.map { ($0.id, $0.boundary) })
+        let loaded = Dictionary(uniqueKeysWithValues: structure.sentences.map { ($0.id, $0.boundary) })
+        sentenceBoundaries = loaded
+        return loaded
     }
 
     func markSentenceTimingsStale(paragraphID: String) async {
@@ -18,6 +21,7 @@ extension AppViewModel {
         for index in structure.sentences.indices where structure.sentences[index].paragraphID == paragraphID {
             structure.sentences[index].boundary.state = structure.sentences[index].boundary.startSeconds == nil
                 ? .unresolved : .stale
+            sentenceBoundaries[structure.sentences[index].id] = structure.sentences[index].boundary
         }
         try? await store.replaceStructure(documentID: documentID, structure: structure)
     }
@@ -28,10 +32,12 @@ extension AppViewModel {
             errorMessage = "结束时间必须不早于开始时间。"
             return
         }
+        beginImmediateTranscriptEdit()
         hasUserEdits = true
         segments[index].startSeconds = startSeconds
         segments[index].endSeconds = endSeconds
         segments[index].timingState = .manual
+        finishImmediateTranscriptEdit(actionName: "修改段落时间")
         Task {
             if let store, let documentID {
                 try? await store.updateParagraphTiming(
@@ -60,15 +66,19 @@ extension AppViewModel {
             errorMessage = "结束时间必须不早于开始时间。"
             return
         }
+        beginImmediateTranscriptEdit()
+        hasUserEdits = true
+        let boundary = ProjectTextBoundary(
+            startSeconds: startSeconds,
+            endSeconds: endSeconds,
+            state: .manual
+        )
+        sentenceBoundaries[sentenceID] = boundary
+        finishImmediateTranscriptEdit(actionName: "修改句子时间")
         Task {
             guard let store, let documentID else { return }
             var structure = (try? await projectStructureSnapshot()) ?? TranscriptStructure(
                 paragraphs: [], sentences: [], words: []
-            )
-            let boundary = ProjectTextBoundary(
-                startSeconds: startSeconds,
-                endSeconds: endSeconds,
-                state: .manual
             )
             if let index = structure.sentences.firstIndex(where: { $0.id == sentenceID }) {
                 structure.sentences[index].boundary = boundary
@@ -99,9 +109,12 @@ extension AppViewModel {
             errorMessage = "结束时间必须不早于开始时间。"
             return
         }
+        beginImmediateTranscriptEdit()
+        hasUserEdits = true
         words[index].startSeconds = startSeconds
         words[index].endSeconds = endSeconds
         words[index].timingState = .manual
+        finishImmediateTranscriptEdit(actionName: "修改字词时间")
         Task {
             await saveWords()
             if let store, let documentID {
@@ -121,6 +134,7 @@ extension AppViewModel {
 
     func deleteSegment(id: String) {
         guard let index = segments.firstIndex(where: { $0.id == id }) else { return }
+        beginImmediateTranscriptEdit()
         let deleted = segments.remove(at: index)
         words.removeAll { (deleted.startSeconds...deleted.endSeconds).overlaps($0.startSeconds...$0.endSeconds) }
         persistStructuralEdit(reason: "删除条目")
@@ -132,6 +146,7 @@ extension AppViewModel {
         switch direction {
         case .previous:
             guard index > 0 else { return nil }
+            beginImmediateTranscriptEdit()
             let current = segments.remove(at: index)
             segments[index - 1].text = [segments[index - 1].text, current.text]
                 .filter { !$0.isEmpty }.joined(separator: " ")
@@ -142,6 +157,7 @@ extension AppViewModel {
             return selectedID
         case .next:
             guard index + 1 < segments.count else { return nil }
+            beginImmediateTranscriptEdit()
             let next = segments.remove(at: index + 1)
             segments[index].text = [segments[index].text, next.text]
                 .filter { !$0.isEmpty }.joined(separator: " ")
@@ -156,6 +172,7 @@ extension AppViewModel {
     @discardableResult
     func insertSegmentAfter(id: String) -> String? {
         guard let index = segments.firstIndex(where: { $0.id == id }) else { return nil }
+        beginImmediateTranscriptEdit()
         let newID = UUID().uuidString
         let insertionPoint = segments[index].endSeconds
         segments.insert(
@@ -182,6 +199,7 @@ extension AppViewModel {
     ) {
         guard let wordIndex = words.firstIndex(where: { $0.id == id }),
               words[wordIndex].text != text else { return }
+        beginTranscriptTextEditing()
         if let range = textRange(
             forWordID: id,
             segmentID: segmentID,
@@ -202,6 +220,7 @@ extension AppViewModel {
         sentenceWords: [WordTiming]
     ) {
         guard let wordIndex = words.firstIndex(where: { $0.id == id }) else { return }
+        beginImmediateTranscriptEdit()
         if let range = textRange(
             forWordID: id,
             segmentID: segmentID,
@@ -252,6 +271,7 @@ extension AppViewModel {
             location: firstRange.location,
             length: NSMaxRange(secondRange) - firstRange.location
         )
+        beginImmediateTranscriptEdit()
         replaceSegmentText(segmentID: segmentID, range: combinedRange, replacement: replacement)
         guard let keptIndex = words.firstIndex(where: { $0.id == first.id }),
               let removedIndex = words.firstIndex(where: { $0.id == second.id }) else { return nil }
@@ -278,6 +298,7 @@ extension AppViewModel {
                 sentenceRange: sentenceRange,
                 sentenceWords: sentenceWords
               ) else { return nil }
+        beginImmediateTranscriptEdit()
         let newID = UUID().uuidString
         let text = "新字词"
         let prefix = separator(between: words[wordIndex].text, and: text)
@@ -301,6 +322,7 @@ extension AppViewModel {
     }
 
     func deleteSentence(_ sentence: SentenceProjection) {
+        beginImmediateTranscriptEdit()
         replaceSegmentText(segmentID: sentence.segmentID, range: sentence.textRange, replacement: "")
         let wordIDs = Set(sentence.words.map(\.id))
         words.removeAll { wordIDs.contains($0.id) }
@@ -331,6 +353,7 @@ extension AppViewModel {
                 direction: direction
             )
         }
+        beginImmediateTranscriptEdit()
         let combinedRange = NSRange(
             location: first.textRange.location,
             length: NSMaxRange(second.textRange) - first.textRange.location
@@ -344,6 +367,7 @@ extension AppViewModel {
 
     @discardableResult
     func insertSentenceAfter(_ sentence: SentenceProjection) -> String? {
+        beginImmediateTranscriptEdit()
         let insertion = "\n新句子。"
         replaceSegmentText(
             segmentID: sentence.segmentID,
@@ -412,7 +436,9 @@ extension AppViewModel {
         let sentences = projections.map { projection in
             let segment = segments.first(where: { $0.id == projection.segmentID })
             let automaticBoundary: ProjectTextBoundary
-            if let start = projection.startSeconds, let end = projection.endSeconds {
+            if let explicit = sentenceBoundaries[projection.id] {
+                automaticBoundary = explicit
+            } else if let start = projection.startSeconds, let end = projection.endSeconds {
                 let state: TranscriptTimingState = projection.words.contains(where: { $0.timingState == .stale })
                     ? .stale : .aligned
                 automaticBoundary = ProjectTextBoundary(
@@ -515,6 +541,9 @@ extension AppViewModel {
                 timingState: paragraph.boundary.state
             )
         }
+        sentenceBoundaries = Dictionary(
+            uniqueKeysWithValues: project.sentences.map { ($0.id, $0.boundary) }
+        )
         words = (project.words ?? []).compactMap { word in
             guard let start = word.boundary.startSeconds, let end = word.boundary.endSeconds else { return nil }
             return WordTiming(
@@ -586,6 +615,9 @@ extension AppViewModel {
                 timingState: paragraph.boundary.state
             )
         }
+        sentenceBoundaries = Dictionary(
+            uniqueKeysWithValues: structure.sentences.map { ($0.id, $0.boundary) }
+        )
         words = structure.words.compactMap { word in
             guard let start = word.boundary.startSeconds, let end = word.boundary.endSeconds else { return nil }
             return WordTiming(
@@ -640,6 +672,7 @@ extension AppViewModel {
 
     private func persistStructuralEdit(reason: String) {
         hasUserEdits = true
+        finishImmediateTranscriptEdit(actionName: reason)
         scheduleAutosave()
         Task {
             guard let store, let documentID else { return }

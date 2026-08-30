@@ -78,7 +78,7 @@ struct TimelineInputMonitor: NSViewRepresentable {
                     let delta = horizontal ? event.scrollingDeltaX : event.scrollingDeltaY
                     if abs(delta) > 0.001 { onPan?(Double(delta), precise) }
                 } else if abs(event.scrollingDeltaY) > 0.001 {
-                    onZoom?(Double(event.scrollingDeltaY), precise)
+                    onZoom?(-Double(event.scrollingDeltaY), precise)
                 }
                 return nil
             }
@@ -103,30 +103,57 @@ struct TimelineInputMonitor: NSViewRepresentable {
 }
 
 struct WorkspaceSplitHandle: View {
-    let onDrag: (CGFloat) -> Void
+    let dragAxis: Axis
+    let onDrag: ((CGFloat) -> Void)?
     @State private var initialTranslation: CGFloat = 0
+
+    init(
+        dragAxis: Axis = .vertical,
+        onDrag: ((CGFloat) -> Void)? = nil
+    ) {
+        self.dragAxis = dragAxis
+        self.onDrag = onDrag
+    }
 
     var body: some View {
         ZStack {
             Color.clear
             Capsule()
                 .fill(Color(nsColor: .separatorColor).opacity(0.8))
-                .frame(width: 44, height: 4)
+                .frame(
+                    width: dragAxis == .vertical ? 44 : 4,
+                    height: dragAxis == .vertical ? 4 : 44
+                )
         }
-        .frame(height: 12)
+        .frame(
+            width: dragAxis == .horizontal ? 12 : nil,
+            height: dragAxis == .vertical ? 12 : nil
+        )
         .contentShape(Rectangle())
         .onHover { hovering in
-            if hovering { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
+            guard onDrag != nil else { return }
+            if hovering {
+                (dragAxis == .vertical ? NSCursor.resizeUpDown : NSCursor.resizeLeftRight).push()
+            } else {
+                NSCursor.pop()
+            }
         }
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    onDrag(value.translation.height - initialTranslation)
-                    initialTranslation = value.translation.height
+                    let translation = dragAxis == .vertical
+                        ? value.translation.height
+                        : value.translation.width
+                    onDrag?(translation - initialTranslation)
+                    initialTranslation = translation
                 }
                 .onEnded { _ in initialTranslation = 0 }
         )
-        .accessibilityLabel("调整时间轴与正文高度")
+        .accessibilityLabel(
+            dragAxis == .vertical
+                ? "调整上下窗格高度"
+                : "调整左右窗格宽度"
+        )
     }
 }
 

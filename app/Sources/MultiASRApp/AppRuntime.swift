@@ -1,4 +1,5 @@
 import AppKit
+import AppKit
 import Combine
 import SwiftUI
 
@@ -22,6 +23,8 @@ enum ApplicationCommandEvent: Equatable, Sendable {
     case selectPreviousItem
     case selectNextItem
     case insertItemAfter
+    case undo
+    case redo
 }
 
 @MainActor
@@ -37,6 +40,7 @@ final class AppRuntime: ObservableObject {
     let shortcuts: GlobalShortcutManager
     let applicationShortcuts: ApplicationShortcutManager
     let commandShortcuts: ApplicationCommandShortcutManager
+    let undoManager: UndoManager
     let commandEvents = PassthroughSubject<ApplicationCommandEvent, Never>()
 
     @Published var selectedSection = WorkspaceSection.fileTranscription
@@ -50,11 +54,20 @@ final class AppRuntime: ObservableObject {
     private init() {
         let tasks = ModelTaskCoordinator()
         let appPreferences = AppPreferences()
+        let sharedUndoManager = UndoManager()
         modelTasks = tasks
         preferences = appPreferences
-        let files = AppViewModel(modelTasks: tasks, preferences: appPreferences)
+        undoManager = sharedUndoManager
+        let files = AppViewModel(
+            modelTasks: tasks,
+            preferences: appPreferences,
+            undoManager: sharedUndoManager
+        )
         fileViewModel = files
-        karaokeViewModel = KaraokeViewModel(fileViewModel: files)
+        karaokeViewModel = KaraokeViewModel(
+            fileViewModel: files,
+            undoManager: sharedUndoManager
+        )
         realtimeViewModel = RealtimeViewModel(modelTasks: tasks)
         memoryPressure = MemoryPressureMonitor()
         shortcuts = GlobalShortcutManager()
@@ -114,11 +127,30 @@ final class AppRuntime: ObservableObject {
             showMainWindow(section: section)
         case .openSettings:
             showMainWindow(section: .settings)
+        case .undo:
+            if routeTextEditingUndo(redo: false) { return }
+            undoManager.undo()
+            return
+        case .redo:
+            if routeTextEditingUndo(redo: true) { return }
+            undoManager.redo()
+            return
         case .saveProject, .saveProjectAs, .export,
              .selectPreviousItem, .selectNextItem, .insertItemAfter:
             break
         }
         commandEvents.send(command)
+    }
+
+    private func routeTextEditingUndo(redo: Bool) -> Bool {
+        guard let textView = mainWindow?.firstResponder as? NSTextView,
+              textView.isEditable else { return false }
+        if redo {
+            if textView.undoManager?.canRedo == true { textView.undoManager?.redo() }
+        } else if textView.undoManager?.canUndo == true {
+            textView.undoManager?.undo()
+        }
+        return true
     }
 
     func downloadModelFromManagement(_ modelID: String) {

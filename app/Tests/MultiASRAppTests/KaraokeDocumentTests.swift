@@ -2,7 +2,7 @@ import XCTest
 @testable import MultiASRApp
 
 final class KaraokeDocumentTests: XCTestCase {
-    func testProjectV2RoundTripPreservesKaraokeAndV1RemainsReadable() throws {
+    func testProjectV3RoundTripPreservesKaraokeAndV1RemainsReadable() throws {
         let karaoke = KaraokeProject(
             lines: [
                 KaraokeLine(
@@ -39,7 +39,7 @@ final class KaraokeDocumentTests: XCTestCase {
             karaoke: karaoke
         )
         let decoded = try ProjectDocument.decode(from: document.encodedData())
-        XCTAssertEqual(decoded.version, 2)
+        XCTAssertEqual(decoded.version, 3)
         XCTAssertEqual(decoded.karaoke, karaoke)
 
         let v1 = """
@@ -73,4 +73,70 @@ final class KaraokeDocumentTests: XCTestCase {
         XCTAssertTrue(project.lines.allSatisfy { $0.boundary.state == .unresolved })
         XCTAssertTrue(project.units.isEmpty)
     }
+
+    func testLegacySingerColorsMigrateWithoutLosingOriginalFill() throws {
+        let data = """
+        {
+          "lines": [],
+          "units": [],
+          "singers": [{
+            "id": "lead",
+            "name": "主唱",
+            "baseColorHex": "#F5F7F8",
+            "wipeColorHex": "#35C7C3"
+          }],
+          "style": {
+            "fontName": "Hiragino Sans",
+            "fontSize": 42,
+            "isBold": true,
+            "outlineWidth": 3,
+            "shadowDepth": 1,
+            "verticalPosition": "bottom",
+            "marginVertical": 60
+          },
+          "preview": {
+            "showsRuby": true,
+            "showsRomanization": false,
+            "showsSafeArea": false
+          }
+        }
+        """.data(using: .utf8)!
+        let project = try JSONDecoder().decode(KaraokeProject.self, from: data)
+        let singer = try XCTUnwrap(project.singers.first)
+        XCTAssertEqual(singer.accentColorHex, "#35C7C3")
+        XCTAssertEqual(singer.baseColorHex, "#F5F7F8")
+        XCTAssertEqual(singer.wipeColorHex, "#35C7C3")
+        XCTAssertTrue(singer.automaticallyDerivesPalette)
+    }
+
+    func testDefaultPaletteUsesPaleAccentAndGradientRoundTrips() throws {
+        var singer = KaraokeSinger.defaultSinger
+        XCTAssertEqual(singer.baseColorHex, "#E2E9E9")
+        XCTAssertNotEqual(singer.baseColorHex, "#F5F7F8")
+        singer.sungStyle.fill = .gradient("#35C7C3", "#F178AB", angleDegrees: 115)
+        let data = try JSONEncoder().encode(singer)
+        let decoded = try JSONDecoder().decode(KaraokeSinger.self, from: data)
+        XCTAssertEqual(decoded, singer)
+        XCTAssertEqual(decoded.sungStyle.fill.kind, .linearGradient)
+        XCTAssertEqual(decoded.sungStyle.fill.angleDegrees, 115)
+    }
+    @MainActor
+    func testSingerPaletteRecalculationSupportsUndoAndRedo() {
+        let undoManager = UndoManager()
+        let fileViewModel = AppViewModel()
+        let viewModel = KaraokeViewModel(
+            fileViewModel: fileViewModel,
+            undoManager: undoManager
+        )
+        viewModel.project.singers[0].automaticallyDerivesPalette = false
+        viewModel.project.singers[0].unsungStyle.fill = .solid("#102030")
+
+        viewModel.recalculateSingerPalette(id: KaraokeSinger.defaultSinger.id)
+        XCTAssertNotEqual(viewModel.project.singers[0].baseColorHex, "#102030")
+        undoManager.undo()
+        XCTAssertEqual(viewModel.project.singers[0].baseColorHex, "#102030")
+        undoManager.redo()
+        XCTAssertEqual(viewModel.project.singers[0].baseColorHex, "#E2E9E9")
+    }
+
 }

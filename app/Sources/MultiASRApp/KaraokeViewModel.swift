@@ -11,14 +11,19 @@ final class KaraokeViewModel: ObservableObject {
     @Published private(set) var isOutputting = false
 
     private unowned let fileViewModel: AppViewModel
+    private let undoManager: UndoManager
     private let backend: BackendClient?
     private var saveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
     private var outputInvocation: BackendInvocation?
     private var hasPendingMediaAttachment = false
 
-    init(fileViewModel: AppViewModel) {
+    init(
+        fileViewModel: AppViewModel,
+        undoManager: UndoManager = UndoManager()
+    ) {
         self.fileViewModel = fileViewModel
+        self.undoManager = undoManager
         backend = try? BackendClient()
     }
 
@@ -387,8 +392,7 @@ final class KaraokeViewModel: ObservableObject {
         let singer = KaraokeSinger(
             id: UUID().uuidString,
             name: "新歌手",
-            baseColorHex: "#F5F7F8",
-            wipeColorHex: "#F178AB"
+            accentColorHex: "#F178AB"
         )
         project.singers.append(singer)
         persist(reason: "新增歌手角色")
@@ -403,12 +407,73 @@ final class KaraokeViewModel: ObservableObject {
         persist(reason: "删除歌手角色")
     }
 
-    func updateSinger(id: String, name: String? = nil, base: String? = nil, wipe: String? = nil) {
+    func updateSinger(
+        id: String,
+        name: String? = nil,
+        base: String? = nil,
+        wipe: String? = nil
+    ) {
+        guard let singer = project.singers.first(where: { $0.id == id }) else { return }
+        var replacement = singer
+        if let name { replacement.name = name }
+        if let base { replacement.baseColorHex = base }
+        if let wipe { replacement.wipeColorHex = wipe }
+        replaceSinger(id: id, with: replacement, reason: "修改歌手样式")
+    }
+
+    func updateSingerAccent(id: String, accentHex: String) {
+        guard let singer = project.singers.first(where: { $0.id == id }) else { return }
+        var replacement = singer
+        replacement.accentColorHex = KaraokePaletteGenerator.normalizedHex(accentHex)
+        if replacement.automaticallyDerivesPalette {
+            replacement.recalculatePalette()
+        }
+        replaceSinger(id: id, with: replacement, reason: "修改歌手主色")
+    }
+
+    func setSingerAutomaticDerivation(id: String, enabled: Bool) {
+        guard let singer = project.singers.first(where: { $0.id == id }) else { return }
+        var replacement = singer
+        replacement.automaticallyDerivesPalette = enabled
+        if enabled { replacement.recalculatePalette() }
+        replaceSinger(id: id, with: replacement, reason: "修改自动配色")
+    }
+
+    func recalculateSingerPalette(id: String) {
+        guard let singer = project.singers.first(where: { $0.id == id }) else { return }
+        var replacement = singer
+        replacement.recalculatePalette()
+        replaceSinger(id: id, with: replacement, reason: "重算歌手配色")
+    }
+
+    func updateSingerVisualState(
+        id: String,
+        state: KaraokeVocalState,
+        _ transform: (inout KaraokeVisualState) -> Void
+    ) {
+        guard let singer = project.singers.first(where: { $0.id == id }) else { return }
+        var replacement = singer
+        switch state {
+        case .unsung: transform(&replacement.unsungStyle)
+        case .sung: transform(&replacement.sungStyle)
+        }
+        replaceSinger(id: id, with: replacement, reason: "修改歌手配色细则")
+    }
+
+    private func replaceSinger(
+        id: String,
+        with replacement: KaraokeSinger,
+        reason: String
+    ) {
         guard let index = project.singers.firstIndex(where: { $0.id == id }) else { return }
-        if let name { project.singers[index].name = name }
-        if let base { project.singers[index].baseColorHex = base }
-        if let wipe { project.singers[index].wipeColorHex = wipe }
-        persist(reason: "修改歌手样式")
+        let previous = project.singers[index]
+        guard previous != replacement else { return }
+        undoManager.registerUndo(withTarget: self) { target in
+            target.replaceSinger(id: id, with: previous, reason: reason)
+        }
+        undoManager.setActionName(reason)
+        project.singers[index] = replacement
+        persist(reason: reason)
     }
 
     func updateStyle(_ transform: (inout KaraokeStyle) -> Void) {

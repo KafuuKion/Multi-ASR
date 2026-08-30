@@ -49,18 +49,319 @@ struct KaraokeUnit: Identifiable, Codable, Equatable, Sendable {
     var boundary: ProjectTextBoundary
 }
 
+enum KaraokePaintKind: String, Codable, CaseIterable, Identifiable, Sendable {
+    case solid
+    case linearGradient
+
+    var id: String { rawValue }
+    var label: String { self == .solid ? "实色" : "渐变" }
+}
+
+struct KaraokeGradientStop: Codable, Equatable, Sendable {
+    var colorHex: String
+    var location: Double
+}
+
+struct KaraokePaint: Codable, Equatable, Sendable {
+    var kind: KaraokePaintKind
+    var solidColorHex: String
+    var gradientStops: [KaraokeGradientStop]
+    var angleDegrees: Double
+
+    static func solid(_ colorHex: String) -> KaraokePaint {
+        KaraokePaint(
+            kind: .solid,
+            solidColorHex: KaraokePaletteGenerator.normalizedHex(colorHex),
+            gradientStops: [],
+            angleDegrees: 0
+        )
+    }
+
+    static func gradient(
+        _ first: String,
+        _ second: String,
+        angleDegrees: Double = 90
+    ) -> KaraokePaint {
+        KaraokePaint(
+            kind: .linearGradient,
+            solidColorHex: KaraokePaletteGenerator.normalizedHex(first),
+            gradientStops: [
+                KaraokeGradientStop(
+                    colorHex: KaraokePaletteGenerator.normalizedHex(first),
+                    location: 0
+                ),
+                KaraokeGradientStop(
+                    colorHex: KaraokePaletteGenerator.normalizedHex(second),
+                    location: 1
+                ),
+            ],
+            angleDegrees: angleDegrees
+        )
+    }
+
+    var representativeColorHex: String {
+        if kind == .solid { return KaraokePaletteGenerator.normalizedHex(solidColorHex) }
+        return KaraokePaletteGenerator.normalizedHex(
+            gradientStops.sorted(by: { $0.location < $1.location }).first?.colorHex
+                ?? solidColorHex
+        )
+    }
+}
+
+struct KaraokeOutlineStyle: Codable, Equatable, Sendable {
+    var width: Double
+    var paint: KaraokePaint
+}
+
+struct KaraokeShadowStyle: Codable, Equatable, Sendable {
+    var distance: Double
+    var angleDegrees: Double
+    var blurRadius: Double
+    var gamma: Double
+    var paint: KaraokePaint
+}
+
+enum KaraokeVocalState: String, CaseIterable, Identifiable, Sendable {
+    case unsung
+    case sung
+
+    var id: String { rawValue }
+    var label: String { self == .unsung ? "未唱状态" : "已唱状态" }
+}
+
+struct KaraokeVisualState: Codable, Equatable, Sendable {
+    var fill: KaraokePaint
+    var outline: KaraokeOutlineStyle
+    var shadow: KaraokeShadowStyle
+}
+
 struct KaraokeSinger: Identifiable, Codable, Equatable, Sendable {
     let id: String
     var name: String
-    var baseColorHex: String
-    var wipeColorHex: String
+    var accentColorHex: String
+    var automaticallyDerivesPalette: Bool
+    var unsungStyle: KaraokeVisualState
+    var sungStyle: KaraokeVisualState
+
+    var baseColorHex: String {
+        get { unsungStyle.fill.representativeColorHex }
+        set { unsungStyle.fill = .solid(newValue) }
+    }
+
+    var wipeColorHex: String {
+        get { sungStyle.fill.representativeColorHex }
+        set {
+            accentColorHex = KaraokePaletteGenerator.normalizedHex(newValue)
+            sungStyle.fill = .solid(newValue)
+        }
+    }
+
+    init(
+        id: String,
+        name: String,
+        accentColorHex: String,
+        automaticallyDerivesPalette: Bool = true,
+        unsungStyle: KaraokeVisualState? = nil,
+        sungStyle: KaraokeVisualState? = nil
+    ) {
+        let palette = KaraokePaletteGenerator.palette(accentHex: accentColorHex)
+        self.id = id
+        self.name = name
+        self.accentColorHex = KaraokePaletteGenerator.normalizedHex(accentColorHex)
+        self.automaticallyDerivesPalette = automaticallyDerivesPalette
+        self.unsungStyle = unsungStyle ?? palette.unsung
+        self.sungStyle = sungStyle ?? palette.sung
+    }
+
+    init(id: String, name: String, baseColorHex: String, wipeColorHex: String) {
+        let palette = KaraokePaletteGenerator.palette(accentHex: wipeColorHex)
+        self.init(
+            id: id,
+            name: name,
+            accentColorHex: wipeColorHex,
+            automaticallyDerivesPalette: true,
+            unsungStyle: KaraokeVisualState(
+                fill: .solid(baseColorHex),
+                outline: palette.unsung.outline,
+                shadow: palette.unsung.shadow
+            ),
+            sungStyle: KaraokeVisualState(
+                fill: .solid(wipeColorHex),
+                outline: palette.sung.outline,
+                shadow: palette.sung.shadow
+            )
+        )
+    }
+
+    mutating func recalculatePalette() {
+        let palette = KaraokePaletteGenerator.palette(accentHex: accentColorHex)
+        unsungStyle = palette.unsung
+        sungStyle = palette.sung
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case baseColorHex
+        case wipeColorHex
+        case accentColorHex
+        case automaticallyDerivesPalette
+        case unsungStyle
+        case sungStyle
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let id = try container.decode(String.self, forKey: .id)
+        let name = try container.decode(String.self, forKey: .name)
+        let legacyBase = try container.decodeIfPresent(String.self, forKey: .baseColorHex)
+            ?? "#E7EEEE"
+        let legacyWipe = try container.decodeIfPresent(String.self, forKey: .wipeColorHex)
+            ?? "#35C7C3"
+        let accent = try container.decodeIfPresent(String.self, forKey: .accentColorHex)
+            ?? legacyWipe
+        let palette = KaraokePaletteGenerator.palette(accentHex: accent)
+        self.id = id
+        self.name = name
+        accentColorHex = KaraokePaletteGenerator.normalizedHex(accent)
+        automaticallyDerivesPalette = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .automaticallyDerivesPalette
+        ) ?? true
+        unsungStyle = try container.decodeIfPresent(
+            KaraokeVisualState.self,
+            forKey: .unsungStyle
+        ) ?? KaraokeVisualState(
+            fill: .solid(legacyBase),
+            outline: palette.unsung.outline,
+            shadow: palette.unsung.shadow
+        )
+        sungStyle = try container.decodeIfPresent(
+            KaraokeVisualState.self,
+            forKey: .sungStyle
+        ) ?? KaraokeVisualState(
+            fill: .solid(legacyWipe),
+            outline: palette.sung.outline,
+            shadow: palette.sung.shadow
+        )
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(baseColorHex, forKey: .baseColorHex)
+        try container.encode(wipeColorHex, forKey: .wipeColorHex)
+        try container.encode(accentColorHex, forKey: .accentColorHex)
+        try container.encode(automaticallyDerivesPalette, forKey: .automaticallyDerivesPalette)
+        try container.encode(unsungStyle, forKey: .unsungStyle)
+        try container.encode(sungStyle, forKey: .sungStyle)
+    }
 
     static let defaultSinger = KaraokeSinger(
         id: "lead",
         name: "主唱",
-        baseColorHex: "#F5F7F8",
-        wipeColorHex: "#35C7C3"
+        accentColorHex: "#35C7C3"
     )
+}
+
+struct KaraokePaletteGenerator {
+    static func normalizedHex(_ raw: String) -> String {
+        let value = raw.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        guard value.count == 6,
+              UInt64(value, radix: 16) != nil else { return "#35C7C3" }
+        return "#" + value.uppercased()
+    }
+
+    static func palette(
+        accentHex: String
+    ) -> (unsung: KaraokeVisualState, sung: KaraokeVisualState) {
+        let accent = normalizedHex(accentHex)
+        let hsl = hslComponents(accent)
+        let pale = hex(hue: hsl.hue, saturation: 0.14, lightness: 0.90)
+        let outline = hex(
+            hue: hsl.hue,
+            saturation: min(max(hsl.saturation * 0.72, 0.34), 0.68),
+            lightness: 0.18
+        )
+        let shadow = hex(
+            hue: hsl.hue,
+            saturation: min(max(hsl.saturation * 0.58, 0.28), 0.58),
+            lightness: 0.08
+        )
+        let outlineStyle = KaraokeOutlineStyle(width: 3, paint: .solid(outline))
+        let shadowStyle = KaraokeShadowStyle(
+            distance: 2,
+            angleDegrees: 90,
+            blurRadius: 2,
+            gamma: 1,
+            paint: .solid(shadow)
+        )
+        return (
+            KaraokeVisualState(
+                fill: .solid(pale),
+                outline: outlineStyle,
+                shadow: shadowStyle
+            ),
+            KaraokeVisualState(
+                fill: .solid(accent),
+                outline: outlineStyle,
+                shadow: shadowStyle
+            )
+        )
+    }
+
+    private static func rgb(_ hex: String) -> (Double, Double, Double) {
+        let value = normalizedHex(hex).dropFirst()
+        let raw = UInt64(value, radix: 16) ?? 0x35C7C3
+        return (
+            Double((raw >> 16) & 0xFF) / 255,
+            Double((raw >> 8) & 0xFF) / 255,
+            Double(raw & 0xFF) / 255
+        )
+    }
+
+    private static func hslComponents(
+        _ hex: String
+    ) -> (hue: Double, saturation: Double, lightness: Double) {
+        let (red, green, blue) = rgb(hex)
+        let maximum = max(red, green, blue)
+        let minimum = min(red, green, blue)
+        let delta = maximum - minimum
+        let lightness = (maximum + minimum) / 2
+        guard delta > 0 else { return (0, 0, lightness) }
+        let saturation = delta / (1 - abs(2 * lightness - 1))
+        let rawHue: Double
+        if maximum == red {
+            rawHue = ((green - blue) / delta).truncatingRemainder(dividingBy: 6)
+        } else if maximum == green {
+            rawHue = (blue - red) / delta + 2
+        } else {
+            rawHue = (red - green) / delta + 4
+        }
+        let hue = (rawHue / 6).truncatingRemainder(dividingBy: 1)
+        return (hue < 0 ? hue + 1 : hue, saturation, lightness)
+    }
+
+    private static func hex(hue: Double, saturation: Double, lightness: Double) -> String {
+        let chroma = (1 - abs(2 * lightness - 1)) * saturation
+        let sector = hue * 6
+        let intermediate = chroma * (1 - abs(sector.truncatingRemainder(dividingBy: 2) - 1))
+        let tuple: (Double, Double, Double)
+        switch sector {
+        case 0..<1: tuple = (chroma, intermediate, 0)
+        case 1..<2: tuple = (intermediate, chroma, 0)
+        case 2..<3: tuple = (0, chroma, intermediate)
+        case 3..<4: tuple = (0, intermediate, chroma)
+        case 4..<5: tuple = (intermediate, 0, chroma)
+        default: tuple = (chroma, 0, intermediate)
+        }
+        let match = lightness - chroma / 2
+        let red = Int(((tuple.0 + match) * 255).rounded())
+        let green = Int(((tuple.1 + match) * 255).rounded())
+        let blue = Int(((tuple.2 + match) * 255).rounded())
+        return String(format: "#%02X%02X%02X", red, green, blue)
+    }
 }
 
 enum KaraokeVerticalPosition: String, Codable, CaseIterable, Identifiable, Sendable {

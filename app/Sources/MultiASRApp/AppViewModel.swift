@@ -1,6 +1,6 @@
 import Foundation
 
-struct TranscriptSegment: Identifiable, Sendable {
+struct TranscriptSegment: Identifiable, Sendable, Equatable {
     let id: String
     var startSeconds: Double
     var endSeconds: Double
@@ -78,6 +78,7 @@ final class AppViewModel: ObservableObject {
     @Published var hasUserEdits = false
     @Published private(set) var revisions: [RevisionSummary] = []
     @Published var words: [WordTiming] = []
+    @Published var sentenceBoundaries: [String: ProjectTextBoundary] = [:]
     @Published private(set) var alignmentState = "未对齐"
     @Published private(set) var isAligning = false
     @Published private(set) var exportTimeline: String
@@ -94,6 +95,7 @@ final class AppViewModel: ObservableObject {
     private let modelTasks: ModelTaskCoordinator
     private let preferences: AppPreferences
     private let waveformCache: WaveformCache
+    let undoManager: UndoManager
     @Published var documentID: String?
     private var autosaveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
@@ -103,13 +105,25 @@ final class AppViewModel: ObservableObject {
     private var waveformTask: Task<Void, Never>?
     private var waveformRequestGeneration = 0
     private var cancellationRequested = false
+    private var pendingTextEditSnapshot: TranscriptEditSnapshot?
+    private var immediateEditSnapshot: TranscriptEditSnapshot?
+
+    private struct TranscriptEditSnapshot: Equatable {
+        var segments: [TranscriptSegment]
+        var words: [WordTiming]
+        var sentenceBoundaries: [String: ProjectTextBoundary]
+        var hasUserEdits: Bool
+        var alignmentState: String
+    }
 
     init(
         modelTasks: ModelTaskCoordinator = ModelTaskCoordinator(),
-        preferences: AppPreferences = AppPreferences()
+        preferences: AppPreferences = AppPreferences(),
+        undoManager: UndoManager = UndoManager()
     ) {
         self.modelTasks = modelTasks
         self.preferences = preferences
+        self.undoManager = undoManager
         waveformCache = WaveformCache(preferences: preferences)
         exportFormat = preferences.exportFormat
         exportTimeline = preferences.exportTimeline
@@ -132,12 +146,14 @@ final class AppViewModel: ObservableObject {
         backend: BackendClient,
         store: TranscriptStore,
         modelTasks: ModelTaskCoordinator = ModelTaskCoordinator(),
-        preferences: AppPreferences = AppPreferences()
+        preferences: AppPreferences = AppPreferences(),
+        undoManager: UndoManager = UndoManager()
     ) {
         self.backend = backend
         self.store = store
         self.modelTasks = modelTasks
         self.preferences = preferences
+        self.undoManager = undoManager
         waveformCache = WaveformCache(preferences: preferences)
         exportFormat = preferences.exportFormat
         exportTimeline = preferences.exportTimeline
@@ -145,6 +161,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func importFile(_ url: URL) {
+        resetTranscriptUndoHistory()
         autosaveTask?.cancel()
         revisionTask?.cancel()
         waveformTask?.cancel()
@@ -158,6 +175,7 @@ final class AppViewModel: ObservableObject {
         segments = []
         revisions = []
         words = []
+        sentenceBoundaries = [:]
         alignmentState = "未对齐"
         exportState = "尚未导出"
         exportedFiles = []
@@ -349,9 +367,11 @@ final class AppViewModel: ObservableObject {
             if preserveCurrentResults, !segments.isEmpty {
                 await createRevision(reason: "重新转录前")
             }
+            resetTranscriptUndoHistory()
             hasUserEdits = false
             segments = []
             words = []
+            sentenceBoundaries = [:]
             alignmentState = "未对齐"
             activeSegmentID = nil
             await saveWorkingCopy()
@@ -581,9 +601,90 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func beginTranscriptTextEditing() {
+        guard pendingTextEditSnapshot == nil else { return }
+        pendingTextEditSnapshot = transcriptEditSnapshot()
+    }
+
+    func beginImmediateTranscriptEdit() {
+        commitPendingRevision()
+        immediateEditSnapshot = transcriptEditSnapshot()
+    }
+
+    func finishImmediateTranscriptEdit(actionName: String) {
+        guard let before = immediateEditSnapshot else { return }
+        immediateEditSnapshot = nil
+        registerTranscriptUndoIfChanged(from: before, actionName: actionName)
+    }
+
+    func resetTranscriptUndoHistory() {
+        pendingTextEditSnapshot = nil
+        immediateEditSnapshot = nil
+        undoManager.removeAllActions()
+    }
+
+    private func transcriptEditSnapshot() -> TranscriptEditSnapshot {
+        TranscriptEditSnapshot(
+            segments: segments,
+            words: words,
+            sentenceBoundaries: sentenceBoundaries,
+            hasUserEdits: hasUserEdits,
+            alignmentState: alignmentState
+        )
+    }
+
+    private func registerTranscriptUndoIfChanged(
+        from before: TranscriptEditSnapshot,
+        actionName: String
+    ) {
+        guard before != transcriptEditSnapshot() else { return }
+        registerTranscriptUndo(restoring: before, actionName: actionName)
+    }
+
+    private func registerTranscriptUndo(
+        restoring snapshot: TranscriptEditSnapshot,
+        actionName: String
+    ) {
+        undoManager.registerUndo(withTarget: self) { target in
+            target.restoreTranscriptEditSnapshot(snapshot, actionName: actionName)
+        }
+        undoManager.setActionName(actionName)
+    }
+
+    private func restoreTranscriptEditSnapshot(
+        _ snapshot: TranscriptEditSnapshot,
+        actionName: String
+    ) {
+        let inverse = transcriptEditSnapshot()
+        pendingTextEditSnapshot = nil
+        immediateEditSnapshot = nil
+        segments = snapshot.segments
+        words = snapshot.words
+        sentenceBoundaries = snapshot.sentenceBoundaries
+        hasUserEdits = snapshot.hasUserEdits
+        alignmentState = snapshot.alignmentState
+        registerTranscriptUndo(restoring: inverse, actionName: actionName)
+        scheduleAutosave()
+        Task {
+            await saveWords()
+            guard let store, let documentID else { return }
+            do {
+                let structure = try await projectStructureSnapshot()
+                try await store.replaceStructure(documentID: documentID, structure: structure)
+                _ = try await store.createStructureRevision(
+                    documentID: documentID,
+                    reason: "撤销/重做：\(actionName)"
+                )
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     func updateSegmentText(id: String, text: String) {
         guard let index = segments.firstIndex(where: { $0.id == id }),
               segments[index].text != text else { return }
+        beginTranscriptTextEditing()
         hasUserEdits = true
         let affectedRange = segments[index].startSeconds...segments[index].endSeconds
         segments[index].text = text
@@ -617,6 +718,9 @@ final class AppViewModel: ObservableObject {
     }
 
     func commitPendingRevision() {
+        guard let before = pendingTextEditSnapshot else { return }
+        pendingTextEditSnapshot = nil
+        registerTranscriptUndoIfChanged(from: before, actionName: "修改正文")
         autosaveTask?.cancel()
         revisionTask?.cancel()
         Task {
@@ -638,7 +742,10 @@ final class AppViewModel: ObservableObject {
                 )
                 segments = restored.segments
                 words = []
+                sentenceBoundaries = [:]
+                sentenceBoundaries = await storedSentenceBoundaries()
                 alignmentState = "需重新对齐"
+                resetTranscriptUndoHistory()
                 await saveWords([])
                 activeSegmentID = nil
                 revisions.insert(restored.createdRevision, at: 0)
@@ -720,7 +827,9 @@ final class AppViewModel: ObservableObject {
                         documentID = stored.id
                         segments = stored.segments
                         words = stored.words
+                        sentenceBoundaries = await storedSentenceBoundaries()
                         alignmentState = words.isEmpty ? "未对齐" : "已对齐 · \(words.count) 字词"
+                        resetTranscriptUndoHistory()
                         revisions = stored.revisions
                         saveState = "已保存"
                     } else {
@@ -1054,6 +1163,7 @@ final class AppViewModel: ObservableObject {
         alignmentState = words.isEmpty ? "需重新对齐" : "已导入 · \(words.count) 字词"
         self.revisions = revisions
         saveState = "已保存"
+        resetTranscriptUndoHistory()
     }
 
     nonisolated static func formatTimestamp(

@@ -98,6 +98,24 @@ def _ass_color(hex_value: object, fallback: str) -> str:
     return f"&H00{blue}{green}{red}".upper()
 
 
+def _paint_color(paint: object, fallback: str) -> str:
+    if not isinstance(paint, dict):
+        return fallback
+    if paint.get("kind") == "linearGradient":
+        stops = paint.get("gradientStops")
+        if isinstance(stops, list):
+            valid = [stop for stop in stops if isinstance(stop, dict)]
+            if valid:
+                first = min(valid, key=lambda stop: float(stop.get("location") or 0))
+                return str(first.get("colorHex") or fallback)
+    return str(paint.get("solidColorHex") or fallback)
+
+
+def _visual_state(singer: dict[str, Any], key: str) -> dict[str, Any]:
+    value = singer.get(key)
+    return value if isinstance(value, dict) else {}
+
+
 def _ass_escape(text: object) -> str:
     return str(text or "").replace("\\", r"\\").replace("{", r"\{").replace("}", r"\}").replace("\n", r"\N")
 
@@ -122,7 +140,7 @@ def render_ass(data: dict[str, Any], path: Path) -> str:
     style = data.get("style") if isinstance(data.get("style"), dict) else {}
     singers = [item for item in data.get("singers", []) if isinstance(item, dict)]
     if not singers:
-        singers = [{"id": "lead", "name": "主唱", "baseColorHex": "#F5F7F8", "wipeColorHex": "#35C7C3"}]
+        singers = [{"id": "lead", "name": "主唱", "baseColorHex": "#E2E9E9", "wipeColorHex": "#35C7C3"}]
     singer_by_id = {str(item.get("id")): item for item in singers}
     font = str(style.get("fontName") or "Hiragino Sans").replace(",", " ")
     size = max(8, float(style.get("fontSize") or 42))
@@ -136,6 +154,7 @@ def render_ass(data: dict[str, Any], path: Path) -> str:
         "ScriptType: v4.00+",
         "WrapStyle: 0",
         "ScaledBorderAndShadow: yes",
+        "; Multi-ASR: gradients and shadow gamma are flattened to ASS representative colours",
         "PlayResX: 1920",
         "PlayResY: 1080",
         "",
@@ -144,10 +163,24 @@ def render_ass(data: dict[str, Any], path: Path) -> str:
     ]
     for singer in singers:
         name = "Singer_" + "".join(char if char.isalnum() else "_" for char in str(singer.get("id") or "lead"))
-        base = _ass_color(singer.get("baseColorHex"), "#F5F7F8")
-        wipe = _ass_color(singer.get("wipeColorHex"), "#35C7C3")
+        unsung = _visual_state(singer, "unsungStyle")
+        sung = _visual_state(singer, "sungStyle")
+        base = _ass_color(
+            _paint_color(unsung.get("fill"), str(singer.get("baseColorHex") or "#E2E9E9")),
+            "#E2E9E9",
+        )
+        wipe = _ass_color(
+            _paint_color(sung.get("fill"), str(singer.get("wipeColorHex") or "#35C7C3")),
+            "#35C7C3",
+        )
+        outline_style = sung.get("outline") if isinstance(sung.get("outline"), dict) else {}
+        shadow_style = sung.get("shadow") if isinstance(sung.get("shadow"), dict) else {}
+        singer_outline = max(0, float(outline_style.get("width") or outline))
+        singer_shadow = max(0, float(shadow_style.get("distance") or shadow))
+        outline_color = _ass_color(_paint_color(outline_style.get("paint"), "#000000"), "#000000")
+        shadow_color = _ass_color(_paint_color(shadow_style.get("paint"), "#000000"), "#000000")
         header.append(
-            f"Style: {name},{font},{size:g},{wipe},{base},&H00000000,&H80000000,{bold},0,0,0,100,100,0,0,1,{outline:g},{shadow:g},{alignment},40,40,{margin},1"
+            f"Style: {name},{font},{size:g},{wipe},{base},{outline_color},{shadow_color},{bold},0,0,0,100,100,0,0,1,{singer_outline:g},{singer_shadow:g},{alignment},40,40,{margin},1"
         )
     header.extend(["", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"])
 

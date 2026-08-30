@@ -3,7 +3,7 @@ import XCTest
 @testable import MultiASRApp
 
 final class ProjectDocumentTests: XCTestCase {
-    func testV1RoundTripPreservesStableIDsOriginalTimelineAndOptionalWords() throws {
+    func testCurrentRoundTripPreservesStableIDsOriginalTimelineAndOptionalWords() throws {
         let document = ProjectDocument(
             id: "project-1",
             media: ProjectMediaReference(
@@ -38,7 +38,7 @@ final class ProjectDocumentTests: XCTestCase {
 
         XCTAssertEqual(decoded, document)
         XCTAssertEqual(decoded.format, "multi-asr-project")
-        XCTAssertEqual(decoded.version, 2)
+        XCTAssertEqual(decoded.version, 3)
         XCTAssertEqual(decoded.timeline, .originalFile)
         XCTAssertNil(decoded.words)
     }

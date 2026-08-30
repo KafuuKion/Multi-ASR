@@ -129,4 +129,106 @@ final class WorkbenchEditingTests: XCTestCase {
         XCTAssertTrue(replaced.words.isEmpty)
         XCTAssertEqual(viewModel.revisions.first?.reason, "导入转录文件")
     }
+
+    @MainActor
+    func testTranscriptSemanticUndoCoversTextTimingAndStructure() throws {
+        let temporaryRoot = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-transcript-undo", directoryHint: .isDirectory)
+            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let store = try TranscriptStore(
+            databaseURL: temporaryRoot.appending(path: "transcripts.sqlite3")
+        )
+        let undoManager = UndoManager()
+        let viewModel = AppViewModel(
+            backend: try BackendClient(),
+            store: store,
+            undoManager: undoManager
+        )
+        viewModel.segments = [
+            TranscriptSegment(
+                id: "first", startSeconds: 0, endSeconds: 5,
+                text: "First.", language: "English"
+            ),
+        ]
+
+        viewModel.updateSegmentText(id: "first", text: "Changed.")
+        viewModel.commitPendingRevision()
+        XCTAssertEqual(viewModel.segments[0].text, "Changed.")
+        undoManager.undo()
+        XCTAssertEqual(viewModel.segments[0].text, "First.")
+        undoManager.redo()
+        XCTAssertEqual(viewModel.segments[0].text, "Changed.")
+
+        undoManager.removeAllActions()
+        viewModel.sentenceBoundaries["first:0"] = .unresolved
+        viewModel.updateSentenceTiming(
+            sentenceID: "first:0",
+            paragraphID: "first",
+            text: "Changed.",
+            language: "English",
+            startSeconds: 1,
+            endSeconds: 4
+        )
+        XCTAssertEqual(viewModel.sentenceBoundaries["first:0"]?.state, .manual)
+        undoManager.undo()
+        XCTAssertEqual(viewModel.sentenceBoundaries["first:0"]?.state, .unresolved)
+        undoManager.redo()
+        XCTAssertEqual(viewModel.sentenceBoundaries["first:0"]?.startSeconds, 1)
+
+        undoManager.removeAllActions()
+        let insertedID = try XCTUnwrap(viewModel.insertSegmentAfter(id: "first"))
+        XCTAssertEqual(viewModel.segments.count, 2)
+        undoManager.undo()
+        XCTAssertEqual(viewModel.segments.count, 1)
+        undoManager.redo()
+        XCTAssertEqual(viewModel.segments.last?.id, insertedID)
+
+        undoManager.removeAllActions()
+        _ = viewModel.mergeSegment(id: insertedID, direction: .previous)
+        XCTAssertEqual(viewModel.segments.count, 1)
+        undoManager.undo()
+        XCTAssertEqual(viewModel.segments.count, 2)
+    }
+
+    @MainActor
+    func testWordTextUndoRestoresParagraphAndWordTogether() throws {
+        let temporaryRoot = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-word-undo", directoryHint: .isDirectory)
+            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let store = try TranscriptStore(
+            databaseURL: temporaryRoot.appending(path: "transcripts.sqlite3")
+        )
+        let undoManager = UndoManager()
+        let viewModel = AppViewModel(
+            backend: try BackendClient(),
+            store: store,
+            undoManager: undoManager
+        )
+        let words = [
+            WordTiming(id: "hello", startSeconds: 0, endSeconds: 1, text: "Hello"),
+            WordTiming(id: "world", startSeconds: 1, endSeconds: 2, text: "world"),
+        ]
+        viewModel.segments = [
+            TranscriptSegment(
+                id: "first", startSeconds: 0, endSeconds: 2,
+                text: "Hello world", language: "English"
+            ),
+        ]
+        viewModel.words = words
+
+        viewModel.updateWordText(
+            id: "world",
+            segmentID: "first",
+            sentenceRange: NSRange(location: 0, length: 11),
+            sentenceWords: words,
+            text: "Swift"
+        )
+        viewModel.commitPendingRevision()
+        XCTAssertEqual(viewModel.segments[0].text, "Hello Swift")
+        XCTAssertEqual(viewModel.words[1].text, "Swift")
+        undoManager.undo()
+        XCTAssertEqual(viewModel.segments[0].text, "Hello world")
+        XCTAssertEqual(viewModel.words[1].text, "world")
+    }
+
 }

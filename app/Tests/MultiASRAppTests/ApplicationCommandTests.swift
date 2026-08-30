@@ -48,4 +48,38 @@ final class ApplicationCommandTests: XCTestCase {
             )
         )
     }
+    @MainActor
+    func testUndoAndRedoBindingsOnlyApplyOutsideTextInput() {
+        XCTAssertEqual(
+            ApplicationCommandShortcutManager.action(
+                keyCode: 6,
+                modifiers: .command,
+                isTextInputFocused: false
+            ),
+            .undo
+        )
+        XCTAssertEqual(
+            ApplicationCommandShortcutManager.action(
+                keyCode: 6,
+                modifiers: [.command, .shift],
+                isTextInputFocused: false
+            ),
+            .redo
+        )
+        XCTAssertNil(
+            ApplicationCommandShortcutManager.action(
+                keyCode: 6,
+                modifiers: .command,
+                isTextInputFocused: true
+            )
+        )
+        XCTAssertNil(
+            ApplicationCommandShortcutManager.action(
+                keyCode: 6,
+                modifiers: [.command, .option],
+                isTextInputFocused: false
+            )
+        )
+    }
+
 }

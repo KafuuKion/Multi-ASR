@@ -25,7 +25,7 @@ Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标
 
 ## 当前阶段
 
-文件转录、实时转录及独立「歌词打轴」工作区均已完成代码接入。ニコカラ部分采用预览主导打轴台，可从当前转录或 TXT/LRC/ASS/JSON 生成歌词，编辑行与演唱单元时间、ルビ、罗马字、歌手和字幕样式，预览连续ワイプ，并导出 ASS/LRC/JSON 或通过 FFmpeg 生成 MP4/MOV。`.asrproj` 已升级为兼容 v1 的 v2，并用 SQLite 保存歌词工作副本和不可变修订。按用户要求，本轮仅完成静态诊断，构建、自动化、真实日文和成片验收待用户回来后集中执行。
+文件转录、实时转录及独立「歌词打轴」工作区均已完成代码接入。ニコカラ部分采用预览主导打轴台和 A「渐进式歌手检查器」，可从当前转录或 TXT/LRC/ASS/JSON 生成歌词，编辑行与演唱单元时间、ルビ、罗马字，以及每位歌手已唱/未唱的文字、描边和阴影实色或渐变。`.asrproj` 已升级为兼容 v1/v2 的 v3；SQLite 保存歌词工作副本和不可变修订。应用预览与歌词 JSON 完整保留高级样式；ASS 及当前基于 ASS/libass 的 MP4/MOV 会使用代表色降级，导出前会明确提示。相关 Swift 定向测试、后端歌词导出测试和单线程构建已通过，原生视觉与真实成片仍按集中人工验收文档执行。
 
 ## 项目文档
 
@@ -41,6 +41,7 @@ Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标
 - [歌词打轴与ニコカラ能力评估](docs/KARAOKE_AUTHORING_ASSESSMENT.md)
 - [歌词打轴与ニコカラ工作区规格](docs/KARAOKE_AUTHORING_SPEC.md)
 - [歌词打轴三方案与已采用方案 B](docs/mockups/karaoke-workspace-options.html)
+- [歌手高级配色检查器方案比较与已采用方案 A](docs/mockups/karaoke-singer-palette-options.html)
 - [设计系统](docs/DESIGN_SYSTEM.md)
 - [模型策略](docs/MODEL_STRATEGY.md)
 - [后端子进程协议](docs/BACKEND_PROTOCOL.md)

@@ -7,6 +7,22 @@ private enum SelectionTimeField: Hashable {
     case end
 }
 
+private struct TranscriptTimestampButtonStyle: ButtonStyle {
+    let accent: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .background(
+                configuration.isPressed ? accent.opacity(0.18) : Color.clear,
+                in: .rect(cornerRadius: 5)
+            )
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+    }
+}
+
 private enum TranscriptResultMode: String, CaseIterable, Identifiable {
     case paragraph
     case sentence
@@ -48,7 +64,6 @@ struct ContentView: View {
     @State private var editingWordID: String?
     @State private var lastAutoFollowTargetID: String?
     @State private var showingRetranscriptionConfirmation = false
-    @State private var sentenceBoundaries: [String: ProjectTextBoundary] = [:]
     @State private var waveformZoom = 1.0
     @State private var waveformCenterSeconds = 0.0
     @State private var waveformPixelWidth = 800.0
@@ -156,11 +171,19 @@ struct ContentView: View {
                 viewModel.commitSelectionInputs()
             }
         }
+        .onChange(of: focusedTranscriptItemID) { oldValue, newValue in
+            if oldValue != nil, oldValue != newValue {
+                viewModel.commitPendingRevision()
+            }
+            if let editingWordID, newValue != editingWordID {
+                self.editingWordID = nil
+            }
+            if newValue != nil, oldValue != newValue {
+                viewModel.beginTranscriptTextEditing()
+            }
+        }
         .onReceive(runtime.commandEvents) { command in
             handleApplicationCommand(command)
-        }
-        .onChange(of: viewModel.segments.map(\.id)) { _, _ in
-            Task { sentenceBoundaries = await viewModel.storedSentenceBoundaries() }
         }
         .onChange(of: viewModel.documentID) { _, _ in
             Task { await karaoke.attachPendingLyricsIfNeeded() }
@@ -522,6 +545,7 @@ struct ContentView: View {
                     wordResults
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onChange(of: playback.currentTimeSeconds) { _, _ in
                 guard isAutoFollowEnabled else { return }
                 scrollToCurrentResult(proxy: proxy)
@@ -545,7 +569,9 @@ struct ContentView: View {
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
             }
-            Spacer(minLength: width >= 760 ? 8 : 0)
+            if width >= 760 {
+                Spacer(minLength: 8)
+            }
             if !isAutoFollowEnabled {
                 Button {
                     isAutoFollowEnabled = true
@@ -614,6 +640,7 @@ struct ContentView: View {
         }
         .padding(.horizontal, width < 420 ? 10 : 14)
         .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -624,7 +651,7 @@ struct ContentView: View {
                 systemImage: viewModel.isWorking ? "waveform" : "text.page",
                 description: Text(viewModel.importedURL == nil ? "先导入一个本地音频或视频文件。" : "确认范围和模型后开始转录。")
             )
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(spacing: 4) {
@@ -674,7 +701,7 @@ struct ContentView: View {
     }
 
     private func sentenceRow(_ sentence: SentenceProjection) -> some View {
-        let storedBoundary = sentenceBoundaries[sentence.id]
+        let storedBoundary = viewModel.sentenceBoundaries[sentence.id]
         let start = storedBoundary?.startSeconds ?? sentence.startSeconds
         let end = storedBoundary?.endSeconds ?? sentence.endSeconds
         let isCurrent = start.flatMap { lower in end.map { isActive(lower, $0) } } ?? false
@@ -687,11 +714,6 @@ struct ContentView: View {
                         endSeconds: end,
                         placeholder: "尚无句子时间"
                     ) { nextStart, nextEnd in
-                        sentenceBoundaries[sentence.id] = ProjectTextBoundary(
-                            startSeconds: nextStart,
-                            endSeconds: nextEnd,
-                            state: .manual
-                        )
                         viewModel.updateSentenceTiming(
                             sentenceID: sentence.id,
                             paragraphID: sentence.segmentID,
@@ -715,7 +737,7 @@ struct ContentView: View {
                         .frame(width: 118, alignment: .leading)
                         .font(.system(size: 10, design: .monospaced))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TranscriptTimestampButtonStyle(accent: accent))
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("尚无句子时间").foregroundStyle(.orange)
@@ -802,25 +824,42 @@ struct ContentView: View {
                                             .accessibilityLabel("跳转到字词 \(word.text)")
 
                                             VStack(alignment: .leading, spacing: 4) {
-                                                TextField(
-                                                    "字词",
-                                                    text: Binding(
-                                                        get: { word.text },
-                                                        set: {
-                                                            viewModel.updateWordText(
-                                                                id: word.id,
-                                                                segmentID: sentence.segmentID,
-                                                                sentenceRange: sentence.textRange,
-                                                                sentenceWords: sentence.words,
-                                                                text: $0
-                                                            )
-                                                        }
+                                                if editingWordID == word.id {
+                                                    TextField(
+                                                        "字词",
+                                                        text: Binding(
+                                                            get: { word.text },
+                                                            set: {
+                                                                viewModel.updateWordText(
+                                                                    id: word.id,
+                                                                    segmentID: sentence.segmentID,
+                                                                    sentenceRange: sentence.textRange,
+                                                                    sentenceWords: sentence.words,
+                                                                    text: $0
+                                                                )
+                                                            }
+                                                        )
                                                     )
-                                                )
-                                                .textFieldStyle(.plain)
-                                                .focused($focusedTranscriptItemID, equals: word.id)
-                                                .onSubmit { viewModel.commitPendingRevision() }
-                                                .help("点击编辑字词正文")
+                                                    .textFieldStyle(.plain)
+                                                    .focused($focusedTranscriptItemID, equals: word.id)
+                                                    .onSubmit {
+                                                        viewModel.commitPendingRevision()
+                                                        editingWordID = nil
+                                                        focusedTranscriptItemID = nil
+                                                    }
+                                                } else {
+                                                    Text(word.text.isEmpty ? "空字词" : word.text)
+                                                        .foregroundStyle(word.text.isEmpty ? .tertiary : .primary)
+                                                        .contentShape(Rectangle())
+                                                        .onTapGesture {
+                                                            viewModel.commitPendingRevision()
+                                                            editingWordID = word.id
+                                                            DispatchQueue.main.async {
+                                                                focusedTranscriptItemID = word.id
+                                                            }
+                                                        }
+                                                        .help("点击编辑字词正文")
+                                                }
 
                                                 if showTimestamps {
                                                     if isTimeEditing {
@@ -836,19 +875,26 @@ struct ContentView: View {
                                                             )
                                                         }
                                                     } else {
-                                                        Text(
-                                                            word.timingState == .stale || word.timingState == .unresolved
-                                                                ? "需重新对齐"
-                                                                : AppViewModel.formatTimestamp(
-                                                                    word.startSeconds,
-                                                                    precision: displayPrecision
-                                                                )
-                                                        )
-                                                        .font(.system(size: 10, design: .monospaced))
-                                                        .foregroundStyle(
-                                                            word.timingState == .stale || word.timingState == .unresolved
-                                                                ? Color.orange : Color.secondary
-                                                        )
+                                                        Button {
+                                                            selectedItemID = word.id
+                                                            activateTranscriptPosition(word.startSeconds, mode: .word)
+                                                        } label: {
+                                                            Text(
+                                                                word.timingState == .stale || word.timingState == .unresolved
+                                                                    ? "需重新对齐"
+                                                                    : AppViewModel.formatTimestamp(
+                                                                        word.startSeconds,
+                                                                        precision: displayPrecision
+                                                                    )
+                                                            )
+                                                            .font(.system(size: 10, design: .monospaced))
+                                                            .foregroundStyle(
+                                                                word.timingState == .stale || word.timingState == .unresolved
+                                                                    ? Color.orange : Color.secondary
+                                                            )
+                                                        }
+                                                        .buttonStyle(TranscriptTimestampButtonStyle(accent: accent))
+                                                        .accessibilityLabel("跳转到字词时间")
                                                     }
                                                 }
                                             }
@@ -1731,7 +1777,7 @@ struct ContentView: View {
                     )
                 }
             }
-        case .selectWorkspace, .openSettings:
+        case .undo, .redo, .selectWorkspace, .openSettings:
             break
         }
     }
@@ -1757,7 +1803,7 @@ struct ContentView: View {
             }
         case .sentence:
             timedSentences.map {
-                ($0.id, sentenceBoundaries[$0.id]?.startSeconds ?? $0.startSeconds)
+                ($0.id, viewModel.sentenceBoundaries[$0.id]?.startSeconds ?? $0.startSeconds)
             }
         case .word:
             timedSentences.flatMap { sentence in
@@ -1785,7 +1831,7 @@ struct ContentView: View {
             viewModel.activeSegmentID
         case .sentence:
             timedSentences.last(where: {
-                guard let start = sentenceBoundaries[$0.id]?.startSeconds ?? $0.startSeconds else { return false }
+                guard let start = viewModel.sentenceBoundaries[$0.id]?.startSeconds ?? $0.startSeconds else { return false }
                 return start <= playback.currentTimeSeconds
             })?.id
         case .word:
@@ -1921,7 +1967,7 @@ struct ContentView: View {
             Task {
                 do {
                     let structure = try await viewModel.applyTranscriptImport(payload)
-                    sentenceBoundaries = Dictionary(
+                    viewModel.sentenceBoundaries = Dictionary(
                         uniqueKeysWithValues: structure.sentences.map { ($0.id, $0.boundary) }
                     )
                     resultMode = .paragraph
@@ -1943,7 +1989,7 @@ struct ContentView: View {
                 try await viewModel.importProjectDocument(project, mediaURL: mediaURL)
                 await karaoke.load(project: project.karaoke)
                 currentProjectURL = projectURL
-                sentenceBoundaries = Dictionary(
+                viewModel.sentenceBoundaries = Dictionary(
                     uniqueKeysWithValues: project.sentences.map { ($0.id, $0.boundary) }
                 )
                 resultMode = .paragraph
@@ -2068,7 +2114,7 @@ struct ContentView: View {
         viewModel.importFile(url)
         currentProjectURL = nil
         selectedItemID = nil
-        sentenceBoundaries = [:]
+        viewModel.sentenceBoundaries = [:]
         isAutoFollowEnabled = true
         resultMode = .paragraph
         waveformZoom = 1

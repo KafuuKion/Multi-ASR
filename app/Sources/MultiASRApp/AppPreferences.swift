@@ -30,7 +30,6 @@ final class AppPreferences: ObservableObject {
     }
     @Published var waveformMemoryCacheMegabytes: Int {
         didSet {
-            waveformMemoryCacheMegabytes = min(max(waveformMemoryCacheMegabytes, 64), 2_048)
             defaults.set(waveformMemoryCacheMegabytes, forKey: Key.waveformMemoryCacheMegabytes)
         }
     }
@@ -42,7 +41,6 @@ final class AppPreferences: ObservableObject {
     }
     @Published var fileTimelineFraction: Double {
         didSet {
-            fileTimelineFraction = min(max(fileTimelineFraction, 0.22), 0.72)
             defaults.set(fileTimelineFraction, forKey: Key.fileTimelineFraction)
         }
     }

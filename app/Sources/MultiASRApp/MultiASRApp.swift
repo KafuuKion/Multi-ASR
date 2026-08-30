@@ -103,7 +103,7 @@ struct MultiASRApp: App {
     var body: some Scene {
         Window("Multi-ASR", id: "main") {
             ContentView()
-                .frame(minWidth: 620, minHeight: 620)
+                .frame(minWidth: 360, minHeight: 560)
                 .background(MainWindowSceneBridge(runtime: .shared))
         }
         .defaultSize(width: 1_360, height: 840)

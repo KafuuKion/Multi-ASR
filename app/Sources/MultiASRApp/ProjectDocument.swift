@@ -63,6 +63,7 @@ struct TranscriptStructure: Equatable, Sendable {
 struct ProjectDocument: Codable, Equatable, Sendable {
     static let formatIdentifier = "multi-asr-project"
     static let currentVersion = 1
+    static let fileExtension = "asrproj"
 
     var format: String
     var version: Int

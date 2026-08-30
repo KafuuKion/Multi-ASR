@@ -1,6 +1,6 @@
 # 文件转录工作流规格
 
-更新日期：2026-08-28
+更新日期：2026-08-30
 
 ## 1. 定位
 
@@ -186,3 +186,22 @@
 - 长文件分块接缝是否导致重复、漏字或时间不单调。
 - OGG/Opus 等需要兼容解码的格式在原生播放器中的体验。
 - 0.6B 8-bit 权重的准备方式与本机转换资源需求。
+
+
+## 9. 近期需求与实现追踪（2026-08-30）
+
+本节是文件转录需求的当前追踪入口；产品决策的发展历史仍单独保存在 `docs/DECISIONS.md`。状态为「已接入」表示代码和定向自动化已经完成，原生视觉或真实媒体仍按 `docs/MANUAL_ACCEPTANCE.md` 验收。
+
+| 需求 ID | 需求与修改点 | 当前实现落点 | 验证/决策 |
+|---|---|---|---|
+| FT-044 | C 全宽时间轴；播放安全区 20%～75%，越过右侧后回到约 20% | `ContentView.swift`、`WorkbenchSupportViews.swift` | D-044；Swift 工作台测试 |
+| FT-045 | 自动分段优先停顿，其次句子；无边界保留完整长段，禁止固定时长硬切 | `backend/.../transcription.py` | D-045；后端转录测试 |
+| FT-046 | 工程保存/另存/导出快捷键；工程可重开和媒体重关联 | `ProjectDocument.swift`、`WorkbenchProjectEditing.swift`、应用命令 | D-046；工程文档与命令测试 |
+| FT-047 | 段落/句子/字词时间和结构编辑；局部 stale；完整右键菜单 | `TranscriptStore.swift`、`WorkbenchProjectEditing.swift` | D-047；SQLite 与编辑测试 |
+| FT-048 | C2 可折叠文字侧栏；短媒体统一波形分析域；移除重复窗口滑条；全长预览降低；动态主题色 | `ContentView.swift`、`WorkbenchSupportViews.swift`、`waveform.py` | D-048；后端波形 5/5、Swift 定向 6/6；提交 `f935b52` |
+| FT-049 | 播放按钮位于后退/前进之间；删除安全区/拖动说明；缩放轨与双层波形等高；全范围把手完整可拖拽 | `ContentView.swift`、`WorkbenchSupportViews.swift` | 本轮 Swift 编译与原生 B2 验收 |
+| FT-050 | 删除工作区英文标题和备注；删除重复标题栏 `+`；结果模式不换行；导出不显示上次格式；删除识别模型开发说明 | `ContentView.swift`、`SecondaryWorkspaceViews.swift` | 本轮 Swift 编译与原生 H 验收 |
+| FT-051 | 统一一个导入入口并支持拖拽自动判定；已有媒体/工程时先询问保存；工程扩展名为 `.asrproj` | `ContentView.swift`、`ProjectDocument.swift` | D-049；工程与统一导入测试 |
+| FT-052 | 在当前媒体/工程中导入此前导出的 TXT、带时间 TXT、TSV、JSON、SRT、VTT；按文件实际包含内容替换对应结构并形成修订 | `TranscriptImport.swift`、`WorkbenchProjectEditing.swift` | `TranscriptImportTests` 5/5；D-049 |
+| FT-053 | 历史记录、模型管理、设置不显示无意义的右侧检查栏，工作区全宽顶部对齐 | `ContentView.swift`、`SecondaryWorkspaceViews.swift` | 本轮生产 UI 编译与原生验收 |
+| FT-FUTURE-001 | 整个项目（包括ニコカラ）完成后，为全部能力增加 CLI 支持 | 后置阶段，当前不提前实现 | D-050 |

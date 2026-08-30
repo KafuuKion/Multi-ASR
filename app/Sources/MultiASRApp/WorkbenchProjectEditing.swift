@@ -319,6 +319,91 @@ extension AppViewModel {
         )
     }
 
+    func applyTranscriptImport(_ payload: TranscriptImportPayload) async throws -> TranscriptStructure {
+        guard let importedURL else { throw CocoaError(.fileNoSuchFile) }
+        var structure = try await projectStructureSnapshot()
+
+        if let paragraphs = payload.paragraphs {
+            structure.paragraphs = paragraphs
+            structure.sentences = payload.sentences ?? []
+            structure.words = payload.words ?? []
+        } else {
+            if let sentences = payload.sentences { structure.sentences = sentences }
+            if var importedWords = payload.words {
+                for index in importedWords.indices {
+                    let boundary = importedWords[index].boundary
+                    guard let start = boundary.startSeconds, let end = boundary.endSeconds else { continue }
+                    if importedWords[index].paragraphID == nil {
+                        importedWords[index].paragraphID = structure.paragraphs.first(where: {
+                            guard let paragraphStart = $0.boundary.startSeconds,
+                                  let paragraphEnd = $0.boundary.endSeconds else { return false }
+                            return start >= paragraphStart && end <= paragraphEnd
+                        })?.id
+                    }
+                    if importedWords[index].sentenceID == nil {
+                        importedWords[index].sentenceID = structure.sentences.first(where: {
+                            guard let sentenceStart = $0.boundary.startSeconds,
+                                  let sentenceEnd = $0.boundary.endSeconds else { return false }
+                            return start >= sentenceStart && end <= sentenceEnd
+                        })?.id
+                    }
+                }
+                structure.words = importedWords
+            }
+        }
+
+        segments = structure.paragraphs.map { paragraph in
+            TranscriptSegment(
+                id: paragraph.id,
+                startSeconds: paragraph.boundary.startSeconds ?? 0,
+                endSeconds: paragraph.boundary.endSeconds ?? 0,
+                text: paragraph.text,
+                language: paragraph.language,
+                timingState: paragraph.boundary.state
+            )
+        }
+        words = structure.words.compactMap { word in
+            guard let start = word.boundary.startSeconds, let end = word.boundary.endSeconds else { return nil }
+            return WordTiming(
+                id: word.id,
+                startSeconds: start,
+                endSeconds: end,
+                text: word.text,
+                timingState: word.boundary.state
+            )
+        }
+        if let selection = payload.selection {
+            if let start = selection.startSeconds { selectionStart = Self.formatTimestamp(start) }
+            if let end = selection.endSeconds { selectionEnd = Self.formatTimestamp(end) }
+        }
+        taskState = "已导入转录文件"
+        progress = segments.isEmpty ? 0 : 1
+
+        guard let store else {
+            completeTranscriptImport(revisions: revisions)
+            return structure
+        }
+        let targetDocumentID: String
+        if let documentID {
+            targetDocumentID = documentID
+        } else {
+            let stored = try await store.openDocument(
+                url: importedURL,
+                durationSeconds: mediaDurationSeconds
+            )
+            targetDocumentID = stored.id
+            documentID = stored.id
+        }
+        try await store.replaceStructure(documentID: targetDocumentID, structure: structure)
+        _ = try await store.createStructureRevision(
+            documentID: targetDocumentID,
+            reason: "导入转录文件"
+        )
+        let updatedRevisions = try await store.loadRevisions(documentID: targetDocumentID)
+        completeTranscriptImport(revisions: updatedRevisions)
+        return structure
+    }
+
     func relinkCurrentDocument(to url: URL) async throws {
         guard let store, let documentID else { return }
         try await store.relinkDocument(

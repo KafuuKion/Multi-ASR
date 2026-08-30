@@ -115,4 +115,8 @@ final class ProjectDocumentTests: XCTestCase {
         XCTAssertNil(decoded.words?[0].boundary.startSeconds)
         XCTAssertNil(decoded.words?[0].boundary.endSeconds)
     }
+
+    func testProjectFileExtensionIsASRProj() {
+        XCTAssertEqual(ProjectDocument.fileExtension, "asrproj")
+    }
 }

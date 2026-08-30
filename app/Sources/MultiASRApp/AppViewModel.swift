@@ -970,6 +970,12 @@ final class AppViewModel: ObservableObject {
         )
     }
 
+    func completeTranscriptImport(revisions: [RevisionSummary]) {
+        alignmentState = words.isEmpty ? "需重新对齐" : "已导入 · \(words.count) 字词"
+        self.revisions = revisions
+        saveState = "已保存"
+    }
+
     nonisolated static func formatTimestamp(
         _ seconds: Double,
         precision: TimeDisplayPrecision = .milliseconds

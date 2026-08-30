@@ -24,6 +24,7 @@
 | `app/Sources/MultiASRApp/ProjectDocument.swift` | `multi-asr-project` v1、legacy JSON 兼容和媒体重关联数据格式 | 已建立 |
 | `app/Sources/MultiASRApp/WorkbenchProjectEditing.swift` | 段落/句子/字词时间修改、结构菜单和工程保存/导入接线 | 已建立 |
 | `app/Sources/MultiASRApp/WorkbenchSupportViews.swift` | 滚轮检测、时间边界编辑和低矮整体波形双端视窗 | 已建立 |
+| `app/Sources/MultiASRApp/TranscriptImport.swift` | TXT、带时间 TXT、TSV、JSON、SRT、VTT 自动识别与可用结构覆盖 | 已建立并有格式回归测试 |
 | `backend/` | Python 3.12 MLX 文件/实时转录、时间对齐与模型管理 | 已建立文件与实时监督 worker、波形、字词对齐和六种导出；实时路径待延期验收 |
 | `backend/pyproject.toml` | 后端 Python 版本与精确依赖清单 | 已建立 |
 | `backend/uv.lock` | 可复现的后端依赖锁文件 | 已建立 |

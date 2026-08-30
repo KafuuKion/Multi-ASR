@@ -33,8 +33,9 @@ struct ContentView: View {
     @ObservedObject private var preferences: AppPreferences
     @StateObject private var playback = PlaybackController()
     @State private var showingFileImporter = false
-    @State private var showingProjectImporter = false
     @State private var currentProjectURL: URL?
+    @State private var pendingImportURL: URL?
+    @State private var showingImportReplacementConfirmation = false
     @State private var isDropTargeted = false
     @State private var navigationSplitVisibility = NavigationSplitViewVisibility.all
     @State private var showTimestamps = true
@@ -71,15 +72,6 @@ struct ContentView: View {
         }
         .tint(preferences.controlTint)
         .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
-        .toolbar {
-            if runtime.selectedSection == .fileTranscription {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("导入文件", systemImage: "plus") {
-                        presentMediaImporter()
-                    }
-                }
-            }
-        }
         .background(MainWindowAccessor(runtime: runtime))
         .onAppear {
             runtime.installApplicationServices()
@@ -88,29 +80,38 @@ struct ContentView: View {
         }
         .fileImporter(
             isPresented: $showingFileImporter,
-            allowedContentTypes: [.audio, .movie],
+            allowedContentTypes: [.data, .audio, .movie],
             allowsMultipleSelection: false
         ) { result in
             switch result {
             case let .success(urls):
                 guard let url = urls.first else { return }
-                _ = importMedia(url)
+                requestImport(url)
             case let .failure(error):
                 viewModel.errorMessage = error.localizedDescription
             }
         }
-        .fileImporter(
-            isPresented: $showingProjectImporter,
-            allowedContentTypes: [.json],
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case let .success(urls):
-                guard let url = urls.first else { return }
-                importProject(from: url)
-            case let .failure(error):
-                viewModel.errorMessage = error.localizedDescription
+        .confirmationDialog(
+            "导入新文件前是否保存当前工程？",
+            isPresented: $showingImportReplacementConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("保存并导入") {
+                guard let url = pendingImportURL else { return }
+                saveProject(forceSaveAs: false) { saved in
+                    guard saved else { return }
+                    pendingImportURL = nil
+                    performImport(url)
+                }
             }
+            Button("不保存并导入", role: .destructive) {
+                guard let url = pendingImportURL else { return }
+                pendingImportURL = nil
+                performImport(url)
+            }
+            Button("取消", role: .cancel) { pendingImportURL = nil }
+        } message: {
+            Text("保存会写入当前 .asrproj；不保存会直接用新文件替换当前工作区内容。")
         }
         .onChange(of: playback.currentTimeSeconds) { _, seconds in
             viewModel.updateActiveSegment(at: seconds)
@@ -181,7 +182,7 @@ struct ContentView: View {
     private var selectedMainWorkspace: some View {
         if runtime.selectedSection == .fileTranscription {
             workspace
-        } else {
+        } else if runtime.selectedSection == .realtime {
             HSplitView {
                 selectedWorkspace
                     .frame(
@@ -200,6 +201,9 @@ struct ContentView: View {
                     )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            selectedWorkspace
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
@@ -229,68 +233,23 @@ struct ContentView: View {
         }
     }
 
-    @ViewBuilder
     private var selectedInspector: some View {
-        switch runtime.selectedSection {
-        case .fileTranscription:
-            inspector
-        case .realtime:
-            RealtimeInspectorView(
-                realtime: realtime,
-                fileViewModel: viewModel,
-                memoryPressure: memoryPressure
-            )
-        case .history:
-            supplementaryInspector(
-                title: "历史记录",
-                message: "实时会话结束后自动保存；文件文字修订仍可在文件工作台恢复。",
-                systemImage: "clock.arrow.circlepath"
-            )
-        case .models:
-            supplementaryInspector(
-                title: "模型边界",
-                message: "只下载目录中已启用且固定 revision 的模型。ASR、实时会话和 ForcedAligner 不同时驻留。",
-                systemImage: "shippingbox"
-            )
-        case .settings:
-            supplementaryInspector(
-                title: "快捷键",
-                message: "默认没有全局组合。保存时若系统报告冲突，原设置保持不变。",
-                systemImage: "keyboard"
-            )
-        }
-    }
-
-    private func supplementaryInspector(title: String, message: String, systemImage: String) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.largeTitle)
-                .foregroundStyle(.secondary)
-            Text(title).font(.headline)
-            Text(message)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding()
+        RealtimeInspectorView(
+            realtime: realtime,
+            fileViewModel: viewModel,
+            memoryPressure: memoryPressure
+        )
     }
 
     private var workspace: some View {
         VStack(spacing: 12) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("FILE TRANSCRIPTION").font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
-                    Text(viewModel.importedURL?.lastPathComponent ?? "尚未导入文件").font(.title2.bold())
-                    Text(viewModel.importedURL == nil ? "支持本地音频和含音轨视频" : "原文件保持不变")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Text(viewModel.importedURL?.lastPathComponent ?? "尚未导入文件")
+                    .font(.title2.bold())
                 Spacer()
-                Menu("导入", systemImage: "plus") {
-                    Button("导入媒体文件") { presentMediaImporter() }
-                    Button("导入工程文件…") { showingProjectImporter = true }
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(preferences.controlTint)
+                Button("导入", systemImage: "plus") { showingFileImporter = true }
+                    .buttonStyle(.borderedProminent)
+                    .tint(preferences.controlTint)
             }
 
             VSplitView {
@@ -316,15 +275,9 @@ struct ContentView: View {
                                     accent: accent,
                                     onVisibleRangeChange: setVisibleWaveformRange
                                 )
-                                playerControls
-                                HStack {
-                                    Text("安全区 20%～75%；越过右侧后播放头回到约 20%")
-                                    Spacer()
-                                    Text("拖动整体波形窗口或两端把手调整细节范围")
-                                }
-                                .font(.caption2).foregroundStyle(.secondary)
                             }
                         }
+                        playerControls
                     }
                 }
                 .frame(minHeight: 255)
@@ -355,11 +308,9 @@ struct ContentView: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first(where: isSupportedMedia) else {
-                viewModel.errorMessage = "仅支持本地音频文件或含音轨视频。"
-                return false
-            }
-            return importMedia(url)
+            guard let url = urls.first else { return false }
+            requestImport(url)
+            return true
         } isTargeted: { targeted in
             isDropTargeted = targeted
         }
@@ -419,15 +370,19 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .tint(preferences.controlTint)
-                    Picker("结果模式", selection: $resultMode) {
-                        ForEach(TranscriptResultMode.allCases) { mode in
-                            Text(mode.label)
-                                .tag(mode)
-                                .disabled(mode == .word && viewModel.words.isEmpty)
+                    HStack(spacing: 6) {
+                        Text("结果模式").lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                        Picker("", selection: $resultMode) {
+                            ForEach(TranscriptResultMode.allCases) { mode in
+                                Text(mode.label)
+                                    .tag(mode)
+                                    .disabled(mode == .word && viewModel.words.isEmpty)
+                            }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 190)
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: 190)
                     Toggle("显示时间戳", isOn: $showTimestamps)
                         .toggleStyle(.switch).controlSize(.small)
                 }
@@ -876,21 +831,10 @@ struct ContentView: View {
             ) {
                 zoomToSelection()
             }
-            Divider().frame(width: 32)
-            Button(
-                playback.isPlaying ? "暂停" : "播放",
-                systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
-            ) {
-                playback.togglePlayback()
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderedProminent)
-            .tint(preferences.controlTint)
-            .foregroundStyle(Color.black.opacity(0.82))
-            .frame(width: 44, height: 44)
-            .help(playback.isPlaying ? "暂停" : "播放")
+            Spacer(minLength: 0)
         }
         .frame(width: 44)
+        .frame(maxHeight: .infinity, alignment: .top)
         .disabled(viewModel.importedURL == nil)
     }
 
@@ -914,6 +858,15 @@ struct ContentView: View {
             adaptiveControlButton("后退 5 秒", systemImage: "gobackward.5") {
                 playback.skip(seconds: -5)
             }
+            adaptiveControlButton(
+                playback.isPlaying ? "暂停" : "播放",
+                systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
+            ) {
+                playback.togglePlayback()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(preferences.controlTint)
+            .foregroundStyle(Color.black.opacity(0.82))
             adaptiveControlButton("前进 5 秒", systemImage: "goforward.5") {
                 playback.skip(seconds: 5)
             }
@@ -996,8 +949,6 @@ struct ContentView: View {
                     )
                     .font(.caption2)
                     .foregroundStyle(memoryPressure.isElevated ? Color.orange : Color.secondary)
-                    Text("始终显示当前实际模型；对齐时使用独立进程。")
-                        .font(.caption2).foregroundStyle(.secondary)
                 }
                 inspectorCard("时间戳", value: viewModel.alignmentState) {
                     Toggle("结果中显示", isOn: $showTimestamps)
@@ -1022,16 +973,6 @@ struct ContentView: View {
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 inspectorCard("导出", value: viewModel.exportState) {
-                    LabeledContent(
-                        "上次格式",
-                        value: TranscriptExportFormat(rawValue: viewModel.exportFormat)?.displayName
-                            ?? TranscriptExportFormat.txtTimed.displayName
-                    )
-                    .font(.caption)
-                    if viewModel.words.isEmpty {
-                        Text("未对齐时「全部格式」导出 5 个文件；TSV 不会伪造字词时间。")
-                            .font(.caption2).foregroundStyle(.secondary)
-                    }
                     Button("选择名称与格式并导出", systemImage: "square.and.arrow.up") {
                         presentExportSavePanel()
                     }
@@ -1383,42 +1324,86 @@ struct ContentView: View {
         }
     }
 
-    private func saveProject(forceSaveAs: Bool) {
+    private func saveProject(
+        forceSaveAs: Bool,
+        completion: ((Bool) -> Void)? = nil
+    ) {
         guard viewModel.importedURL != nil else {
             viewModel.errorMessage = "请先导入媒体或工程文件。"
+            completion?(false)
             return
         }
         if !forceSaveAs, let currentProjectURL {
-            writeProject(to: currentProjectURL)
+            writeProject(to: currentProjectURL, completion: completion)
             return
         }
         let panel = NSSavePanel()
         panel.title = forceSaveAs ? "工程另存为" : "保存工程"
         panel.prompt = "保存"
-        panel.allowedContentTypes = [.json]
+        panel.allowedContentTypes = [UTType(filenameExtension: ProjectDocument.fileExtension) ?? .data]
+        panel.allowsOtherFileTypes = false
         panel.isExtensionHidden = false
         let base = viewModel.importedURL?.deletingPathExtension().lastPathComponent ?? "Multi-ASR"
-        panel.nameFieldStringValue = "\(base).multi-asr-project.json"
+        panel.nameFieldStringValue = "\(base).\(ProjectDocument.fileExtension)"
         guard let window = NSApp.keyWindow else {
             viewModel.errorMessage = "找不到可用于显示保存窗口的主窗口。"
+            completion?(false)
             return
         }
         panel.beginSheetModal(for: window) { response in
-            guard response == .OK, let url = panel.url else { return }
+            guard response == .OK, let url = panel.url else {
+                completion?(false)
+                return
+            }
             currentProjectURL = url
-            writeProject(to: url)
+            writeProject(to: url, completion: completion)
         }
     }
 
-    private func writeProject(to url: URL) {
+    private func writeProject(to url: URL, completion: ((Bool) -> Void)? = nil) {
         Task {
             do {
                 let project = try await viewModel.projectDocumentSnapshot()
                 try project.encodedData().write(to: url, options: .atomic)
+                completion?(true)
             } catch {
                 viewModel.errorMessage = "工程保存失败：\(error.localizedDescription)"
+                completion?(false)
             }
         }
+    }
+
+    private func requestImport(_ url: URL) {
+        guard url.isFileURL else {
+            viewModel.errorMessage = "只能导入本地文件。"
+            return
+        }
+        if viewModel.importedURL != nil {
+            pendingImportURL = url
+            showingImportReplacementConfirmation = true
+        } else {
+            performImport(url)
+        }
+    }
+
+    private func performImport(_ url: URL) {
+        if isProjectFile(url) {
+            importProject(from: url)
+        } else if isSupportedMedia(url) {
+            _ = importMedia(url)
+        } else {
+            importTranscript(from: url)
+        }
+    }
+
+    private func isProjectFile(_ url: URL) -> Bool {
+        if url.pathExtension.lowercased() == ProjectDocument.fileExtension { return true }
+        guard url.pathExtension.lowercased() == "json",
+              let data = try? Data(contentsOf: url),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return false
+        }
+        return object["format"] as? String == ProjectDocument.formatIdentifier
     }
 
     private func importProject(from url: URL) {
@@ -1445,6 +1430,31 @@ struct ContentView: View {
             }
         } catch {
             viewModel.errorMessage = "工程文件无法读取：\(error.localizedDescription)"
+        }
+    }
+
+    private func importTranscript(from url: URL) {
+        guard viewModel.importedURL != nil else {
+            viewModel.errorMessage = "请先打开媒体或工程，再导入转录文本。"
+            return
+        }
+        do {
+            let payload = try TranscriptImportParser.parse(url: url)
+            Task {
+                do {
+                    let structure = try await viewModel.applyTranscriptImport(payload)
+                    sentenceBoundaries = Dictionary(
+                        uniqueKeysWithValues: structure.sentences.map { ($0.id, $0.boundary) }
+                    )
+                    resultMode = .paragraph
+                    selectedItemID = structure.paragraphs.first?.id
+                    isAutoFollowEnabled = true
+                } catch {
+                    viewModel.errorMessage = "转录文件导入失败：\(error.localizedDescription)"
+                }
+            }
+        } catch {
+            viewModel.errorMessage = error.localizedDescription
         }
     }
 
@@ -1564,10 +1574,6 @@ struct ContentView: View {
                 overwriteExisting: overwrite
             )
         )
-    }
-
-    private func presentMediaImporter() {
-        showingFileImporter = true
     }
 
     @discardableResult

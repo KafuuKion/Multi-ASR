@@ -7,13 +7,7 @@ struct RealtimeWorkspaceView: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("REALTIME TRANSCRIPTION")
-                        .font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
-                    Text("麦克风近实时转录").font(.title2.bold())
-                    Text("音频只在本机处理；停顿后确认片段并重新判断语言。")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Text("麦克风近实时转录").font(.title2.bold())
                 Spacer()
                 sessionControls
             }
@@ -168,8 +162,6 @@ struct RealtimeInspectorView: View {
                     )
                     .font(.caption2)
                     .foregroundStyle(memoryPressure.isElevated ? Color.orange : Color.secondary)
-                    Text("一个会话只加载一次模型；每个停顿片段重新自动识别语言。")
-                        .font(.caption2).foregroundStyle(.secondary)
                 }
                 inspectorCard("结果状态", value: "确认/临时分离") {
                     Label("实线卡片：已确认", systemImage: "checkmark.circle")
@@ -202,12 +194,7 @@ struct HistoryWorkspaceView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("HISTORY").font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
-                    Text("历史记录").font(.title2.bold())
-                    Text("文件修订不会覆盖旧版本；实时会话在结束后保存。")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Text("历史记录").font(.title2.bold())
 
                 section("实时会话") {
                     if realtime.history.isEmpty {
@@ -303,12 +290,7 @@ struct ModelManagementView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("MODEL MANAGEMENT").font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
-                    Text("模型管理").font(.title2.bold())
-                    Text("来源和 revision 由项目目录固定；不会在应用启动时自动下载。")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Text("模型管理").font(.title2.bold())
                 Label("内存压力：\(memoryPressure.label)", systemImage: "memorychip")
                     .foregroundStyle(memoryPressure.isElevated ? Color.orange : Color.secondary)
                 ForEach(viewModel.models) { model in
@@ -422,12 +404,7 @@ struct SettingsWorkspaceView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("SETTINGS").font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
-                    Text("设置").font(.title2.bold())
-                    Text("全局快捷键默认未分配；应用内快捷键带有默认值，输入文字时自动停用。")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Text("设置").font(.title2.bold())
 
                 Text("外观与结果行为").font(.headline)
                 VStack(alignment: .leading, spacing: 12) {

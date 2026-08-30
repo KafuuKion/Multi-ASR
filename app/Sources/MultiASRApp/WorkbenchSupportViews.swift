@@ -109,6 +109,9 @@ struct WaveformOverviewView: View {
             let width = max(geometry.size.width, 1)
             let startX = x(for: visibleStart, width: width)
             let endX = x(for: visibleEnd, width: width)
+            let handleInset = min(4, width / 2)
+            let startHandleX = min(max(startX, handleInset), width - handleInset)
+            let endHandleX = min(max(endX, handleInset), width - handleInset)
             let playheadX = x(for: playhead, width: width)
             let selectionStartX = x(for: selectionStart, width: width)
             let selectionEndX = x(for: selectionEnd, width: width)
@@ -140,11 +143,11 @@ struct WaveformOverviewView: View {
                 RoundedRectangle(cornerRadius: 4)
                     .fill(accent)
                     .frame(width: 8, height: 28)
-                    .position(x: startX, y: geometry.size.height / 2)
+                    .position(x: startHandleX, y: geometry.size.height / 2)
                 RoundedRectangle(cornerRadius: 4)
                     .fill(accent)
                     .frame(width: 8, height: 28)
-                    .position(x: endX, y: geometry.size.height / 2)
+                    .position(x: endHandleX, y: geometry.size.height / 2)
             }
             .contentShape(Rectangle())
             .gesture(
@@ -152,9 +155,9 @@ struct WaveformOverviewView: View {
                     .onChanged { value in
                         if dragMode == nil {
                             initialRange = visibleStart...visibleEnd
-                            if abs(value.startLocation.x - startX) <= 12 {
+                            if abs(value.startLocation.x - startHandleX) <= 12 {
                                 dragMode = .leading
-                            } else if abs(value.startLocation.x - endX) <= 12 {
+                            } else if abs(value.startLocation.x - endHandleX) <= 12 {
                                 dragMode = .trailing
                             } else {
                                 dragMode = .window

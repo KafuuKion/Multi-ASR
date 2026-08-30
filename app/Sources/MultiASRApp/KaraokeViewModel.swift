@@ -103,6 +103,15 @@ final class KaraokeViewModel: ObservableObject {
         }
     }
 
+    func synchronizeWithCurrentMedia() async {
+        guard fileViewModel.documentID != nil else { return }
+        if hasPendingMediaAttachment {
+            await attachPendingLyricsIfNeeded()
+        } else {
+            await loadStoredProjectIfAvailable()
+        }
+    }
+
     func loadStoredProjectIfAvailable() async {
         guard let store = fileViewModel.store,
               let documentID = fileViewModel.documentID else { return }
@@ -124,13 +133,18 @@ final class KaraokeViewModel: ObservableObject {
             fileViewModel.errorMessage = "当前工程还没有可用于生成歌词的转录结果。"
             return
         }
-        var generated = KaraokeProject.empty
+        let previousSingerByLineID = Dictionary(
+            uniqueKeysWithValues: project.lines.map { ($0.id, $0.singerID) }
+        )
+        let fallbackSingerID = project.singers.first?.id ?? KaraokeSinger.defaultSinger.id
+        var generated = project
+        if generated.singers.isEmpty { generated.singers = [.defaultSinger] }
         generated.lines = fileViewModel.segments.map { segment in
             KaraokeLine(
                 id: segment.id,
                 text: segment.text,
                 language: segment.language,
-                singerID: KaraokeSinger.defaultSinger.id,
+                singerID: previousSingerByLineID[segment.id] ?? fallbackSingerID,
                 boundary: ProjectTextBoundary(
                     startSeconds: segment.timingState == .unresolved ? nil : segment.startSeconds,
                     endSeconds: segment.timingState == .unresolved ? nil : segment.endSeconds,
@@ -138,6 +152,7 @@ final class KaraokeViewModel: ObservableObject {
                 )
             )
         }
+        generated.units = []
         for line in generated.lines {
             guard let lineStart = line.boundary.startSeconds,
                   let lineEnd = line.boundary.endSeconds else { continue }

@@ -139,4 +139,51 @@ final class KaraokeDocumentTests: XCTestCase {
         XCTAssertEqual(viewModel.project.singers[0].baseColorHex, "#E2E9E9")
     }
 
+
+    @MainActor
+    func testGeneratingFromVideoTranscriptPreservesSingerAndPreviewStyles() {
+        let fileViewModel = AppViewModel()
+        fileViewModel.segments = [
+            TranscriptSegment(
+                id: "line-1",
+                startSeconds: 1,
+                endSeconds: 3,
+                text: "新歌词",
+                language: "ja",
+                timingState: .manual
+            )
+        ]
+        var singer = KaraokeSinger.defaultSinger
+        singer.accentColorHex = "#FF5500"
+        singer.sungStyle.fill = .gradient("#FF5500", "#35C7C3", angleDegrees: 45)
+        var style = KaraokeStyle.default
+        style.fontName = "Hiragino Mincho ProN"
+        var preview = KaraokePreviewSettings.default
+        preview.showsSafeArea = true
+        let viewModel = KaraokeViewModel(fileViewModel: fileViewModel)
+        viewModel.project = KaraokeProject(
+            lines: [
+                KaraokeLine(
+                    id: "line-1",
+                    text: "旧歌词",
+                    language: "ja",
+                    singerID: singer.id,
+                    boundary: .unresolved
+                )
+            ],
+            units: [],
+            singers: [singer],
+            style: style,
+            preview: preview
+        )
+
+        viewModel.generateFromTranscript()
+
+        XCTAssertEqual(viewModel.project.lines.map(\.text), ["新歌词"])
+        XCTAssertEqual(viewModel.project.lines.first?.singerID, singer.id)
+        XCTAssertEqual(viewModel.project.singers, [singer])
+        XCTAssertEqual(viewModel.project.style, style)
+        XCTAssertEqual(viewModel.project.preview, preview)
+    }
+
 }

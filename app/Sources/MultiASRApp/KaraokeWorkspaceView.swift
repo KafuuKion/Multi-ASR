@@ -8,16 +8,24 @@ struct KaraokeWorkspaceView: View {
     @ObservedObject var fileViewModel: AppViewModel
     @ObservedObject var playback: PlaybackController
     let accent: Color
+    let onRequestVideoImport: (URL) -> Void
+    let onOpenFileTranscription: () -> Void
 
     @State private var showingLyricsImporter = false
+    @State private var showingVideoImporter = false
     @State private var unitLevel = KaraokeUnitLevel.word
     @State private var pendingLossyExport: KaraokeLossyExport?
+    @State private var showingTranscriptReplacementConfirmation = false
 
     var body: some View {
         VStack(spacing: 12) {
             toolbar
             if karaoke.project.lines.isEmpty {
-                emptyState
+                if hasVideoMedia {
+                    videoPreparationWorkspace
+                } else {
+                    emptyState
+                }
             } else {
                 HSplitView {
                     VSplitView {
@@ -57,6 +65,30 @@ struct KaraokeWorkspaceView: View {
                 fileViewModel.errorMessage = error.localizedDescription
             }
         }
+        .fileImporter(
+            isPresented: $showingVideoImporter,
+            allowedContentTypes: [.movie],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case let .success(urls):
+                if let url = urls.first { onRequestVideoImport(url) }
+            case let .failure(error):
+                fileViewModel.errorMessage = error.localizedDescription
+            }
+        }
+        .confirmationDialog(
+            "用当前转录重新生成歌词？",
+            isPresented: $showingTranscriptReplacementConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("替换歌词行与演唱单元", role: .destructive) {
+                karaoke.generateFromTranscript()
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("现有手工歌词行和演唱单元会被替换；歌手角色、配色、字幕样式和预览设置会保留。")
+        }
         .confirmationDialog(
             "当前输出路径不会完整保留预览样式",
             isPresented: Binding(
@@ -88,16 +120,27 @@ struct KaraokeWorkspaceView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            workflowStep("1 歌词", active: karaoke.project.lines.isEmpty)
+            workflowStep("1 视频", active: !hasVideoMedia)
             Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-            workflowStep("2 打轴", active: !karaoke.project.lines.isEmpty)
+            workflowStep("2 转录 / 歌词", active: hasVideoMedia && karaoke.project.lines.isEmpty)
             Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-            workflowStep("3 样式", active: false)
+            workflowStep("3 打轴 / 样式", active: !karaoke.project.lines.isEmpty && !karaoke.isOutputting)
             Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-            workflowStep("4 导出", active: karaoke.isOutputting)
+            workflowStep("4 成片", active: karaoke.isOutputting)
             Spacer()
+            Menu("视频源", systemImage: "film") {
+                Button(hasVideoMedia ? "更换视频…" : "导入视频…", systemImage: "film.stack") {
+                    showingVideoImporter = true
+                }
+                if hasVideoMedia {
+                    Button("转录视频音轨", systemImage: "waveform.and.mic") {
+                        onOpenFileTranscription()
+                    }
+                    .disabled(!hasTranscribableAudio)
+                }
+            }
             Button("从当前转录生成", systemImage: "text.badge.plus") {
-                karaoke.generateFromTranscript()
+                requestGenerateFromTranscript()
             }
             .disabled(fileViewModel.segments.isEmpty)
             Button("导入歌词", systemImage: "doc.badge.plus") {
@@ -114,6 +157,15 @@ struct KaraokeWorkspaceView: View {
             .buttonStyle(.borderedProminent)
             .tint(accent)
             .disabled(karaoke.project.lines.isEmpty || karaoke.isOutputting)
+        }
+    }
+
+    private func requestGenerateFromTranscript() {
+        guard !fileViewModel.segments.isEmpty else { return }
+        if karaoke.project.lines.isEmpty {
+            karaoke.generateFromTranscript()
+        } else {
+            showingTranscriptReplacementConfirmation = true
         }
     }
 
@@ -134,14 +186,57 @@ struct KaraokeWorkspaceView: View {
             )
         } actions: {
             HStack {
-                Button("从当前转录生成") { karaoke.generateFromTranscript() }
+                Button("导入视频") { showingVideoImporter = true }
                     .buttonStyle(.borderedProminent).tint(accent)
+                Button("从当前转录生成") { karaoke.generateFromTranscript() }
                     .disabled(fileViewModel.segments.isEmpty)
                 Button("导入歌词") { showingLyricsImporter = true }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .karaokeCard()
+    }
+
+    private var videoPreparationWorkspace: some View {
+        VStack(spacing: 12) {
+            preview
+                .frame(minHeight: 280)
+            VStack(spacing: 0) {
+                playerBar
+                Divider()
+                VStack(spacing: 10) {
+                    Label("视频已成为当前工程的统一媒体源", systemImage: "checkmark.circle.fill")
+                        .font(.headline)
+                    Text(
+                        hasTranscribableAudio
+                            ? "画面在上方实时预览；同一视频音轨可直接进入文件转录，完成后返回这里从转录生成歌词。"
+                            : "画面可实时预览，但媒体探测未发现可转录音轨；仍可导入歌词并烧录成片。"
+                    )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    HStack {
+                        Button("转录视频音轨", systemImage: "waveform.and.mic") {
+                            onOpenFileTranscription()
+                        }
+                        .disabled(!hasTranscribableAudio)
+                        .buttonStyle(.borderedProminent)
+                        .tint(accent)
+                        Button("从当前转录生成", systemImage: "text.badge.plus") {
+                            requestGenerateFromTranscript()
+                        }
+                        .disabled(fileViewModel.segments.isEmpty)
+                        Button("导入歌词", systemImage: "doc.badge.plus") {
+                            showingLyricsImporter = true
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(18)
+            }
+            .karaokeCard(padding: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var preview: some View {
@@ -745,6 +840,10 @@ struct KaraokeWorkspaceView: View {
         case .center: .center
         case .bottom: .bottom
         }
+    }
+
+    private var hasTranscribableAudio: Bool {
+        fileViewModel.mediaAudioStreamCount > 0
     }
 
     private var hasVideoMedia: Bool {

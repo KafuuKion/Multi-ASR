@@ -259,13 +259,13 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend karaoke.export karaoke.js
 
 ### `karaoke.render`
 
-用途：生成临时 ASS，使用本机 FFmpeg/libass 将ワイプ字幕烧录到视频，并以 H.264/AAC 输出 MP4 或 MOV；不加载 MLX。
+用途：将ワイプ字幕烧录到本地视频，并以 H.264/AAC 输出 MP4 或 MOV；不加载 MLX。后端先探测 FFmpeg filter：有 `ass` 时使用临时 ASS/libass；没有 `ass` 时使用 macOS `sips` 将 Unicode SVG 转成带 alpha 的 TGA，编码为 qtrle 透明字幕视频，再与源画面单次 overlay。
 
 ```bash
 PYTHONPATH=backend/src python3.12 -m multi_asr_backend karaoke.render karaoke.json --media song.mp4 --output song-karaoke.mp4
 ```
 
-后端向 FFmpeg 传 `-nostdin`，输出先写到临时目录，完整成功后再原子移动到目标。Swift 终止 invocation 时，后端同时终止 FFmpeg、清理临时目录、返回 `karaoke.canceled` 并以状态码 `130` 结束。成功返回 `karaoke.render.result`。当前错误码：
+两条路径都向 FFmpeg 传 `-nostdin`，显式映射 `0:v:0` 和全部 `0:a?` 音轨；当前音轨统一转码为 AAC 192 kbps。输出先写到临时目录，完整成功后再原子移动到目标。Swift 终止 invocation 时，后端同时终止当前 `sips` 或 FFmpeg 子进程、清理临时目录、返回 `karaoke.canceled` 并以状态码 `130` 结束。成功返回 `karaoke.render.result`，并包含 `renderer`（`ass` 或 `svg-overlay`）及 `audioMode`。当前错误码：
 
 - `input_not_found`
 - `invalid_input`
@@ -273,6 +273,12 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend karaoke.render karaoke.js
 - `invalid_format`
 - `media_not_found`
 - `ffmpeg_missing`
+- `sips_missing`
+- `video_stream_missing`
+- `video_geometry_missing`
+- `invalid_tga`
+- `empty_text`
+- `no_timed_lines`
 - `render_failed`
 - `output_exists`
 - `invalid_output`

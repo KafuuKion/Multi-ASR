@@ -57,6 +57,8 @@ enum TimeDisplayPrecision: Int, CaseIterable, Identifiable {
 final class AppViewModel: ObservableObject {
     @Published var importedURL: URL?
     @Published var mediaDurationSeconds = 0.0
+    @Published private(set) var mediaAudioStreamCount = 0
+    @Published private(set) var mediaVideoStreamCount = 0
     @Published var selectionStart = "00:00:00.000"
     @Published var selectionEnd = "00:00:00.000"
     @Published var segments: [TranscriptSegment] = []
@@ -160,6 +162,38 @@ final class AppViewModel: ObservableObject {
         Task { await refreshModels() }
     }
 
+    func validateMediaForImport(_ url: URL) async -> Bool {
+        guard let backend else {
+            errorMessage = "本地后端不可用，无法检查媒体。"
+            return false
+        }
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        do {
+            for try await message in backend.events(arguments: ["file.probe", url.path]) {
+                if message.event == "file.probe.result",
+                   let file = message["file"]?.objectValue {
+                    let audioCount = file["audioStreamCount"]?.intValue ?? 0
+                    let videoCount = file["videoStreamCount"]?.intValue ?? 0
+                    guard audioCount > 0 || videoCount > 0 else {
+                        errorMessage = "所选文件不包含可读取的音频或视频流。"
+                        return false
+                    }
+                    return true
+                }
+                if message.event.hasSuffix(".error") {
+                    errorMessage = message.errorMessage ?? "无法读取所选媒体。"
+                    return false
+                }
+            }
+            errorMessage = "媒体检查未返回结果。"
+            return false
+        } catch {
+            errorMessage = "媒体检查失败：\(error.localizedDescription)"
+            return false
+        }
+    }
+
     func importFile(_ url: URL) {
         resetTranscriptUndoHistory()
         autosaveTask?.cancel()
@@ -170,6 +204,8 @@ final class AppViewModel: ObservableObject {
         importedURL = url
         documentID = nil
         mediaDurationSeconds = 0
+        mediaAudioStreamCount = 0
+        mediaVideoStreamCount = 0
         selectionStart = Self.formatTimestamp(0)
         selectionEnd = "读取时长中"
         segments = []
@@ -821,6 +857,8 @@ final class AppViewModel: ObservableObject {
                    let file = message["file"]?.objectValue,
                    let duration = file["durationSeconds"]?.doubleValue {
                     mediaDurationSeconds = duration
+                    mediaAudioStreamCount = file["audioStreamCount"]?.intValue ?? 0
+                    mediaVideoStreamCount = file["videoStreamCount"]?.intValue ?? 0
                     selectionEnd = Self.formatTimestamp(duration)
                     if let store {
                         let stored = try await store.openDocument(url: url, durationSeconds: duration)

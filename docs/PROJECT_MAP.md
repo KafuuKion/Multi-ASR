@@ -33,7 +33,7 @@
 | `backend/uv.lock` | 可复现的后端依赖锁文件 | 已建立 |
 | `backend/model_catalog.json` | 固定模型来源、revision、体积、能力和本地目录 | 已建立 |
 | `backend/src/multi_asr_backend/` | JSONL 子进程入口、运行环境诊断、媒体探测、模型状态及歌词输出 | 已建立 |
-| `backend/src/multi_asr_backend/karaoke.py` | ASS/LRC/JSON 确定性导出与 FFmpeg/libass 视频成片 | 已接入，待真实成片验收 |
+| `backend/src/multi_asr_backend/karaoke.py` | ASS/LRC/JSON 导出与 FFmpeg/libass、SVG/qtrle 回退视频成片 | 已接入，轻量真实成片通过，待用户素材验收 |
 | `docs/` | 项目章程、决策、状态和功能规格 | 已建立 |
 | `docs/BACKEND_PROTOCOL.md` | SwiftUI 与 Python 的逐行 JSON 子进程协议 | 已建立 |
 | `docs/FILE_TRANSCRIPTION_SPEC.md` | 文件选区、播放同步、时间戳、导出、编辑与历史规格 | 已建立 |

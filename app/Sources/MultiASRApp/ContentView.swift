@@ -52,6 +52,7 @@ struct ContentView: View {
     @State private var showingFileImporter = false
     @State private var currentProjectURL: URL?
     @State private var pendingImportURL: URL?
+    @State private var pendingImportPreservesKaraoke = false
     @State private var showingImportReplacementConfirmation = false
     @State private var isDropTargeted = false
     @State private var navigationSplitVisibility = NavigationSplitViewVisibility.all
@@ -132,15 +133,18 @@ struct ContentView: View {
                 saveProject(forceSaveAs: false) { saved in
                     guard saved else { return }
                     pendingImportURL = nil
-                    performImport(url)
+                    performImport(url, preserveKaraoke: pendingImportPreservesKaraoke)
                 }
             }
             Button("不保存并导入", role: .destructive) {
                 guard let url = pendingImportURL else { return }
                 pendingImportURL = nil
-                performImport(url)
+                performImport(url, preserveKaraoke: pendingImportPreservesKaraoke)
             }
-            Button("取消", role: .cancel) { pendingImportURL = nil }
+            Button("取消", role: .cancel) {
+                pendingImportURL = nil
+                pendingImportPreservesKaraoke = false
+            }
         } message: {
             Text("保存会写入当前 .asrproj；不保存会直接用新文件替换当前工作区内容。")
         }
@@ -184,9 +188,6 @@ struct ContentView: View {
         }
         .onReceive(runtime.commandEvents) { command in
             handleApplicationCommand(command)
-        }
-        .onChange(of: viewModel.documentID) { _, _ in
-            Task { await karaoke.attachPendingLyricsIfNeeded() }
         }
         .alert(
             "无法完成操作",
@@ -306,9 +307,16 @@ struct ContentView: View {
                 karaoke: karaoke,
                 fileViewModel: viewModel,
                 playback: playback,
-                accent: accent
+                accent: accent,
+                onRequestVideoImport: { requestImport($0, preserveKaraoke: true) },
+                onOpenFileTranscription: {
+                    runtime.selectedSection = .fileTranscription
+                    showingCompactNavigation = false
+                }
             )
-            .task { await karaoke.loadStoredProjectIfAvailable() }
+            .task(id: viewModel.documentID) {
+                await karaoke.synchronizeWithCurrentMedia()
+            }
         case .history:
             HistoryWorkspaceView(
                 fileViewModel: viewModel,
@@ -1897,24 +1905,25 @@ struct ContentView: View {
         }
     }
 
-    private func requestImport(_ url: URL) {
+    private func requestImport(_ url: URL, preserveKaraoke: Bool = false) {
         guard url.isFileURL else {
             viewModel.errorMessage = "只能导入本地文件。"
             return
         }
         if viewModel.importedURL != nil {
             pendingImportURL = url
+            pendingImportPreservesKaraoke = preserveKaraoke
             showingImportReplacementConfirmation = true
         } else {
-            performImport(url)
+            performImport(url, preserveKaraoke: preserveKaraoke)
         }
     }
 
-    private func performImport(_ url: URL) {
+    private func performImport(_ url: URL, preserveKaraoke: Bool = false) {
         if isProjectFile(url) {
             importProject(from: url)
         } else if isSupportedMedia(url) {
-            _ = importMedia(url)
+            importMedia(url, preserveKaraoke: preserveKaraoke)
         } else {
             importTranscript(from: url)
         }
@@ -2101,27 +2110,29 @@ struct ContentView: View {
         )
     }
 
-    @discardableResult
-    private func importMedia(_ url: URL) -> Bool {
+    private func importMedia(_ url: URL, preserveKaraoke: Bool = false) {
         guard isSupportedMedia(url) else {
             viewModel.errorMessage = "仅支持本地音频文件或含音轨视频。"
-            return false
+            return
         }
-        let preserveUnattachedLyrics = viewModel.importedURL == nil
-            && !karaoke.project.lines.isEmpty
-        karaoke.prepareForMediaImport(preserveUnattachedLyrics: preserveUnattachedLyrics)
-        playback.load(url)
-        viewModel.importFile(url)
-        currentProjectURL = nil
-        selectedItemID = nil
-        viewModel.sentenceBoundaries = [:]
-        isAutoFollowEnabled = true
-        resultMode = .paragraph
-        waveformZoom = 1
-        waveformCenterSeconds = 0
-        focusedTimeField = nil
-        NSApp.keyWindow?.makeFirstResponder(nil)
-        return true
+        Task {
+            guard await viewModel.validateMediaForImport(url) else { return }
+            let preserveUnattachedLyrics = preserveKaraoke
+                || (viewModel.importedURL == nil && !karaoke.project.lines.isEmpty)
+            karaoke.prepareForMediaImport(preserveUnattachedLyrics: preserveUnattachedLyrics)
+            playback.load(url)
+            viewModel.importFile(url)
+            currentProjectURL = nil
+            selectedItemID = nil
+            viewModel.sentenceBoundaries = [:]
+            isAutoFollowEnabled = true
+            resultMode = .paragraph
+            waveformZoom = 1
+            waveformCenterSeconds = 0
+            focusedTimeField = nil
+            pendingImportPreservesKaraoke = false
+            NSApp.keyWindow?.makeFirstResponder(nil)
+        }
     }
 
     private func isSupportedMedia(_ url: URL) -> Bool {

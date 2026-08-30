@@ -296,6 +296,21 @@ def _ffmpeg_filter_path(path: Path) -> str:
     return f"ass=filename='{value}'"
 
 
+def _ffmpeg_filter_names(ffmpeg: str) -> set[str]:
+    completed = subprocess.run(
+        [ffmpeg, "-hide_banner", "-filters"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    names: set[str] = set()
+    for line in completed.stdout.splitlines():
+        columns = line.split()
+        if len(columns) >= 2 and len(columns[0]) == 3:
+            names.add(columns[1])
+    return names
+
+
 def render_karaoke_video(
     input_path: str | Path,
     *,
@@ -308,43 +323,21 @@ def render_karaoke_video(
     target = Path(output).expanduser().resolve()
     if not media_path.is_file():
         raise KaraokeError("media_not_found", "Media file does not exist.", media_path)
+    if target.suffix.lower() not in {".mp4", ".mov"}:
+        raise KaraokeError("invalid_output", "Video output must use .mp4 or .mov.", target)
     if target.exists() and not overwrite:
         raise KaraokeError("output_exists", "Output video already exists.", target)
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise KaraokeError("ffmpeg_missing", "FFmpeg is not installed.", media_path)
     target.parent.mkdir(parents=True, exist_ok=True)
+    filters = _ffmpeg_filter_names(ffmpeg)
+    renderer = "ass"
+    audio_mode = "transcoded"
+
     with tempfile.TemporaryDirectory(prefix="multi-asr-karaoke-") as temporary:
         temporary_path = Path(temporary)
-        ass_path = temporary_path / "subtitles.ass"
-        ass_path.write_text(render_ass(data, source), encoding="utf-8")
-        suffix = target.suffix if target.suffix.lower() in {".mp4", ".mov"} else ".mp4"
-        temporary_output = temporary_path / f"rendered{suffix}"
-        command = [
-            ffmpeg,
-            "-nostdin",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-i",
-            str(media_path),
-            "-vf",
-            _ffmpeg_filter_path(ass_path),
-            "-c:v",
-            "libx264",
-            "-preset",
-            "medium",
-            "-crf",
-            "18",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-movflags",
-            "+faststart",
-            "-y",
-            str(temporary_output),
-        ]
+        temporary_output = temporary_path / f"rendered{target.suffix.lower()}"
         process: subprocess.Popen[str] | None = None
         previous_handler = signal.getsignal(signal.SIGTERM)
 
@@ -353,8 +346,8 @@ def render_karaoke_video(
                 process.terminate()
             raise KaraokeCancelled()
 
-        signal.signal(signal.SIGTERM, cancel_render)
-        try:
+        def run_child(command: list[str], error_path: Path) -> None:
+            nonlocal process
             process = subprocess.Popen(
                 command,
                 stdin=subprocess.DEVNULL,
@@ -363,9 +356,78 @@ def render_karaoke_video(
                 text=True,
             )
             _, stderr = process.communicate()
-            if process.returncode != 0 or not temporary_output.is_file():
-                detail = stderr.strip() or "FFmpeg did not create the output video."
-                raise KaraokeError("render_failed", detail, media_path)
+            return_code = process.returncode
+            process = None
+            if return_code != 0:
+                detail = stderr.strip() or "A local video rendering process failed."
+                raise KaraokeError("render_failed", detail, error_path)
+
+        signal.signal(signal.SIGTERM, cancel_render)
+        try:
+            if "ass" in filters:
+                ass_path = temporary_path / "subtitles.ass"
+                ass_path.write_text(render_ass(data, source), encoding="utf-8")
+                run_child(
+                    [
+                        ffmpeg,
+                        "-nostdin",
+                        "-hide_banner",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        str(media_path),
+                        "-map",
+                        "0:v:0",
+                        "-map",
+                        "0:a?",
+                        "-vf",
+                        _ffmpeg_filter_path(ass_path),
+                        "-c:v",
+                        "libx264",
+                        "-preset",
+                        "medium",
+                        "-crf",
+                        "18",
+                        "-pix_fmt",
+                        "yuv420p",
+                        "-c:a",
+                        "aac",
+                        "-b:a",
+                        "192k",
+                        "-map_metadata",
+                        "0",
+                        "-map_chapters",
+                        "0",
+                        "-movflags",
+                        "+faststart",
+                        "-y",
+                        str(temporary_output),
+                    ],
+                    media_path,
+                )
+            else:
+                from .karaoke_video_fallback import SVGOverlayError, render_svg_overlay
+
+                try:
+                    details = render_svg_overlay(
+                        data,
+                        source,
+                        media_path,
+                        temporary_path,
+                        temporary_output,
+                        ffmpeg,
+                        run_child,
+                    )
+                except SVGOverlayError as error:
+                    raise KaraokeError(error.code, error.message, media_path) from error
+                renderer = details["renderer"]
+                audio_mode = details["audioMode"]
+            if not temporary_output.is_file():
+                raise KaraokeError(
+                    "render_failed",
+                    "Video rendering completed without creating an output file.",
+                    media_path,
+                )
             os.replace(temporary_output, target)
         finally:
             signal.signal(signal.SIGTERM, previous_handler)
@@ -376,4 +438,6 @@ def render_karaoke_video(
         "protocolVersion": PROTOCOL_VERSION,
         "event": "karaoke.render.result",
         "path": str(target),
+        "renderer": renderer,
+        "audioMode": audio_mode,
     }

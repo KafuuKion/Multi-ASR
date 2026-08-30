@@ -210,5 +210,5 @@
 - 歌手样式模型、v3 兼容迁移、默认未唱色、渐变往返、自动配色及重算 undo/redo 已通过 `KaraokeDocumentTests` 7 项测试。
 - 文件转录语义撤销已通过 `WorkbenchEditingTests` 5 项测试，覆盖正文、字词正文、句子时间、插入、合并和 redo；应用命令映射通过 `ApplicationCommandTests` 3 项测试。
 - 后端 `tests/backend/test_karaoke.py` 通过标准库 `unittest` 5 项测试，验证 ASS 渐变代表色、描边、阴影和降级注释。
-- `swift test --disable-sandbox --jobs 1 --filter WorkbenchEditingTests` 已完成一次无警告增量构建；完整 release Bundle 需在最终源码提交后重新打包并核验 `MultiASRSourceRevision`。
+- `swift test --disable-sandbox --jobs 1 --filter WorkbenchEditingTests` 已完成一次无警告增量构建；`swift build --disable-sandbox --jobs 1` 通过。release 打包流程已验证：`package_app.sh` 成功，Bundle 的 `MultiASRSourceRevision` 与构建时 HEAD 一致，`CFBundleExecutable` 为 `Multi-ASR`，Bundle ID 为 `local.multi-asr.app`，严格签名和三秒启动烟雾通过。
 - 新用户可用性审查已修复两项阻塞：主色支持逐字输入并只在合法值提交；ASS/MP4/MOV 在输出卡片和保存面板前明确显示降级范围。歌词打轴仍以宽工作区为主，极窄窗口的专用单栏编排未在本轮引入，避免破坏现有 SplitView autosave；列入人工验收观察项。

@@ -37,6 +37,136 @@ struct ScrollWheelMonitor: NSViewRepresentable {
     }
 }
 
+
+struct TimelineInputMonitor: NSViewRepresentable {
+    let onZoom: (_ delta: Double, _ precise: Bool) -> Void
+    let onPan: (_ delta: Double, _ precise: Bool) -> Void
+    let onMagnify: (_ magnification: Double) -> Void
+
+    func makeNSView(context: Context) -> MonitorView {
+        let view = MonitorView()
+        update(view)
+        return view
+    }
+
+    func updateNSView(_ nsView: MonitorView, context: Context) {
+        update(nsView)
+    }
+
+    private func update(_ view: MonitorView) {
+        view.onZoom = onZoom
+        view.onPan = onPan
+        view.onMagnify = onMagnify
+    }
+
+    final class MonitorView: NSView {
+        var onZoom: ((Double, Bool) -> Void)?
+        var onPan: ((Double, Bool) -> Void)?
+        var onMagnify: ((Double) -> Void)?
+        private var scrollMonitor: Any?
+        private var magnifyMonitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            removeMonitors()
+            guard window != nil else { return }
+            scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self, event.window === window, contains(event) else { return event }
+                let precise = event.hasPreciseScrollingDeltas
+                let horizontal = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) * 0.35
+                if horizontal || (!precise && event.modifierFlags.contains(.shift)) {
+                    let delta = horizontal ? event.scrollingDeltaX : event.scrollingDeltaY
+                    if abs(delta) > 0.001 { onPan?(Double(delta), precise) }
+                } else if abs(event.scrollingDeltaY) > 0.001 {
+                    onZoom?(Double(event.scrollingDeltaY), precise)
+                }
+                return nil
+            }
+            magnifyMonitor = NSEvent.addLocalMonitorForEvents(matching: .magnify) { [weak self] event in
+                guard let self, event.window === window, contains(event) else { return event }
+                onMagnify?(Double(event.magnification))
+                return nil
+            }
+        }
+
+        private func contains(_ event: NSEvent) -> Bool {
+            bounds.contains(convert(event.locationInWindow, from: nil))
+        }
+
+        private func removeMonitors() {
+            if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
+            if let magnifyMonitor { NSEvent.removeMonitor(magnifyMonitor) }
+            scrollMonitor = nil
+            magnifyMonitor = nil
+        }
+    }
+}
+
+struct WorkspaceSplitHandle: View {
+    let onDrag: (CGFloat) -> Void
+    @State private var initialTranslation: CGFloat = 0
+
+    var body: some View {
+        ZStack {
+            Color.clear
+            Capsule()
+                .fill(Color(nsColor: .separatorColor).opacity(0.8))
+                .frame(width: 44, height: 4)
+        }
+        .frame(height: 12)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            if hovering { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    onDrag(value.translation.height - initialTranslation)
+                    initialTranslation = value.translation.height
+                }
+                .onEnded { _ in initialTranslation = 0 }
+        )
+        .accessibilityLabel("调整时间轴与正文高度")
+    }
+}
+
+struct SplitViewAutosaveConfigurator: NSViewRepresentable {
+    let name: String
+
+    func makeNSView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.name = name
+        return view
+    }
+
+    func updateNSView(_ nsView: ProbeView, context: Context) {
+        nsView.name = name
+        nsView.configure()
+    }
+
+    final class ProbeView: NSView {
+        var name = ""
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            configure()
+        }
+
+        func configure() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                var candidate = superview
+                while let view = candidate {
+                    if let splitView = view as? NSSplitView {
+                        splitView.autosaveName = name
+                        return
+                    }
+                    candidate = view.superview
+                }
+            }
+        }
+    }
+}
 struct BoundaryTimestampEditor: View {
     let startSeconds: Double?
     let endSeconds: Double?
@@ -66,7 +196,7 @@ struct BoundaryTimestampEditor: View {
             TextField(placeholder, text: $endText)
         }
         .textFieldStyle(.roundedBorder)
-        .font(.caption2.monospacedDigit())
+        .font(.system(size: 10, design: .monospaced))
         .frame(width: 118)
         .onSubmit(performCommit)
         .onChange(of: startSeconds) { _, value in
@@ -107,24 +237,23 @@ struct WaveformOverviewView: View {
     var body: some View {
         GeometryReader { geometry in
             let width = max(geometry.size.width, 1)
-            let startX = x(for: visibleStart, width: width)
-            let endX = x(for: visibleEnd, width: width)
-            let handleInset = min(4, width / 2)
-            let startHandleX = min(max(startX, handleInset), width - handleInset)
-            let endHandleX = min(max(endX, handleInset), width - handleInset)
-            let playheadX = x(for: playhead, width: width)
-            let selectionStartX = x(for: selectionStart, width: width)
-            let selectionEndX = x(for: selectionEnd, width: width)
+            let plotInset = min(5, width / 2)
+            let plotWidth = max(width - plotInset * 2, 1)
+            let startX = x(for: visibleStart, plotInset: plotInset, plotWidth: plotWidth)
+            let endX = x(for: visibleEnd, plotInset: plotInset, plotWidth: plotWidth)
+            let playheadX = x(for: playhead, plotInset: plotInset, plotWidth: plotWidth)
+            let selectionStartX = x(for: selectionStart, plotInset: plotInset, plotWidth: plotWidth)
+            let selectionEndX = x(for: selectionEnd, plotInset: plotInset, plotWidth: plotWidth)
             ZStack {
                 Canvas { context, size in
-                    drawWaveform(context: context, size: size)
+                    drawWaveform(context: context, size: size, plotInset: plotInset)
                     let selectionRect = CGRect(
                         x: min(selectionStartX, selectionEndX),
-                        y: size.height - 5,
+                        y: size.height - 3,
                         width: abs(selectionEndX - selectionStartX),
                         height: 3
                     )
-                    context.fill(Path(selectionRect), with: .color(.orange))
+                    context.fill(Path(selectionRect), with: .color(accent))
                     let viewport = CGRect(
                         x: min(startX, endX),
                         y: 2,
@@ -140,14 +269,14 @@ struct WaveformOverviewView: View {
                         context.stroke(line, with: .color(.white), lineWidth: 1.5)
                     }
                 }
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: 3)
                     .fill(accent)
-                    .frame(width: 8, height: 28)
-                    .position(x: startHandleX, y: geometry.size.height / 2)
-                RoundedRectangle(cornerRadius: 4)
+                    .frame(width: 8, height: 18)
+                    .position(x: startX, y: geometry.size.height / 2)
+                RoundedRectangle(cornerRadius: 3)
                     .fill(accent)
-                    .frame(width: 8, height: 28)
-                    .position(x: endHandleX, y: geometry.size.height / 2)
+                    .frame(width: 8, height: 18)
+                    .position(x: endX, y: geometry.size.height / 2)
             }
             .contentShape(Rectangle())
             .gesture(
@@ -155,15 +284,15 @@ struct WaveformOverviewView: View {
                     .onChanged { value in
                         if dragMode == nil {
                             initialRange = visibleStart...visibleEnd
-                            if abs(value.startLocation.x - startHandleX) <= 12 {
-                                dragMode = .leading
-                            } else if abs(value.startLocation.x - endHandleX) <= 12 {
-                                dragMode = .trailing
+                            let leadingDistance = abs(value.startLocation.x - startX)
+                            let trailingDistance = abs(value.startLocation.x - endX)
+                            if min(leadingDistance, trailingDistance) <= 14 {
+                                dragMode = leadingDistance <= trailingDistance ? .leading : .trailing
                             } else {
                                 dragMode = .window
                             }
                         }
-                        updateDrag(value, width: width)
+                        updateDrag(value, plotWidth: plotWidth)
                     }
                     .onEnded { _ in dragMode = nil }
             )
@@ -174,8 +303,9 @@ struct WaveformOverviewView: View {
         .accessibilityHint("拖动窗口移动细节范围，拖动两端把手调整范围")
     }
 
-    private func drawWaveform(context: GraphicsContext, size: CGSize) {
+    private func drawWaveform(context: GraphicsContext, size: CGSize, plotInset: CGFloat) {
         let mid = size.height / 2
+        let plotWidth = max(size.width - plotInset * 2, 1)
         guard !samples.isEmpty else {
             var line = Path()
             line.move(to: CGPoint(x: 0, y: mid))
@@ -185,13 +315,13 @@ struct WaveformOverviewView: View {
         }
         var path = Path()
         for (index, sample) in samples.enumerated() {
-            let x = size.width * CGFloat(index) / CGFloat(max(samples.count - 1, 1))
+            let x = plotInset + plotWidth * CGFloat(index) / CGFloat(max(samples.count - 1, 1))
             let amplitude = max(1, CGFloat(sample) * (mid - 4))
             let point = CGPoint(x: x, y: mid - amplitude)
             index == 0 ? path.move(to: point) : path.addLine(to: point)
         }
         for (index, sample) in samples.enumerated().reversed() {
-            let x = size.width * CGFloat(index) / CGFloat(max(samples.count - 1, 1))
+            let x = plotInset + plotWidth * CGFloat(index) / CGFloat(max(samples.count - 1, 1))
             let amplitude = max(1, CGFloat(sample) * (mid - 4))
             path.addLine(to: CGPoint(x: x, y: mid + amplitude))
         }
@@ -199,9 +329,9 @@ struct WaveformOverviewView: View {
         context.fill(path, with: .color(accent.opacity(0.5)))
     }
 
-    private func updateDrag(_ value: DragGesture.Value, width: CGFloat) {
+    private func updateDrag(_ value: DragGesture.Value, plotWidth: CGFloat) {
         guard duration > 0, let dragMode else { return }
-        let secondsPerPoint = duration / Double(width)
+        let secondsPerPoint = duration / Double(plotWidth)
         let delta = Double(value.translation.width) * secondsPerPoint
         let minimumWindow = min(duration, max(0.05, duration / 64))
         switch dragMode {
@@ -218,8 +348,8 @@ struct WaveformOverviewView: View {
         }
     }
 
-    private func x(for seconds: Double, width: CGFloat) -> CGFloat {
-        guard duration > 0 else { return 0 }
-        return width * CGFloat(min(max(seconds / duration, 0), 1))
+    private func x(for seconds: Double, plotInset: CGFloat, plotWidth: CGFloat) -> CGFloat {
+        guard duration > 0 else { return plotInset }
+        return plotInset + plotWidth * CGFloat(min(max(seconds / duration, 0), 1))
     }
 }

@@ -197,3 +197,5 @@
 - SwiftUI App 使用 Xcode 26.6、Swift 6.3.3、macOS 26 target 串行 debug build：通过，耗时 6.78 秒。
 - SwiftPM 默认构建沙盒在当前环境返回 `sandbox_apply: Operation not permitted`；项目无依赖和插件，使用官方 `--disable-sandbox` 后编译通过。
 - 当前会话未提供 Computer Use 工具，尚未实际截图核对原生窗口；不能把编译通过视为视觉验收完成。
+
+- 2026-08-30 第五轮原生反馈修复：完成短窗口密集重采样、三窗口预取与内存/磁盘波形缓存、30 Hz 播放头、精细滚轮/触控板/捏合手势、10%～85% 安全区、受限跟随速度、overview 把手中心/高度/命中统一、持久纵向布局、可折叠文件 inspector、句子/字词独立编辑和结构菜单、重转录保存确认、等宽时间字体、菜单快捷键、应用名称及可核验启动指引。Swift 单线程 debug build 通过；Python 波形/歌词 10/10、Swift 歌词工程/工程兼容 9/9 通过。原生视觉、精细触控方向、窄宽悬浮和真实连续拖动仍需按修订后的 `docs/MANUAL_ACCEPTANCE.md` 集中验收。

@@ -28,6 +28,27 @@ final class AppPreferences: ObservableObject {
     @Published var autoGenerateWordTimings: Bool {
         didSet { defaults.set(autoGenerateWordTimings, forKey: Key.autoGenerateWordTimings) }
     }
+    @Published var waveformMemoryCacheMegabytes: Int {
+        didSet {
+            waveformMemoryCacheMegabytes = min(max(waveformMemoryCacheMegabytes, 64), 2_048)
+            defaults.set(waveformMemoryCacheMegabytes, forKey: Key.waveformMemoryCacheMegabytes)
+        }
+    }
+    @Published var waveformDiskCacheEnabled: Bool {
+        didSet { defaults.set(waveformDiskCacheEnabled, forKey: Key.waveformDiskCacheEnabled) }
+    }
+    @Published var waveformDiskCacheRetentionDays: Int {
+        didSet { defaults.set(waveformDiskCacheRetentionDays, forKey: Key.waveformDiskCacheRetentionDays) }
+    }
+    @Published var fileTimelineFraction: Double {
+        didSet {
+            fileTimelineFraction = min(max(fileTimelineFraction, 0.22), 0.72)
+            defaults.set(fileTimelineFraction, forKey: Key.fileTimelineFraction)
+        }
+    }
+    @Published var fileInspectorVisible: Bool {
+        didSet { defaults.set(fileInspectorVisible, forKey: Key.fileInspectorVisible) }
+    }
     @Published private(set) var exportFormat: String
     @Published private(set) var exportTimeline: String
     @Published private(set) var exportDirectoryPath: String?
@@ -51,11 +72,38 @@ final class AppPreferences: ObservableObject {
         sentenceClickOffsetSeconds = defaults.object(forKey: Key.sentenceClickOffsetSeconds) as? Double ?? -0.5
         wordClickOffsetSeconds = defaults.object(forKey: Key.wordClickOffsetSeconds) as? Double ?? -0.5
         autoGenerateWordTimings = defaults.object(forKey: Key.autoGenerateWordTimings) as? Bool ?? true
+        waveformMemoryCacheMegabytes = defaults.object(forKey: Key.waveformMemoryCacheMegabytes) as? Int ?? 256
+        waveformDiskCacheEnabled = defaults.object(forKey: Key.waveformDiskCacheEnabled) as? Bool ?? true
+        waveformDiskCacheRetentionDays = defaults.object(forKey: Key.waveformDiskCacheRetentionDays) as? Int ?? 30
+        fileTimelineFraction = defaults.object(forKey: Key.fileTimelineFraction) as? Double ?? 0.36
+        fileInspectorVisible = defaults.object(forKey: Key.fileInspectorVisible) as? Bool ?? true
         let storedFormat = defaults.string(forKey: Key.exportFormat) ?? "txt_timed"
         exportFormat = Self.supportedExportFormats.contains(storedFormat) ? storedFormat : "txt_timed"
         let storedTimeline = defaults.string(forKey: Key.exportTimeline) ?? "source"
         exportTimeline = ["source", "selection"].contains(storedTimeline) ? storedTimeline : "source"
         exportDirectoryPath = defaults.string(forKey: Key.exportDirectoryPath)
+    }
+
+    var estimatedWaveformMemoryHoursAtFullResolution: Double {
+        Double(waveformMemoryCacheMegabytes) * 1_024 * 1_024 / (1_000 * 8 * 3_600)
+    }
+
+    static var waveformCacheDirectory: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Multi-ASR", isDirectory: true)
+            .appendingPathComponent("Waveforms", isDirectory: true)
+    }
+
+    func clearWaveformDiskCache() throws {
+        let directory = Self.waveformCacheDirectory
+        guard FileManager.default.fileExists(atPath: directory.path) else { return }
+        let contents = try FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil
+        )
+        for url in contents {
+            try FileManager.default.removeItem(at: url)
+        }
     }
 
     func recordSuccessfulExport(format: String, timeline: String, parentDirectory: URL) {
@@ -77,6 +125,11 @@ final class AppPreferences: ObservableObject {
         static let sentenceClickOffsetSeconds = "preferences.sentenceClickOffsetSeconds"
         static let wordClickOffsetSeconds = "preferences.wordClickOffsetSeconds"
         static let autoGenerateWordTimings = "preferences.autoGenerateWordTimings"
+        static let waveformMemoryCacheMegabytes = "preferences.waveformMemoryCacheMegabytes"
+        static let waveformDiskCacheEnabled = "preferences.waveformDiskCacheEnabled"
+        static let waveformDiskCacheRetentionDays = "preferences.waveformDiskCacheRetentionDays"
+        static let fileTimelineFraction = "preferences.fileTimelineFraction"
+        static let fileInspectorVisible = "preferences.fileInspectorVisible"
         static let exportFormat = "preferences.exportFormat"
         static let exportTimeline = "preferences.exportTimeline"
         static let exportDirectoryPath = "preferences.exportDirectoryPath"

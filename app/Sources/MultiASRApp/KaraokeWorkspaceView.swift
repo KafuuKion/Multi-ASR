@@ -25,9 +25,11 @@ struct KaraokeWorkspaceView: View {
                         editor
                             .frame(minHeight: 310)
                     }
+                    .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.PreviewEditor"))
                     inspector
                         .frame(minWidth: 280, idealWidth: 310, maxWidth: 360)
                 }
+                .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.Inspector"))
             }
         }
         .padding(18)
@@ -141,7 +143,7 @@ struct KaraokeWorkspaceView: View {
                         .background(.black.opacity(0.55), in: .capsule)
                     Spacer()
                     Text(AppViewModel.formatTimestamp(playback.currentTimeSeconds))
-                        .font(.caption.monospacedDigit())
+                        .font(.system(size: 11, design: .monospaced))
                         .padding(.horizontal, 9).padding(.vertical, 5)
                         .background(.black.opacity(0.55), in: .capsule)
                 }
@@ -207,6 +209,7 @@ struct KaraokeWorkspaceView: View {
                 lineList.frame(minWidth: 400)
                 unitTimeline.frame(minWidth: 340)
             }
+            .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.LineUnits"))
         }
         .karaokeCard(padding: 0)
     }
@@ -233,7 +236,7 @@ struct KaraokeWorkspaceView: View {
             }
             Spacer()
             Text("\(AppViewModel.formatTimestamp(playback.currentTimeSeconds)) / \(AppViewModel.formatTimestamp(playback.durationSeconds))")
-                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
         }
         .padding(10)
         .disabled(fileViewModel.importedURL == nil)
@@ -318,7 +321,7 @@ struct KaraokeWorkspaceView: View {
                                     VStack(spacing: 5) {
                                         Text(unit.text).font(.headline)
                                         Text(timingLabel(unit.boundary))
-                                            .font(.caption2.monospacedDigit())
+                                            .font(.system(size: 10, design: .monospaced))
                                         Text(stateLabel(unit.boundary.state))
                                             .font(.caption2.bold())
                                     }
@@ -589,7 +592,7 @@ struct KaraokeWorkspaceView: View {
     private var hasVideoMedia: Bool {
         guard let url = fileViewModel.importedURL else { return false }
         if let type = try? url.resourceValues(forKeys: [.contentTypeKey]).contentType {
-            return type?.conforms(to: .movie) == true
+            return type.conforms(to: .movie)
         }
         return UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) == true
     }

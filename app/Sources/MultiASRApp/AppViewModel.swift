@@ -75,6 +75,7 @@ final class AppViewModel: ObservableObject {
     @Published var isWorking = false
     @Published var errorMessage: String?
     @Published private(set) var saveState = "未保存"
+    @Published var hasUserEdits = false
     @Published private(set) var revisions: [RevisionSummary] = []
     @Published var words: [WordTiming] = []
     @Published private(set) var alignmentState = "未对齐"
@@ -92,6 +93,7 @@ final class AppViewModel: ObservableObject {
     let store: TranscriptStore?
     private let modelTasks: ModelTaskCoordinator
     private let preferences: AppPreferences
+    private let waveformCache: WaveformCache
     @Published var documentID: String?
     private var autosaveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
@@ -108,6 +110,7 @@ final class AppViewModel: ObservableObject {
     ) {
         self.modelTasks = modelTasks
         self.preferences = preferences
+        waveformCache = WaveformCache(preferences: preferences)
         exportFormat = preferences.exportFormat
         exportTimeline = preferences.exportTimeline
         do {
@@ -135,6 +138,7 @@ final class AppViewModel: ObservableObject {
         self.store = store
         self.modelTasks = modelTasks
         self.preferences = preferences
+        waveformCache = WaveformCache(preferences: preferences)
         exportFormat = preferences.exportFormat
         exportTimeline = preferences.exportTimeline
         Task { await refreshModels() }
@@ -167,6 +171,7 @@ final class AppViewModel: ObservableObject {
         waveformRangeEnd = 0
         waveformState = "正在读取波形"
         saveState = "读取记录"
+        hasUserEdits = false
         taskState = "读取文件"
         errorMessage = nil
 
@@ -297,7 +302,7 @@ final class AppViewModel: ObservableObject {
         selectionEnd = Self.formatTimestamp(min(max(seconds, lowerBound), upperBound))
     }
 
-    func startTranscription() {
+    func startTranscription(preserveCurrentResults: Bool = true) {
         guard let backend, let importedURL else { return }
         guard let start = Self.parseTimestamp(selectionStart),
               let end = Self.parseTimestamp(selectionEnd),
@@ -341,9 +346,10 @@ final class AppViewModel: ObservableObject {
                     }
                 }
             }
-            if !segments.isEmpty {
+            if preserveCurrentResults, !segments.isEmpty {
                 await createRevision(reason: "重新转录前")
             }
+            hasUserEdits = false
             segments = []
             words = []
             alignmentState = "未对齐"
@@ -578,6 +584,7 @@ final class AppViewModel: ObservableObject {
     func updateSegmentText(id: String, text: String) {
         guard let index = segments.firstIndex(where: { $0.id == id }),
               segments[index].text != text else { return }
+        hasUserEdits = true
         let affectedRange = segments[index].startSeconds...segments[index].endSeconds
         segments[index].text = text
         var invalidatedWords = false
@@ -688,7 +695,12 @@ final class AppViewModel: ObservableObject {
     }
 
     nonisolated static func activeSegmentID(in segments: [TranscriptSegment], at seconds: Double) -> String? {
-        segments.last(where: { $0.startSeconds <= seconds })?.id
+        if let containing = segments.first(where: {
+            $0.startSeconds <= seconds && seconds < $0.endSeconds
+        }) {
+            return containing.id
+        }
+        return segments.last(where: { $0.startSeconds <= seconds })?.id
     }
 
     private func probeAndOpen(_ url: URL) async {
@@ -763,6 +775,14 @@ final class AppViewModel: ObservableObject {
                     waveformRangeStart = message["startSeconds"]?.doubleValue ?? 0
                     waveformRangeEnd = message["endSeconds"]?.doubleValue ?? mediaDurationSeconds
                     waveformState = waveformSamples.isEmpty ? "波形不可用" : "已读取波形"
+                    waveformCache.store(
+                        sourceURL: url,
+                        start: waveformRangeStart,
+                        end: waveformRangeEnd,
+                        sampleCount: waveformSamples.count,
+                        peakAmplitude: peak,
+                        samples: samples
+                    )
                 } else if message.event == "waveform.error" {
                     waveformSamples = []
                     waveformState = "波形不可用"
@@ -790,24 +810,61 @@ final class AppViewModel: ObservableObject {
         guard let backend, let url = importedURL,
               endSeconds > startSeconds,
               waveformState != "正在读取波形" else { return }
+        let safeSampleCount = min(32_768, max(160, sampleCount))
+        let desiredDuration = endSeconds - startSeconds
+        let loadedDuration = waveformRangeEnd - waveformRangeStart
+        let loadedDensity = loadedDuration > 0 ? Double(waveformSamples.count) / loadedDuration : 0
+        let desiredDensity = Double(safeSampleCount) / desiredDuration
+        if waveformRangeStart <= startSeconds + 0.000_5,
+           waveformRangeEnd >= endSeconds - 0.000_5,
+           loadedDensity >= desiredDensity * 0.98 {
+            return
+        }
+        if let cached = waveformCache.entry(
+            for: url,
+            start: startSeconds,
+            end: endSeconds,
+            sampleCount: safeSampleCount
+        ) {
+            applyWaveformCacheEntry(cached)
+            return
+        }
+
         waveformTask?.cancel()
         waveformInvocation?.cancel()
         waveformRequestGeneration += 1
         let generation = waveformRequestGeneration
-        let safeSampleCount = min(32_768, max(160, sampleCount))
+        let padding = desiredDuration
+        let requestStart = max(0, startSeconds - padding)
+        let requestEnd = min(mediaDurationSeconds, endSeconds + padding)
+        let requestScale = (requestEnd - requestStart) / desiredDuration
+        let requestedSamples = min(
+            32_768,
+            max(safeSampleCount, Int((Double(safeSampleCount) * requestScale).rounded(.up)))
+        )
+
         waveformTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(160))
+            try? await Task.sleep(for: .milliseconds(35))
             guard !Task.isCancelled, let self,
                   generation == waveformRequestGeneration,
                   importedURL == url else { return }
+            if let cached = waveformCache.entry(
+                for: url,
+                start: startSeconds,
+                end: endSeconds,
+                sampleCount: safeSampleCount
+            ) {
+                applyWaveformCacheEntry(cached)
+                return
+            }
             let accessed = url.startAccessingSecurityScopedResource()
             defer { if accessed { url.stopAccessingSecurityScopedResource() } }
             let invocation = backend.start(
                 arguments: [
                     "waveform.extract", url.path,
-                    "--samples", String(safeSampleCount),
-                    "--start-seconds", String(startSeconds),
-                    "--end-seconds", String(endSeconds),
+                    "--samples", String(requestedSamples),
+                    "--start-seconds", String(requestStart),
+                    "--end-seconds", String(requestEnd),
                 ]
             )
             waveformInvocation = invocation
@@ -830,16 +887,22 @@ final class AppViewModel: ObservableObject {
                     if message.event == "waveform.result" {
                         let samples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? waveformSamples
                         let peak = message["peakAmplitude"]?.doubleValue ?? waveformPeakAmplitude
+                        let actualStart = message["startSeconds"]?.doubleValue ?? requestStart
+                        let actualEnd = message["endSeconds"]?.doubleValue ?? requestEnd
+                        let actualCount = message["sampleCount"]?.intValue ?? samples.count
                         waveformSamples = samples
                         waveformPeakAmplitude = peak
-                        if startSeconds <= 0.001,
-                           endSeconds >= mediaDurationSeconds - 0.001 {
-                            overviewWaveformSamples = samples
-                            overviewWaveformPeakAmplitude = peak
-                        }
-                        waveformRangeStart = message["startSeconds"]?.doubleValue ?? startSeconds
-                        waveformRangeEnd = message["endSeconds"]?.doubleValue ?? endSeconds
+                        waveformRangeStart = actualStart
+                        waveformRangeEnd = actualEnd
                         waveformState = "已读取波形"
+                        waveformCache.store(
+                            sourceURL: url,
+                            start: actualStart,
+                            end: actualEnd,
+                            sampleCount: actualCount,
+                            peakAmplitude: peak,
+                            samples: samples
+                        )
                     } else if message.event == "waveform.error" {
                         errorMessage = message.errorMessage ?? "无法细化当前波形。"
                     }
@@ -849,6 +912,14 @@ final class AppViewModel: ObservableObject {
                 errorMessage = error.localizedDescription
             }
         }
+    }
+
+    private func applyWaveformCacheEntry(_ entry: WaveformCacheEntry) {
+        waveformSamples = entry.samples
+        waveformPeakAmplitude = entry.peakAmplitude
+        waveformRangeStart = entry.startSeconds
+        waveformRangeEnd = entry.endSeconds
+        waveformState = "已读取波形 · 缓存"
     }
 
     private func consumeTranscription(_ message: BackendMessage) async {
@@ -864,8 +935,17 @@ final class AppViewModel: ObservableObject {
                 progress = processed / duration
             }
         case "transcription.segment":
-            let start = message["startSeconds"]?.doubleValue ?? 0
-            let end = message["endSeconds"]?.doubleValue ?? start
+            let rawStart = message["startSeconds"]?.doubleValue ?? 0
+            let rawEnd = message["endSeconds"]?.doubleValue ?? rawStart
+            let start = max(rawStart, segments.last?.startSeconds ?? 0)
+            if let previousIndex = segments.indices.last,
+               segments[previousIndex].endSeconds > start {
+                segments[previousIndex].endSeconds = max(
+                    segments[previousIndex].startSeconds,
+                    start
+                )
+            }
+            let end = max(start, rawEnd)
             segments.append(
                 TranscriptSegment(
                     id: UUID().uuidString,

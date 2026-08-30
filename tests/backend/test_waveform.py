@@ -24,10 +24,11 @@ from multi_asr_backend.waveform import (  # noqa: E402
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg is required")
 class WaveformTests(unittest.TestCase):
-    def write_tone(self, path: Path, duration_seconds: int = 1) -> None:
+    def write_tone(self, path: Path, duration_seconds: float = 1) -> None:
+        frame_count = int(8_000 * duration_seconds)
         frames = [
             int(12_000 * math.sin(2 * math.pi * 220 * index / 8_000))
-            for index in range(8_000 * duration_seconds)
+            for index in range(frame_count)
         ]
         with wave.open(str(path), "wb") as output:
             output.setnchannels(1)
@@ -81,6 +82,15 @@ class WaveformTests(unittest.TestCase):
         self.assertEqual(waveform_analysis_rate(160, 4.773), 1_000)
         self.assertEqual(waveform_analysis_rate(1_600, 3.182), 1_000)
 
+
+    def test_short_window_upsampling_has_no_synthetic_empty_bins(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "short-tone.wav"
+            self.write_tone(path, duration_seconds=0.05)
+            result = extract_waveform(path, sample_count=160)
+
+        near_zero = sum(value <= 0.000001 for value in result["samples"])
+        self.assertLess(near_zero, 24)
     def test_analysis_rate_scales_for_twelve_hour_overview(self) -> None:
         self.assertEqual(waveform_analysis_rate(32_768, 12 * 3_600), 20)
         self.assertLessEqual(20 * 12 * 3_600, 1_000_000)

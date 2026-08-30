@@ -326,7 +326,12 @@ final class KaraokeViewModel: ObservableObject {
         }
         let start = line.boundary.startSeconds
         let end = line.boundary.endSeconds
-        let duration = zip(start.map { [$0] } ?? [], end.map { [$0] } ?? []).first.map { $1 - $0 }
+        let duration: Double?
+        if let start, let end {
+            duration = end - start
+        } else {
+            duration = nil
+        }
         project.units.append(contentsOf: pieces.enumerated().map { offset, text in
             let unitStart = start.flatMap { base in duration.map { base + $0 * Double(offset) / Double(max(pieces.count, 1)) } }
             let unitEnd = start.flatMap { base in duration.map { base + $0 * Double(offset + 1) / Double(max(pieces.count, 1)) } }

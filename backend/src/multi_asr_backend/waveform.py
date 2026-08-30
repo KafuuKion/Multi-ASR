@@ -36,10 +36,36 @@ def waveform_analysis_rate(sample_count: int, window_duration: float) -> int:
         return 1_000
     return min(1_000, max(20, math.ceil(sample_count * 4 / window_duration)))
 
+def _resample_peaks(values: list[float], sample_count: int) -> list[float]:
+    """Return a dense fixed-size peak envelope without synthetic empty bins."""
+    if not values:
+        return [0.0] * sample_count
+    if len(values) == 1:
+        return [values[0]] * sample_count
+    if len(values) >= sample_count:
+        peaks: list[float] = []
+        for index in range(sample_count):
+            lower = index * len(values) // sample_count
+            upper = max(lower + 1, (index + 1) * len(values) // sample_count)
+            peaks.append(max(values[lower:upper]))
+        return peaks
+
+    scale = (len(values) - 1) / max(sample_count - 1, 1)
+    peaks = []
+    for index in range(sample_count):
+        position = index * scale
+        lower = int(math.floor(position))
+        upper = min(lower + 1, len(values) - 1)
+        fraction = position - lower
+        peaks.append(values[lower] * (1 - fraction) + values[upper] * fraction)
+    return peaks
+
 def extract_waveform(
     input_path: str | Path,
     *,
     sample_count: int = 160,
+
+
     analysis_rate_hz: int | None = None,
     start_seconds: float = 0.0,
     end_seconds: float | None = None,
@@ -95,9 +121,7 @@ def extract_waveform(
     )
     assert process.stdout is not None
     assert process.stderr is not None
-    peaks = [0.0] * sample_count
-    expected_frames = max(1, int(window_duration * effective_analysis_rate_hz))
-    frame_index = 0
+    source_peaks: list[float] = []
     pending = b""
     while True:
         chunk = process.stdout.read(32_768)
@@ -112,10 +136,7 @@ def extract_waveform(
         if sys.byteorder != "little":
             values.byteswap()
         pending = pending[usable_length:]
-        for value in values:
-            bin_index = min(sample_count - 1, frame_index * sample_count // expected_frames)
-            peaks[bin_index] = max(peaks[bin_index], abs(float(value)))
-            frame_index += 1
+        source_peaks.extend(abs(float(value)) for value in values)
     process.stdout.close()
     diagnostic = process.stderr.read().decode("utf-8", errors="replace").strip()
     process.stderr.close()
@@ -123,7 +144,8 @@ def extract_waveform(
     if status != 0:
         raise WaveformError("ffmpeg_failed", diagnostic or "ffmpeg could not read waveform audio.", path)
 
-    maximum = max(peaks)
+    peaks = _resample_peaks(source_peaks, sample_count)
+    maximum = max(peaks, default=0.0)
     normalized = [round(value / maximum, 6) for value in peaks] if maximum > 0 else peaks
     return {
         "protocolVersion": PROTOCOL_VERSION,

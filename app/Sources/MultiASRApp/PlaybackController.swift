@@ -13,15 +13,19 @@ final class PlaybackController: ObservableObject {
     private var timeObserver: Any?
     private var scopedURL: URL?
     private var hasSecurityScope = false
+    private var seekGeneration = 0
+    private var pendingSeekTarget: Double?
 
     init() {
         timeObserver = player.addPeriodicTimeObserver(
-            forInterval: CMTime(seconds: 0.1, preferredTimescale: 600),
+            forInterval: CMTime(seconds: 1.0 / 30.0, preferredTimescale: 600),
             queue: .main
         ) { [weak self] time in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                currentTimeSeconds = Self.validSeconds(time.seconds)
+                if pendingSeekTarget == nil {
+                    currentTimeSeconds = Self.validSeconds(time.seconds)
+                }
                 isPlaying = player.rate != 0
             }
         }
@@ -36,6 +40,8 @@ final class PlaybackController: ObservableObject {
         let item = AVPlayerItem(asset: asset)
         item.audioTimePitchAlgorithm = .spectral
         player.replaceCurrentItem(with: item)
+        seekGeneration += 1
+        pendingSeekTarget = nil
         currentTimeSeconds = 0
         durationSeconds = 0
         isPlaying = false
@@ -84,12 +90,34 @@ final class PlaybackController: ObservableObject {
     }
 
     func seek(to seconds: Double) {
+        performSeek(to: seconds, precise: true)
+    }
+
+    func seekInteractively(to seconds: Double) {
+        performSeek(to: seconds, precise: false)
+    }
+
+    func finishInteractiveSeek(at seconds: Double) {
+        performSeek(to: seconds, precise: true)
+    }
+
+    private func performSeek(to seconds: Double, precise: Bool) {
         guard player.currentItem != nil else { return }
         let upperBound = durationSeconds > 0 ? durationSeconds : seconds
         let target = min(max(seconds, 0), upperBound)
-        let time = CMTime(seconds: target, preferredTimescale: 1_000)
-        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
+        seekGeneration += 1
+        let generation = seekGeneration
+        pendingSeekTarget = target
         currentTimeSeconds = target
+        let time = CMTime(seconds: target, preferredTimescale: 1_000)
+        let tolerance = precise ? CMTime.zero : CMTime(seconds: 1.0 / 60.0, preferredTimescale: 600)
+        player.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, generation == seekGeneration else { return }
+                pendingSeekTarget = nil
+                currentTimeSeconds = target
+            }
+        }
     }
 
     func skip(seconds: Double) {

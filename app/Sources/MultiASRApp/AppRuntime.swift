@@ -90,6 +90,8 @@ final class AppRuntime: ObservableObject {
         guard let window else { return }
         mainWindow = window
         window.isReleasedWhenClosed = false
+        window.setFrameAutosaveName("MultiASR.MainWindow")
+        window.minSize = NSSize(width: 620, height: 620)
         window.titlebarAppearsTransparent = true
         window.backgroundColor = .windowBackgroundColor
     }

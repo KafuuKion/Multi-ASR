@@ -28,6 +28,7 @@ extension AppViewModel {
             errorMessage = "结束时间必须不早于开始时间。"
             return
         }
+        hasUserEdits = true
         segments[index].startSeconds = startSeconds
         segments[index].endSeconds = endSeconds
         segments[index].timingState = .manual
@@ -172,6 +173,227 @@ extension AppViewModel {
         return newID
     }
 
+    func updateWordText(
+        id: String,
+        segmentID: String,
+        sentenceRange: NSRange,
+        sentenceWords: [WordTiming],
+        text: String
+    ) {
+        guard let wordIndex = words.firstIndex(where: { $0.id == id }),
+              words[wordIndex].text != text else { return }
+        if let range = textRange(
+            forWordID: id,
+            segmentID: segmentID,
+            sentenceRange: sentenceRange,
+            sentenceWords: sentenceWords
+        ) {
+            replaceSegmentText(segmentID: segmentID, range: range, replacement: text)
+        }
+        words[wordIndex].text = text
+        words[wordIndex].timingState = .manual
+        persistStructuralEdit(reason: "修改字词正文")
+    }
+
+    func deleteWord(
+        id: String,
+        segmentID: String,
+        sentenceRange: NSRange,
+        sentenceWords: [WordTiming]
+    ) {
+        guard let wordIndex = words.firstIndex(where: { $0.id == id }) else { return }
+        if let range = textRange(
+            forWordID: id,
+            segmentID: segmentID,
+            sentenceRange: sentenceRange,
+            sentenceWords: sentenceWords
+        ) {
+            replaceSegmentText(segmentID: segmentID, range: range, replacement: "")
+        }
+        words.remove(at: wordIndex)
+        persistStructuralEdit(reason: "删除字词")
+    }
+
+    @discardableResult
+    func mergeWord(
+        id: String,
+        direction: TranscriptMergeDirection,
+        segmentID: String,
+        sentenceRange: NSRange,
+        sentenceWords: [WordTiming]
+    ) -> String? {
+        guard let localIndex = sentenceWords.firstIndex(where: { $0.id == id }) else { return nil }
+        let neighborIndex: Int
+        switch direction {
+        case .previous:
+            guard localIndex > 0 else { return nil }
+            neighborIndex = localIndex - 1
+        case .next:
+            guard localIndex + 1 < sentenceWords.count else { return nil }
+            neighborIndex = localIndex + 1
+        }
+        let firstLocalIndex = min(localIndex, neighborIndex)
+        let secondLocalIndex = max(localIndex, neighborIndex)
+        let first = sentenceWords[firstLocalIndex]
+        let second = sentenceWords[secondLocalIndex]
+        guard let firstRange = textRange(
+            forWordID: first.id,
+            segmentID: segmentID,
+            sentenceRange: sentenceRange,
+            sentenceWords: sentenceWords
+        ), let secondRange = textRange(
+            forWordID: second.id,
+            segmentID: segmentID,
+            sentenceRange: sentenceRange,
+            sentenceWords: sentenceWords
+        ) else { return nil }
+        let replacement = first.text + separator(between: first.text, and: second.text) + second.text
+        let combinedRange = NSRange(
+            location: firstRange.location,
+            length: NSMaxRange(secondRange) - firstRange.location
+        )
+        replaceSegmentText(segmentID: segmentID, range: combinedRange, replacement: replacement)
+        guard let keptIndex = words.firstIndex(where: { $0.id == first.id }),
+              let removedIndex = words.firstIndex(where: { $0.id == second.id }) else { return nil }
+        words[keptIndex].text = replacement
+        words[keptIndex].startSeconds = min(first.startSeconds, second.startSeconds)
+        words[keptIndex].endSeconds = max(first.endSeconds, second.endSeconds)
+        words[keptIndex].timingState = .manual
+        words.remove(at: removedIndex)
+        persistStructuralEdit(reason: direction == .previous ? "向前合并字词" : "向后合并字词")
+        return first.id
+    }
+
+    @discardableResult
+    func insertWordAfter(
+        id: String,
+        segmentID: String,
+        sentenceRange: NSRange,
+        sentenceWords: [WordTiming]
+    ) -> String? {
+        guard let wordIndex = words.firstIndex(where: { $0.id == id }),
+              let range = textRange(
+                forWordID: id,
+                segmentID: segmentID,
+                sentenceRange: sentenceRange,
+                sentenceWords: sentenceWords
+              ) else { return nil }
+        let newID = UUID().uuidString
+        let text = "新字词"
+        let prefix = separator(between: words[wordIndex].text, and: text)
+        replaceSegmentText(
+            segmentID: segmentID,
+            range: NSRange(location: NSMaxRange(range), length: 0),
+            replacement: prefix + text
+        )
+        words.insert(
+            WordTiming(
+                id: newID,
+                startSeconds: words[wordIndex].endSeconds,
+                endSeconds: words[wordIndex].endSeconds,
+                text: text,
+                timingState: .unresolved
+            ),
+            at: wordIndex + 1
+        )
+        persistStructuralEdit(reason: "向后插入字词")
+        return newID
+    }
+
+    func deleteSentence(_ sentence: SentenceProjection) {
+        replaceSegmentText(segmentID: sentence.segmentID, range: sentence.textRange, replacement: "")
+        let wordIDs = Set(sentence.words.map(\.id))
+        words.removeAll { wordIDs.contains($0.id) }
+        persistStructuralEdit(reason: "删除句子")
+    }
+
+    @discardableResult
+    func mergeSentence(
+        id: String,
+        direction: TranscriptMergeDirection,
+        projections: [SentenceProjection]
+    ) -> String? {
+        guard let index = projections.firstIndex(where: { $0.id == id }) else { return nil }
+        let neighborIndex: Int
+        switch direction {
+        case .previous:
+            guard index > 0 else { return nil }
+            neighborIndex = index - 1
+        case .next:
+            guard index + 1 < projections.count else { return nil }
+            neighborIndex = index + 1
+        }
+        let first = projections[min(index, neighborIndex)]
+        let second = projections[max(index, neighborIndex)]
+        guard first.segmentID == second.segmentID else {
+            return mergeSegment(
+                id: direction == .previous ? second.segmentID : first.segmentID,
+                direction: direction
+            )
+        }
+        let combinedRange = NSRange(
+            location: first.textRange.location,
+            length: NSMaxRange(second.textRange) - first.textRange.location
+        )
+        let firstText = first.text.trimmingCharacters(in: CharacterSet(charactersIn: "。！？.!?；;：:\n\r "))
+        let replacement = firstText + separator(between: firstText, and: second.text) + second.text
+        replaceSegmentText(segmentID: first.segmentID, range: combinedRange, replacement: replacement)
+        persistStructuralEdit(reason: direction == .previous ? "向前合并句子" : "向后合并句子")
+        return first.id
+    }
+
+    @discardableResult
+    func insertSentenceAfter(_ sentence: SentenceProjection) -> String? {
+        let insertion = "\n新句子。"
+        replaceSegmentText(
+            segmentID: sentence.segmentID,
+            range: NSRange(location: NSMaxRange(sentence.textRange), length: 0),
+            replacement: insertion
+        )
+        persistStructuralEdit(reason: "向后插入句子")
+        return "\(sentence.segmentID):\(NSMaxRange(sentence.textRange) + 1)"
+    }
+
+    private func textRange(
+        forWordID id: String,
+        segmentID: String,
+        sentenceRange: NSRange,
+        sentenceWords: [WordTiming]
+    ) -> NSRange? {
+        guard let segment = segments.first(where: { $0.id == segmentID }) else { return nil }
+        let source = segment.text as NSString
+        guard NSMaxRange(sentenceRange) <= source.length else { return nil }
+        let sentenceText = source.substring(with: sentenceRange) as NSString
+        var cursor = 0
+        for word in sentenceWords {
+            let remaining = NSRange(location: cursor, length: max(0, sentenceText.length - cursor))
+            let localRange = sentenceText.range(of: word.text, options: [], range: remaining)
+            guard localRange.location != NSNotFound else { continue }
+            if word.id == id {
+                return NSRange(
+                    location: sentenceRange.location + localRange.location,
+                    length: localRange.length
+                )
+            }
+            cursor = NSMaxRange(localRange)
+        }
+        return nil
+    }
+
+    private func replaceSegmentText(segmentID: String, range: NSRange, replacement: String) {
+        guard let segmentIndex = segments.firstIndex(where: { $0.id == segmentID }) else { return }
+        let source = segments[segmentIndex].text as NSString
+        guard range.location >= 0, NSMaxRange(range) <= source.length else { return }
+        segments[segmentIndex].text = source.replacingCharacters(in: range, with: replacement)
+    }
+
+    private func separator(between left: String, and right: String) -> String {
+        let latin = CharacterSet.alphanumerics
+        let leftIsLatin = left.unicodeScalars.last.map(latin.contains) ?? false
+        let rightIsLatin = right.unicodeScalars.first.map(latin.contains) ?? false
+        return leftIsLatin && rightIsLatin ? " " : ""
+    }
+
     func projectStructureSnapshot() async throws -> TranscriptStructure {
         let existing: TranscriptStructure
         if let store, let documentID {
@@ -183,6 +405,7 @@ extension AppViewModel {
         let validParagraphIDs = Set(segments.map(\.id))
         let existingSentences = Dictionary(uniqueKeysWithValues: existing.sentences.map { ($0.id, $0) })
         let projections = SentenceProjectionBuilder.build(
+
             segments: segments,
             words: words.sorted { $0.startSeconds < $1.startSeconds }
         )
@@ -416,6 +639,7 @@ extension AppViewModel {
     }
 
     private func persistStructuralEdit(reason: String) {
+        hasUserEdits = true
         scheduleAutosave()
         Task {
             guard let store, let documentID else { return }

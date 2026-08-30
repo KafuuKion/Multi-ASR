@@ -45,6 +45,9 @@ struct ContentView: View {
     @State private var resultMode = TranscriptResultMode.paragraph
     @State private var isTimeEditing = false
     @State private var selectedItemID: String?
+    @State private var editingWordID: String?
+    @State private var lastAutoFollowTargetID: String?
+    @State private var showingRetranscriptionConfirmation = false
     @State private var sentenceBoundaries: [String: ProjectTextBoundary] = [:]
     @State private var waveformZoom = 1.0
     @State private var waveformCenterSeconds = 0.0
@@ -115,6 +118,24 @@ struct ContentView: View {
         } message: {
             Text("保存会写入当前 .asrproj；不保存会直接用新文件替换当前工作区内容。")
         }
+        .confirmationDialog(
+            "当前正文或时间已修改，开始转录会替换现有结果。",
+            isPresented: $showingRetranscriptionConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("保存并开始转录") {
+                saveProject(forceSaveAs: false) { saved in
+                    guard saved else { return }
+                    viewModel.startTranscription(preserveCurrentResults: true)
+                }
+            }
+            Button("不保存并开始转录", role: .destructive) {
+                viewModel.startTranscription(preserveCurrentResults: false)
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("保存会先写入 .asrproj；不保存会放弃当前工作区结果。")
+        }
         .onChange(of: playback.currentTimeSeconds) { _, seconds in
             viewModel.updateActiveSegment(at: seconds)
             keepPlaybackVisible(seconds)
@@ -147,41 +168,34 @@ struct ContentView: View {
     }
 
     private var sidebar: some View {
-        List {
-            sidebarButton("文件转录", systemImage: "doc.text", section: .fileTranscription)
-            sidebarButton("实时转录", systemImage: "waveform.badge.mic", section: .realtime)
-            sidebarButton("歌词打轴", systemImage: "music.note.list", section: .karaoke)
-            sidebarButton("历史记录", systemImage: "clock.arrow.circlepath", section: .history)
-            sidebarButton("模型管理", systemImage: "shippingbox", section: .models)
+        List(selection: Binding(
+            get: { runtime.selectedSection },
+            set: { runtime.selectedSection = $0 }
+        )) {
+            Label("文件转录", systemImage: "doc.text").tag(WorkspaceSection.fileTranscription)
+            Label("实时转录", systemImage: "waveform.badge.mic").tag(WorkspaceSection.realtime)
+            Label("歌词打轴", systemImage: "music.note.list").tag(WorkspaceSection.karaoke)
+            Label("历史记录", systemImage: "clock.arrow.circlepath").tag(WorkspaceSection.history)
+            Label("模型管理", systemImage: "shippingbox").tag(WorkspaceSection.models)
             Divider()
-            sidebarButton("设置", systemImage: "gearshape", section: .settings)
+            Label("设置", systemImage: "gearshape").tag(WorkspaceSection.settings)
         }
         .listStyle(.sidebar)
         .navigationTitle("Multi-ASR")
-        .safeAreaInset(edge: .bottom) {
-            Label("文件仅在本机处理", systemImage: "checkmark.shield")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                HStack {
+                    Label("文件仅在本机处理", systemImage: "checkmark.shield")
+                    Spacer()
+                }
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .padding()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Color.clear)
+            }
         }
-    }
-
-    private func sidebarButton(
-        _ title: String,
-        systemImage: String,
-        section: WorkspaceSection
-    ) -> some View {
-        Button {
-            runtime.selectedSection = section
-        } label: {
-            Label(title, systemImage: systemImage)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .listRowBackground(
-            runtime.selectedSection == section ? accent.opacity(0.16) : Color.clear
-        )
     }
 
     @ViewBuilder
@@ -206,6 +220,7 @@ struct ContentView: View {
                         alignment: .topLeading
                     )
             }
+            .background(SplitViewAutosaveConfigurator(name: "MultiASR.Realtime.Inspector"))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             selectedWorkspace
@@ -256,56 +271,35 @@ struct ContentView: View {
     }
 
     private var workspace: some View {
-        VStack(spacing: 12) {
-            HStack(alignment: .top) {
-                Text(viewModel.importedURL?.lastPathComponent ?? "尚未导入文件")
-                    .font(.title2.bold())
-                Spacer()
-                Button("导入", systemImage: "plus") { showingFileImporter = true }
-                    .buttonStyle(.borderedProminent)
-                    .tint(preferences.controlTint)
-            }
-
-            VSplitView {
-                glassCard {
-                    VStack(spacing: 10) {
-                        HStack {
-                            Text("全宽时间轴 · 细节与整体波形").font(.headline)
-                            Spacer()
-                            selectionTimeFields
-                        }
-                        HStack(alignment: .top, spacing: 10) {
-                            timelineControlRail
-                            VStack(spacing: 8) {
-                                waveform
-                                WaveformOverviewView(
-                                    samples: viewModel.overviewWaveformSamples,
-                                    duration: playbackDuration,
-                                    visibleStart: waveformVisibleStart,
-                                    visibleEnd: waveformVisibleEnd,
-                                    selectionStart: viewModel.parsedSelectionStart,
-                                    selectionEnd: viewModel.parsedSelectionEnd,
-                                    playhead: playback.currentTimeSeconds,
-                                    accent: accent,
-                                    onVisibleRangeChange: setVisibleWaveformRange
-                                )
-                            }
-                        }
-                        playerControls
-                    }
+        GeometryReader { geometry in
+            let availableHeight = max(geometry.size.height - 12, 1)
+            let minimumTimelineHeight: CGFloat = 210
+            let minimumResultsHeight: CGFloat = 220
+            let preferredTimelineHeight = availableHeight * preferences.fileTimelineFraction
+            let timelineHeight = min(
+                max(preferredTimelineHeight, minimumTimelineHeight),
+                max(minimumTimelineHeight, availableHeight - minimumResultsHeight)
+            )
+            VStack(spacing: 0) {
+                timelineWorkspaceCard
+                    .frame(height: timelineHeight)
+                WorkspaceSplitHandle { delta in
+                    preferences.fileTimelineFraction = Double(
+                        min(
+                            max(timelineHeight + delta, minimumTimelineHeight),
+                            max(minimumTimelineHeight, availableHeight - minimumResultsHeight)
+                        ) / availableHeight
+                    )
                 }
-                .frame(minHeight: 255)
-
-                HSplitView {
-                    glassCard { transcriptResults }
-                        .frame(minWidth: 520)
-                    inspector
-                        .frame(minWidth: 270, idealWidth: 300, maxWidth: 360)
-                }
-                .frame(minHeight: 300)
+                glassCard { transcriptResults }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .padding(18)
+        .inspector(isPresented: $preferences.fileInspectorVisible) {
+            inspector
+                .inspectorColumnWidth(min: 270, ideal: 300, max: 360)
+        }
         .overlay {
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: 24)
@@ -330,6 +324,56 @@ struct ContentView: View {
         }
     }
 
+    private var timelineWorkspaceCard: some View {
+        glassCard {
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(viewModel.importedURL?.lastPathComponent ?? "尚未导入文件")
+                        .font(.headline)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Button("导入", systemImage: "plus") { showingFileImporter = true }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    Spacer(minLength: 8)
+                    selectionTimeFields
+                    Button {
+                        preferences.fileInspectorVisible.toggle()
+                    } label: {
+                        Image(systemName: "sidebar.right")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .help(preferences.fileInspectorVisible ? "收起右侧边栏" : "展开右侧边栏")
+                }
+                VStack(spacing: 8) {
+                    waveform
+                    WaveformOverviewView(
+                        samples: viewModel.overviewWaveformSamples,
+                        duration: playbackDuration,
+                        visibleStart: waveformVisibleStart,
+                        visibleEnd: waveformVisibleEnd,
+                        selectionStart: viewModel.parsedSelectionStart,
+                        selectionEnd: viewModel.parsedSelectionEnd,
+                        playhead: playback.currentTimeSeconds,
+                        accent: accent,
+                        onVisibleRangeChange: setVisibleWaveformRange
+                    )
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(
+                    TimelineInputMonitor(
+                        onZoom: handleTimelineScrollZoom,
+                        onPan: handleTimelinePan,
+                        onMagnify: handleTimelineMagnify
+                    )
+                )
+                playerControls
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
     private var selectionTimeFields: some View {
         HStack(spacing: 6) {
             TextField(
@@ -340,6 +384,7 @@ struct ContentView: View {
                 )
             )
             .focused($focusedTimeField, equals: .start)
+            .font(.system(size: 12, design: .monospaced))
             .onSubmit {
                 viewModel.commitSelectionInputs()
                 focusedTimeField = nil
@@ -354,6 +399,7 @@ struct ContentView: View {
                 )
             )
             .focused($focusedTimeField, equals: .end)
+            .font(.system(size: 12, design: .monospaced))
             .onSubmit {
                 viewModel.commitSelectionInputs()
                 focusedTimeField = nil
@@ -370,13 +416,17 @@ struct ContentView: View {
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     if !isAutoFollowEnabled {
-                        Button("继续跟随", systemImage: "location.fill") {
+                        Button {
                             isAutoFollowEnabled = true
+                            lastAutoFollowTargetID = nil
                             scrollToCurrentResult(proxy: proxy)
+                        } label: {
+                            Label("继续跟随", systemImage: "location.fill")
+                                .labelStyle(.titleAndIcon)
                         }
-                        .buttonStyle(.plain)
-                        .font(.caption)
-                        .foregroundStyle(accent)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .tint(preferences.controlTint)
                     }
                     Button(isTimeEditing ? "完成时间修改" : "时间修改", systemImage: "clock.arrow.2.circlepath") {
                         isTimeEditing.toggle()
@@ -385,7 +435,10 @@ struct ContentView: View {
                     .controlSize(.small)
                     .tint(preferences.controlTint)
                     HStack(spacing: 6) {
-                        Text("结果模式").lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                        Text("结果模式")
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .frame(width: 62, alignment: .trailing)
                         Picker("", selection: $resultMode) {
                             ForEach(TranscriptResultMode.allCases) { mode in
                                 Text(mode.label)
@@ -437,18 +490,16 @@ struct ContentView: View {
                 }
                 .padding(8)
             }
-            .background(ScrollWheelMonitor { isAutoFollowEnabled = false })
+            .background(ScrollWheelMonitor {
+                    isAutoFollowEnabled = false
+                    lastAutoFollowTargetID = nil
+                })
             .simultaneousGesture(
                 DragGesture(minimumDistance: 3).onChanged { _ in
                     isAutoFollowEnabled = false
+                    lastAutoFollowTargetID = nil
                 }
             )
-            .onChange(of: viewModel.activeSegmentID) { _, id in
-                guard isAutoFollowEnabled, let id else { return }
-                withAnimation(.easeOut(duration: 0.18)) {
-                    proxy.scrollTo(id, anchor: .center)
-                }
-            }
         }
     }
 
@@ -469,7 +520,10 @@ struct ContentView: View {
                     }
                     .padding(8)
                 }
-                .background(ScrollWheelMonitor { isAutoFollowEnabled = false })
+                .background(ScrollWheelMonitor {
+                    isAutoFollowEnabled = false
+                    lastAutoFollowTargetID = nil
+                })
             }
         }
     }
@@ -514,7 +568,7 @@ struct ContentView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .frame(width: 118, alignment: .leading)
-                        .font(.caption2.monospacedDigit())
+                        .font(.system(size: 10, design: .monospaced))
                     }
                     .buttonStyle(.plain)
                 } else {
@@ -548,15 +602,11 @@ struct ContentView: View {
         .id(sentence.id)
         .padding(10)
         .background(
-            isCurrent || selectedItemID == sentence.id ? accent.opacity(0.14) : Color.clear,
+            isCurrent ? accent.opacity(0.14) : Color.clear,
             in: .rect(cornerRadius: 12)
         )
         .contextMenu {
-            rowContextMenu(
-                segmentID: sentence.segmentID,
-                startSeconds: start,
-                focusID: sentence.id
-            )
+            sentenceContextMenu(sentence: sentence, startSeconds: start)
         }
     }
 
@@ -573,64 +623,103 @@ struct ContentView: View {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(timedSentences) { sentence in
                             VStack(alignment: .leading, spacing: 8) {
-                                if let start = sentence.startSeconds,
+                                if showTimestamps,
+                                   let start = sentence.startSeconds,
                                    let end = sentence.endSeconds {
                                     Button {
                                         activateTranscriptPosition(start, mode: .sentence)
                                     } label: {
                                         Text("\(AppViewModel.formatTimestamp(start, precision: displayPrecision)) → \(AppViewModel.formatTimestamp(end, precision: displayPrecision))")
-                                            .font(.caption2.monospacedDigit().bold())
+                                            .font(.system(size: 11, weight: .bold, design: .monospaced))
                                             .foregroundStyle(accent)
                                     }
                                     .buttonStyle(.plain)
                                 }
                                 LazyVGrid(
-                                    columns: [GridItem(.adaptive(minimum: 88), alignment: .leading)],
+                                    columns: [
+                                        GridItem(
+                                            .adaptive(minimum: isTimeEditing ? 168 : 104),
+                                            alignment: .leading
+                                        )
+                                    ],
                                     alignment: .leading,
                                     spacing: 6
                                 ) {
                                     ForEach(sentence.words) { word in
-                                        VStack(alignment: .leading, spacing: 4) {
+                                        ZStack {
                                             Button {
                                                 selectedItemID = word.id
                                                 activateTranscriptPosition(word.startSeconds, mode: .word)
                                             } label: {
-                                                Text(word.text).foregroundStyle(.primary)
-                                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                                Color.clear.contentShape(Rectangle())
                                             }
                                             .buttonStyle(.plain)
-                                            if isTimeEditing {
-                                                BoundaryTimestampEditor(
-                                                    startSeconds: word.startSeconds,
-                                                    endSeconds: word.endSeconds,
-                                                    placeholder: "尚无字词时间"
-                                                ) { start, end in
-                                                    viewModel.updateWordTiming(id: word.id, startSeconds: start, endSeconds: end)
-                                                }
-                                            } else {
-                                                Text(
-                                                    word.timingState == .stale
-                                                        ? "需重新对齐"
-                                                        : AppViewModel.formatTimestamp(word.startSeconds, precision: displayPrecision)
+                                            .accessibilityLabel("跳转到字词 \(word.text)")
+
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                TextField(
+                                                    "字词",
+                                                    text: Binding(
+                                                        get: { word.text },
+                                                        set: {
+                                                            viewModel.updateWordText(
+                                                                id: word.id,
+                                                                segmentID: sentence.segmentID,
+                                                                sentenceRange: sentence.textRange,
+                                                                sentenceWords: sentence.words,
+                                                                text: $0
+                                                            )
+                                                        }
+                                                    )
                                                 )
-                                                .font(.caption2.monospacedDigit())
-                                                .foregroundStyle(word.timingState == .stale ? Color.orange : Color.secondary)
+                                                .textFieldStyle(.plain)
+                                                .focused($focusedTranscriptItemID, equals: word.id)
+                                                .onSubmit { viewModel.commitPendingRevision() }
+                                                .help("点击编辑字词正文")
+
+                                                if showTimestamps {
+                                                    if isTimeEditing {
+                                                        BoundaryTimestampEditor(
+                                                            startSeconds: word.startSeconds,
+                                                            endSeconds: word.endSeconds,
+                                                            placeholder: "尚无字词时间"
+                                                        ) { start, end in
+                                                            viewModel.updateWordTiming(
+                                                                id: word.id,
+                                                                startSeconds: start,
+                                                                endSeconds: end
+                                                            )
+                                                        }
+                                                    } else {
+                                                        Text(
+                                                            word.timingState == .stale || word.timingState == .unresolved
+                                                                ? "需重新对齐"
+                                                                : AppViewModel.formatTimestamp(
+                                                                    word.startSeconds,
+                                                                    precision: displayPrecision
+                                                                )
+                                                        )
+                                                        .font(.system(size: 10, design: .monospaced))
+                                                        .foregroundStyle(
+                                                            word.timingState == .stale || word.timingState == .unresolved
+                                                                ? Color.orange : Color.secondary
+                                                        )
+                                                    }
+                                                }
                                             }
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 5)
                                         }
                                         .id(word.id)
                                         .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.horizontal, 7).padding(.vertical, 5)
                                         .background(
-                                            isActive(word.startSeconds, word.endSeconds) || selectedItemID == word.id
+                                            isActive(word.startSeconds, word.endSeconds)
                                                 ? accent.opacity(0.24) : accent.opacity(0.08),
                                             in: .rect(cornerRadius: 8)
                                         )
                                         .contextMenu {
-                                            rowContextMenu(
-                                                segmentID: sentence.segmentID,
-                                                startSeconds: word.startSeconds,
-                                                focusID: sentence.id
-                                            )
+                                            wordContextMenu(sentence: sentence, word: word)
                                         }
                                     }
                                 }
@@ -644,7 +733,10 @@ struct ContentView: View {
                     }
                     .padding(8)
                 }
-                .background(ScrollWheelMonitor { isAutoFollowEnabled = false })
+                .background(ScrollWheelMonitor {
+                    isAutoFollowEnabled = false
+                    lastAutoFollowTargetID = nil
+                })
             }
         }
     }
@@ -683,7 +775,7 @@ struct ContentView: View {
                         context.fill(shape, with: .color(accent.opacity(0.46)))
                         context.stroke(shape, with: .color(accent.opacity(0.92)), lineWidth: 1)
                     }
-                    for fraction in [0.20, 0.75] {
+                    for fraction in [0.10, 0.85] {
                         var safetyLine = Path()
                         let x = size.width * fraction
                         safetyLine.move(to: CGPoint(x: x, y: 0))
@@ -713,10 +805,15 @@ struct ContentView: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture(minimumDistance: 0).onChanged { value in
-                        let fraction = Double(min(max(value.location.x / max(geometry.size.width, 1), 0), 1))
-                        playback.seek(to: visibleStart + fraction * visibleDuration)
-                    }
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            let fraction = Double(min(max(value.location.x / max(geometry.size.width, 1), 0), 1))
+                            playback.seekInteractively(to: visibleStart + fraction * visibleDuration)
+                        }
+                        .onEnded { value in
+                            let fraction = Double(min(max(value.location.x / max(geometry.size.width, 1), 0), 1))
+                            playback.finishInteractiveSeek(at: visibleStart + fraction * visibleDuration)
+                        }
                 )
                 if selectionStartX >= 0, selectionStartX <= geometry.size.width {
                     selectionHandle(at: selectionStartX, in: geometry.size, kind: .start)
@@ -738,7 +835,7 @@ struct ContentView: View {
                 requestVisibleWaveform()
             }
         }
-        .frame(height: 78)
+        .frame(minHeight: 78, maxHeight: .infinity)
         .background(Color(nsColor: .textBackgroundColor).opacity(0.45), in: .rect(cornerRadius: 12))
         .accessibilityLabel("播放与转录范围波形")
         .accessibilityHint("点击或拖动定位播放；拖动青色边界调整转录范围")
@@ -795,7 +892,7 @@ struct ContentView: View {
                             Text(AppViewModel.formatTimestamp(segment.endSeconds, precision: displayPrecision)).foregroundStyle(.secondary)
                         }
                         .frame(width: 118, alignment: .leading)
-                        .font(.caption2.monospacedDigit())
+                        .font(.system(size: 10, design: .monospaced))
                     }
                     .buttonStyle(.plain)
                     .help("从该段开始播放")
@@ -818,7 +915,7 @@ struct ContentView: View {
         }
         .padding(10)
         .background(
-            segment.isActive || selectedItemID == segment.id ? accent.opacity(0.14) : .clear,
+            segment.isActive ? accent.opacity(0.14) : .clear,
             in: .rect(cornerRadius: 12)
         )
         .overlay(alignment: .leading) {
@@ -867,7 +964,9 @@ struct ContentView: View {
     private var playerControls: some View {
         HStack(spacing: 8) {
             adaptiveControlButton("段首", systemImage: "backward.end") {
-                playback.playSegmentStart(viewModel.activeSegment, fallback: viewModel.parsedSelectionStart)
+                navigateToSegmentBoundary(
+                    viewModel.activeSegment?.startSeconds ?? viewModel.parsedSelectionStart
+                )
             }
             adaptiveControlButton("后退 5 秒", systemImage: "gobackward.5") {
                 playback.skip(seconds: -5)
@@ -878,18 +977,15 @@ struct ContentView: View {
             ) {
                 playback.togglePlayback()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.bordered)
             .tint(preferences.controlTint)
-            .foregroundStyle(Color.black.opacity(0.82))
             adaptiveControlButton("前进 5 秒", systemImage: "goforward.5") {
                 playback.skip(seconds: 5)
             }
             adaptiveControlButton("段尾", systemImage: "forward.end") {
-                playback.playSegmentTail(
-                    viewModel.activeSegment,
-                    fallbackStart: viewModel.parsedSelectionStart,
-                    fallbackEnd: viewModel.parsedSelectionEnd
-                )
+                let start = viewModel.activeSegment?.startSeconds ?? viewModel.parsedSelectionStart
+                let end = viewModel.activeSegment?.endSeconds ?? viewModel.parsedSelectionEnd
+                navigateToSegmentBoundary(max(start, end - 2))
             }
             Picker(
                 "倍速",
@@ -903,12 +999,30 @@ struct ContentView: View {
                 }
             }
             .labelsHidden().frame(width: 84)
-            Text("\(waveformZoom, specifier: "%.2f")×")
-                .font(.caption.monospacedDigit())
-                .frame(width: 48)
             Spacer(minLength: 8)
+            ControlGroup {
+                Button {
+                    changeWaveformZoom(dividingBy: 1.5)
+                } label: {
+                    Image(systemName: "minus.magnifyingglass")
+                }
+                Text("\(waveformZoom, specifier: "%.2f")×")
+                    .font(.system(size: 11, design: .monospaced))
+                    .frame(minWidth: 48)
+                Button {
+                    changeWaveformZoom(multiplyingBy: 1.5)
+                } label: {
+                    Image(systemName: "plus.magnifyingglass")
+                }
+                Button {
+                    zoomToSelection()
+                } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                }
+                .help("放大到选区")
+            }
             Text("\(AppViewModel.formatTimestamp(playback.currentTimeSeconds, precision: displayPrecision)) / \(AppViewModel.formatTimestamp(playbackDuration, precision: displayPrecision))")
-                .font(.caption.monospacedDigit())
+                .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
@@ -937,7 +1051,7 @@ struct ContentView: View {
                         }
                     } else {
                         Button("开始转录", systemImage: "text.badge.plus") {
-                            viewModel.startTranscription()
+                            requestStartTranscription()
                         }
                         .disabled(!viewModel.canTranscribe)
                     }
@@ -1047,7 +1161,10 @@ struct ContentView: View {
         let sourceStart = viewModel.waveformRangeStart
         let sourceEnd = viewModel.waveformRangeEnd
         let sourceDuration = sourceEnd - sourceStart
-        guard !samples.isEmpty, sourceDuration > 0 else { return samples }
+        guard !samples.isEmpty,
+              sourceDuration > 0,
+              sourceStart <= waveformVisibleStart + 0.000_5,
+              sourceEnd >= waveformVisibleEnd - 0.000_5 else { return [] }
         let lowerFraction = (waveformVisibleStart - sourceStart) / sourceDuration
         let upperFraction = (waveformVisibleEnd - sourceStart) / sourceDuration
         let lower = Int(lowerFraction * Double(samples.count - 1))
@@ -1075,7 +1192,7 @@ struct ContentView: View {
     }
 
     private func isActive(_ start: Double, _ end: Double) -> Bool {
-        playback.currentTimeSeconds >= start && playback.currentTimeSeconds <= end
+        playback.currentTimeSeconds >= start && playback.currentTimeSeconds < end
     }
 
     private func configureApplicationShortcuts() {
@@ -1142,14 +1259,75 @@ struct ContentView: View {
         requestVisibleWaveform()
     }
 
+    private func navigateToSegmentBoundary(_ seconds: Double) {
+        if preferences.clickStartsPlayback {
+            playback.play(from: seconds)
+        } else {
+            seekAndReveal(seconds)
+        }
+    }
+
+    private func handleTimelineScrollZoom(_ delta: Double, _ precise: Bool) {
+        guard abs(delta) > 0.001 else { return }
+        if precise {
+            setWaveformZoomKeepingPlayhead(waveformZoom * exp(-delta * 0.012))
+        } else if delta > 0 {
+            changeWaveformZoom(dividingBy: 1.5)
+        } else {
+            changeWaveformZoom(multiplyingBy: 1.5)
+        }
+    }
+
+    private func handleTimelineMagnify(_ magnification: Double) {
+        guard abs(magnification) > 0.000_1 else { return }
+        setWaveformZoomKeepingPlayhead(
+            waveformZoom * max(0.2, 1 + magnification)
+        )
+    }
+
+    private func handleTimelinePan(_ delta: Double, _ precise: Bool) {
+        guard waveformZoom > 1, abs(delta) > 0.001 else { return }
+        let visibleDuration = max(waveformVisibleEnd - waveformVisibleStart, 0.001)
+        let secondsPerPoint = visibleDuration / max(waveformPixelWidth, 1)
+        let requestedDelta = -delta * secondsPerPoint * (precise ? 1 : 4)
+        let maximumStart = max(0, playbackDuration - visibleDuration)
+        let nextStart = min(max(waveformVisibleStart + requestedDelta, 0), maximumStart)
+        let appliedDelta = nextStart - waveformVisibleStart
+        guard abs(appliedDelta) > 0.000_001 else { return }
+        waveformCenterSeconds = clampedWaveformCenter(nextStart + visibleDuration / 2)
+        playback.seekInteractively(to: playback.currentTimeSeconds + appliedDelta)
+        requestVisibleWaveform()
+    }
+
+    private func setWaveformZoomKeepingPlayhead(_ value: Double) {
+        let duration = max(playbackDuration, 0.001)
+        let oldDuration = max(waveformVisibleEnd - waveformVisibleStart, 0.001)
+        let playhead = min(max(playback.currentTimeSeconds, 0), duration)
+        let anchorFraction = min(max((playhead - waveformVisibleStart) / oldDuration, 0), 1)
+        waveformZoom = min(max(value, 1), 64)
+        let nextDuration = duration / waveformZoom
+        let maximumStart = max(0, duration - nextDuration)
+        let nextStart = min(max(playhead - anchorFraction * nextDuration, 0), maximumStart)
+        waveformCenterSeconds = clampedWaveformCenter(nextStart + nextDuration / 2)
+        requestVisibleWaveform()
+    }
+
     private func keepPlaybackVisible(_ seconds: Double) {
         guard waveformZoom > 1 else { return }
         let visibleDuration = max(waveformVisibleEnd - waveformVisibleStart, 0.001)
-        let safeStart = waveformVisibleStart + visibleDuration * 0.20
-        let safeEnd = waveformVisibleStart + visibleDuration * 0.75
+        let safeStart = waveformVisibleStart + visibleDuration * 0.10
+        let safeEnd = waveformVisibleStart + visibleDuration * 0.85
         guard seconds < safeStart || seconds > safeEnd else { return }
-        let desiredStart = seconds - visibleDuration * 0.20
-        waveformCenterSeconds = clampedWaveformCenter(desiredStart + visibleDuration / 2)
+        let targetFraction = seconds < safeStart ? 0.15 : 0.80
+        let desiredStart = seconds - visibleDuration * targetFraction
+        let maximumStep = visibleDuration * 0.04
+        let requestedShift = desiredStart - waveformVisibleStart
+        let limitedShift = min(max(requestedShift, -maximumStep), maximumStep)
+        let nextStart = min(
+            max(waveformVisibleStart + limitedShift, 0),
+            max(0, playbackDuration - visibleDuration)
+        )
+        waveformCenterSeconds = clampedWaveformCenter(nextStart + visibleDuration / 2)
         requestVisibleWaveform()
     }
 
@@ -1172,12 +1350,7 @@ struct ContentView: View {
     }
 
     private func setWaveformZoom(_ value: Double) {
-        waveformZoom = min(max(value, 1), 64)
-        let anchor = playback.currentTimeSeconds > 0
-            ? playback.currentTimeSeconds
-            : (viewModel.parsedSelectionStart + viewModel.parsedSelectionEnd) / 2
-        waveformCenterSeconds = clampedWaveformCenter(anchor)
-        requestVisibleWaveform()
+        setWaveformZoomKeepingPlayhead(value)
     }
 
     private func zoomToSelection() {
@@ -1227,31 +1400,140 @@ struct ContentView: View {
     @ViewBuilder
     private func rowContextMenu(
         segmentID: String,
-        startSeconds: Double?,
-        focusID: String? = nil
+        startSeconds: Double?
     ) -> some View {
-        Button("播放", systemImage: "play.fill") {
-            selectedItemID = segmentID
-            if let startSeconds { playback.play(from: startSeconds) }
+        Group {
+            Button("播放", systemImage: "play.fill") {
+                selectedItemID = segmentID
+                if let startSeconds { playback.play(from: startSeconds) }
+            }
+            Button("修改正文", systemImage: "pencil") {
+                resultMode = .paragraph
+                selectedItemID = segmentID
+                focusedTranscriptItemID = segmentID
+            }
+            Divider()
+            Button("删除", systemImage: "trash", role: .destructive) {
+                viewModel.deleteSegment(id: segmentID)
+                if selectedItemID == segmentID { selectedItemID = nil }
+            }
+            Button("向前合并", systemImage: "arrow.up.to.line") {
+                selectedItemID = viewModel.mergeSegment(id: segmentID, direction: .previous)
+            }
+            Button("向后合并", systemImage: "arrow.down.to.line") {
+                selectedItemID = viewModel.mergeSegment(id: segmentID, direction: .next)
+            }
+            Button("向后插入条目", systemImage: "plus.rectangle.on.rectangle") {
+                selectedItemID = viewModel.insertSegmentAfter(id: segmentID)
+            }
+            .keyboardShortcut("i", modifiers: .command)
         }
-        Button("修改正文", systemImage: "pencil") {
-            resultMode = focusID == nil ? .paragraph : .sentence
-            selectedItemID = focusID ?? segmentID
-            focusedTranscriptItemID = focusID ?? segmentID
+        .tint(accent)
+    }
+
+    @ViewBuilder
+    private func sentenceContextMenu(
+        sentence: SentenceProjection,
+        startSeconds: Double?
+    ) -> some View {
+        Group {
+            Button("播放", systemImage: "play.fill") {
+                selectedItemID = sentence.id
+                if let startSeconds { playback.play(from: startSeconds) }
+            }
+            Button("修改正文", systemImage: "pencil") {
+                resultMode = .sentence
+                selectedItemID = sentence.id
+                focusedTranscriptItemID = sentence.id
+            }
+            Divider()
+            Button("删除句子", systemImage: "trash", role: .destructive) {
+                viewModel.deleteSentence(sentence)
+                if selectedItemID == sentence.id { selectedItemID = nil }
+            }
+            Button("向前合并句子", systemImage: "arrow.up.to.line") {
+                selectedItemID = viewModel.mergeSentence(
+                    id: sentence.id,
+                    direction: .previous,
+                    projections: timedSentences
+                )
+            }
+            Button("向后合并句子", systemImage: "arrow.down.to.line") {
+                selectedItemID = viewModel.mergeSentence(
+                    id: sentence.id,
+                    direction: .next,
+                    projections: timedSentences
+                )
+            }
+            Button("向后插入句子", systemImage: "plus.rectangle.on.rectangle") {
+                selectedItemID = viewModel.insertSentenceAfter(sentence)
+            }
+            .keyboardShortcut("i", modifiers: .command)
         }
-        Divider()
-        Button("删除", systemImage: "trash", role: .destructive) {
-            viewModel.deleteSegment(id: segmentID)
-            if selectedItemID == segmentID { selectedItemID = nil }
+        .tint(accent)
+    }
+
+    @ViewBuilder
+    private func wordContextMenu(
+        sentence: SentenceProjection,
+        word: WordTiming
+    ) -> some View {
+        Group {
+            Button("播放", systemImage: "play.fill") {
+                selectedItemID = word.id
+                playback.play(from: word.startSeconds)
+            }
+            Button("修改字词", systemImage: "pencil") {
+                resultMode = .word
+                selectedItemID = word.id
+                focusedTranscriptItemID = word.id
+            }
+            Divider()
+            Button("删除字词", systemImage: "trash", role: .destructive) {
+                viewModel.deleteWord(
+                    id: word.id,
+                    segmentID: sentence.segmentID,
+                    sentenceRange: sentence.textRange,
+                    sentenceWords: sentence.words
+                )
+                if selectedItemID == word.id { selectedItemID = nil }
+            }
+            Button("向前合并字词", systemImage: "arrow.up.to.line") {
+                selectedItemID = viewModel.mergeWord(
+                    id: word.id,
+                    direction: .previous,
+                    segmentID: sentence.segmentID,
+                    sentenceRange: sentence.textRange,
+                    sentenceWords: sentence.words
+                )
+            }
+            Button("向后合并字词", systemImage: "arrow.down.to.line") {
+                selectedItemID = viewModel.mergeWord(
+                    id: word.id,
+                    direction: .next,
+                    segmentID: sentence.segmentID,
+                    sentenceRange: sentence.textRange,
+                    sentenceWords: sentence.words
+                )
+            }
+            Button("向后插入字词", systemImage: "plus.rectangle.on.rectangle") {
+                selectedItemID = viewModel.insertWordAfter(
+                    id: word.id,
+                    segmentID: sentence.segmentID,
+                    sentenceRange: sentence.textRange,
+                    sentenceWords: sentence.words
+                )
+            }
+            .keyboardShortcut("i", modifiers: .command)
         }
-        Button("向前合并", systemImage: "arrow.up.to.line") {
-            selectedItemID = viewModel.mergeSegment(id: segmentID, direction: .previous)
-        }
-        Button("向后合并", systemImage: "arrow.down.to.line") {
-            selectedItemID = viewModel.mergeSegment(id: segmentID, direction: .next)
-        }
-        Button("向后插入条目　⌘I", systemImage: "plus.rectangle.on.rectangle") {
-            selectedItemID = viewModel.insertSegmentAfter(id: segmentID)
+        .tint(accent)
+    }
+
+    private func requestStartTranscription() {
+        if viewModel.hasUserEdits, !viewModel.segments.isEmpty {
+            showingRetranscriptionConfirmation = true
+        } else {
+            viewModel.startTranscription(preserveCurrentResults: true)
         }
     }
 
@@ -1270,8 +1552,34 @@ struct ContentView: View {
         case .selectNextItem:
             selectAdjacentItem(forward: true)
         case .insertItemAfter:
-            let segmentID = selectedSegmentID ?? viewModel.activeSegmentID ?? viewModel.segments.last?.id
-            if let segmentID { selectedItemID = viewModel.insertSegmentAfter(id: segmentID) }
+            switch resultMode {
+            case .paragraph:
+                let segmentID = selectedSegmentID
+                    ?? viewModel.activeSegmentID
+                    ?? viewModel.segments.last?.id
+                if let segmentID {
+                    selectedItemID = viewModel.insertSegmentAfter(id: segmentID)
+                }
+            case .sentence:
+                let sentence = selectedItemID.flatMap { id in
+                    timedSentences.first(where: { $0.id == id })
+                } ?? timedSentences.last
+                if let sentence {
+                    selectedItemID = viewModel.insertSentenceAfter(sentence)
+                }
+            case .word:
+                let pair = timedSentences.lazy.compactMap { sentence in
+                    sentence.words.first(where: { $0.id == selectedItemID }).map { (sentence, $0) }
+                }.first
+                if let (sentence, word) = pair {
+                    selectedItemID = viewModel.insertWordAfter(
+                        id: word.id,
+                        segmentID: sentence.segmentID,
+                        sentenceRange: sentence.textRange,
+                        sentenceWords: sentence.words
+                    )
+                }
+            }
         case .selectWorkspace, .openSettings:
             break
         }
@@ -1334,8 +1642,10 @@ struct ContentView: View {
                 $0.startSeconds <= playback.currentTimeSeconds
             })?.id
         }
-        if let targetID {
-            withAnimation(.easeOut(duration: 0.18)) { proxy.scrollTo(targetID, anchor: .center) }
+        guard let targetID, targetID != lastAutoFollowTargetID else { return }
+        lastAutoFollowTargetID = targetID
+        withAnimation(.easeOut(duration: 0.16)) {
+            proxy.scrollTo(targetID, anchor: .center)
         }
     }
 

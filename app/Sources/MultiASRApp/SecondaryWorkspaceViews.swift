@@ -17,7 +17,7 @@ struct RealtimeWorkspaceView: View {
                     .font(.headline)
                 Spacer()
                 Text(AppViewModel.formatTimestamp(realtime.elapsedSeconds))
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                 Text(realtime.detectedLanguage)
                     .font(.caption.bold()).foregroundStyle(accent)
             }
@@ -37,7 +37,7 @@ struct RealtimeWorkspaceView: View {
                                 VStack(alignment: .leading, spacing: 5) {
                                     HStack {
                                         Text(AppViewModel.formatTimestamp(segment.startSeconds))
-                                            .font(.caption2.monospacedDigit())
+                                            .font(.system(size: 10, design: .monospaced))
                                             .foregroundStyle(accent)
                                         Text(segment.language)
                                             .font(.caption2.bold()).foregroundStyle(.secondary)
@@ -398,6 +398,7 @@ struct SettingsWorkspaceView: View {
     @ObservedObject var shortcuts: GlobalShortcutManager
     @ObservedObject var applicationShortcuts: ApplicationShortcutManager
     @ObservedObject var preferences: AppPreferences
+    @State private var waveformCacheMessage: String?
 
     private var accent: Color { preferences.controlTint }
 
@@ -442,6 +443,45 @@ struct SettingsWorkspaceView: View {
                     Text("只影响之后开始的新转录；正文编辑后可手动重新生成。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                .cardStyle()
+
+                Text("波形缓存").font(.headline)
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker("内存缓存上限", selection: $preferences.waveformMemoryCacheMegabytes) {
+                        ForEach([64, 128, 256, 512, 1_024, 2_048], id: \.self) { value in
+                            Text("\(value) MB").tag(value)
+                        }
+                    }
+                    Text(
+                        "按 1,000 Hz、Double 峰值估算，可缓存约 \(preferences.estimatedWaveformMemoryHoursAtFullResolution, specifier: "%.1f") 小时完整分辨率；实际会优先保存当前视窗及前后预取范围。"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    Toggle("启用磁盘波形缓存", isOn: $preferences.waveformDiskCacheEnabled)
+                    Picker("自动清理", selection: $preferences.waveformDiskCacheRetentionDays) {
+                        Text("7 天未使用").tag(7)
+                        Text("30 天未使用").tag(30)
+                        Text("90 天未使用").tag(90)
+                        Text("不自动清理").tag(0)
+                    }
+                    .disabled(!preferences.waveformDiskCacheEnabled)
+                    HStack {
+                        Button("立即清理磁盘缓存", systemImage: "trash") {
+                            do {
+                                try preferences.clearWaveformDiskCache()
+                                waveformCacheMessage = "磁盘波形缓存已清理"
+                            } catch {
+                                waveformCacheMessage = "清理失败：\(error.localizedDescription)"
+                            }
+                        }
+                        .disabled(!preferences.waveformDiskCacheEnabled)
+                        if let waveformCacheMessage {
+                            Text(waveformCacheMessage)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 .cardStyle()
 

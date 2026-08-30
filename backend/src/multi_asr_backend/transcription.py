@@ -144,7 +144,9 @@ def _detect_pause_boundaries(
         if end_match is None or silence_start is None:
             continue
         silence_end = float(end_match.group("seconds"))
-        boundary = start_seconds + (silence_start + silence_end) / 2.0
+        # Keep a small pre-roll before speech resumes instead of splitting at the
+        # silence midpoint, which leaves an unnecessarily long silent lead-in.
+        boundary = start_seconds + max(silence_start, silence_end - 0.08)
         if start_seconds < boundary < end_seconds:
             boundaries.append(boundary)
         silence_start = None

@@ -371,3 +371,10 @@
 - 持久化：SQLite v2 为每个媒体文档保存歌词工作副本和不可变修订；恢复旧歌词会新增「恢复歌词版本」。
 - 输出：`karaoke.export` 确定性生成 ASS、增强 LRC、JSON；`karaoke.render` 使用本机 FFmpeg/libass 将临时 ASS 烧录进视频并原子写入 MP4/MOV。编码不加载 MLX。
 - 边界：不包含人声分离、off-vocal、变调、混音、复杂剪辑或版权处理。
+
+## D-053：波形采用覆盖范围缓存，原生验收只启动可核验的 release Bundle
+
+- 日期：2026-08-30
+- 状态：已采用
+- 决策：细节波形请求预取当前视窗前后各一窗，使用可配置内存 LRU 和可选磁盘缓存；短窗口上采样不得生成空槽。文件工作区纵向比例、窗口和原生 split divider 使用持久化。人工验收必须先运行打包脚本，并核验 `MultiASRSourceRevision` 与当前 Git 提交一致后，启动 `dist/Multi-ASR.app/Contents/MacOS/Multi-ASR`。
+- 原因：旧测试指引直接启动 debug 可执行文件，无法证明运行内容与当前提交一致；单窗口请求和尾缘防抖也无法支撑连续播放、拖动和长音频操作。

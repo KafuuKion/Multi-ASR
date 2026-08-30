@@ -79,16 +79,19 @@ private struct MultiASRCommands: Commands {
         }
 
         CommandMenu("条目") {
-            Button("选择上一个条目　⌘←") {
+            Button("选择上一个条目") {
                 runtime.perform(.selectPreviousItem)
             }
-            Button("选择下一个条目　⌘→") {
+            .keyboardShortcut(.leftArrow, modifiers: .command)
+            Button("选择下一个条目") {
                 runtime.perform(.selectNextItem)
             }
+            .keyboardShortcut(.rightArrow, modifiers: .command)
             Divider()
-            Button("向后插入条目　⌘I") {
+            Button("向后插入条目") {
                 runtime.perform(.insertItemAfter)
             }
+            .keyboardShortcut("i", modifiers: .command)
         }
     }
 }
@@ -100,7 +103,7 @@ struct MultiASRApp: App {
     var body: some Scene {
         Window("Multi-ASR", id: "main") {
             ContentView()
-                .frame(minWidth: 1_080, minHeight: 720)
+                .frame(minWidth: 620, minHeight: 620)
                 .background(MainWindowSceneBridge(runtime: .shared))
         }
         .defaultSize(width: 1_360, height: 840)

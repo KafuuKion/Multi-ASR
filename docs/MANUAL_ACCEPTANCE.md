@@ -4,14 +4,19 @@
 
 ## 1. 启动
 
-在项目根目录运行：
+在项目根目录依次运行以下命令。不要直接启动 `app/.build/debug` 中的旧可执行文件：
 
 ```bash
+cd /Users/kion_ct/Documents/Dev/Multi-ASR
+/Users/kion_ct/Documents/Dev/Multi-ASR/scripts/package_app.sh
+EXPECTED_REVISION="$(git rev-parse --short=12 HEAD)"
+BUNDLED_REVISION="$(/usr/libexec/PlistBuddy -c 'Print :MultiASRSourceRevision' /Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app/Contents/Info.plist)"
+test "$EXPECTED_REVISION" = "$BUNDLED_REVISION"
 MULTI_ASR_PROJECT_ROOT=/Users/kion_ct/Documents/Dev/Multi-ASR \
-/Users/kion_ct/Documents/Dev/Multi-ASR/app/.build/debug/MultiASRApp
+/Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app/Contents/MacOS/Multi-ASR
 ```
 
-本轮只判断原生窗口的视觉与交互。自动化验证结果见 `docs/STATUS.md`，不要把编译或测试通过替代为视觉验收。
+`test` 返回成功后，启动路径、Bundle 内可执行文件和当前 Git 提交才是一致的。本轮菜单栏应用名应显示「Multi-ASR」。
 
 ## 2. 建议样本
 
@@ -29,12 +34,12 @@ MULTI_ASR_PROJECT_ROOT=/Users/kion_ct/Documents/Dev/Multi-ASR \
 
 ### A. 初始窗口与导入
 
-1. 启动后确认 Multi-ASR 自动成为前台应用，macOS 菜单栏显示「MultiASRApp」。
+1. 启动后确认 Multi-ASR 自动成为前台应用，macOS 菜单栏显示「Multi-ASR」。
 2. 确认标准标题栏显示「Multi-ASR」和工具栏导入按钮，标题栏区域不再空置；窗口内容使用中性系统背景，没有青红渐变着色。
 3. 确认页面内「导入文件」按钮文字清晰、不是置灰观感；窗口失去焦点时卡片和背景没有异常偏色。
 4. 点击页面内「导入文件」并选择烟雾样本，确认文件名、完整时长和默认完整文件范围出现。
 5. 从 Finder 将同一音频拖到中间工作区：悬停时应出现青色虚线提示，松开后应重新导入该文件。确认波形来自该文件，并可拖动左右边界改变开始和结束时间。
-6. 确认左下角显示「文件仅在本机处理」。若测试 `Command-Q`，先确认菜单栏当前应用是「MultiASRApp」。
+6. 确认左下角显示「文件仅在本机处理」。若测试 `Command-Q`，先确认菜单栏当前应用是「Multi-ASR」。
 
 ### B. 播放闭环
 
@@ -48,9 +53,9 @@ MULTI_ASR_PROJECT_ROOT=/Users/kion_ct/Documents/Dev/Multi-ASR \
 
 1. 新建或重开主窗口，确认左侧应用导航默认展开并完整显示六个工作区；系统按钮可收起和再次展开。标题区只显示中文标题或当前文件名，不显示英文眉题和说明小字；窗口工具栏不再出现与「导入」重复的 `+`。
 2. 确认细节波形横跨正文和检查区上方；下方正文与检查区并排。拖动上下分隔器和正文/检查区左右分隔器，确认尺寸可调整且控件不重叠。
-3. 左侧缩放图标轨高度应与右侧细节波形和整体波形合计高度对齐；播放按钮位于「后退 5 秒」与「前进 5 秒」之间。时间轴下方不显示安全区或拖动操作说明文字。
+3. 缩放按钮、当前倍率和放大到选区位于波形下方播放控件同一行；播放按钮位于「后退 5 秒」与「前进 5 秒」之间。时间轴下方不显示安全区或拖动操作说明文字。
 4. 全长预览应明显低于细节波形且始终显示完整文件；完整范围时左右把手全部位于视图内，点击把手内侧或外侧一半都能拖拽。缩放控件附近不再出现重复窗口滑条。
-5. 对同一短样本反复缩放，确认细节波形和整体波形振幅比例一致；放大播放时播放头在 20%～75% 内移动，越过 75% 后回到约 20%。
+5. 对同一短样本反复缩放，确认细节波形和整体波形振幅比例一致；放大播放时播放头在 10%～85% 内移动，越界后视窗以受限速度平滑跟随。
 6. 「结果模式」保持单行；分别在段落、句子、字词模式滚动，确认出现「继续跟随」并可恢复自动跟随。
 7. 历史记录、模型管理和设置使用全宽单工作区，从顶部开始并占满窗口，不显示右侧说明栏。
 

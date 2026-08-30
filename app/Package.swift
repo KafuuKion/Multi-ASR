@@ -5,7 +5,7 @@ let package = Package(
     name: "MultiASRApp",
     platforms: [.macOS(.v26)],
     products: [
-        .executable(name: "MultiASRApp", targets: ["MultiASRApp"]),
+        .executable(name: "Multi-ASR", targets: ["MultiASRApp"]),
     ],
     targets: [
         .executableTarget(name: "MultiASRApp"),

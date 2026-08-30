@@ -4,7 +4,7 @@ struct WordTiming: Identifiable, Sendable, Equatable {
     let id: String
     var startSeconds: Double
     var endSeconds: Double
-    let text: String
+    var text: String
     var timingState: TranscriptTimingState = .aligned
 }
 

@@ -24,7 +24,7 @@ Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Ap
 
 ## 当前阶段
 
-文件转录 MVP 和ニコカラ前模块已完成代码接入。第二轮工作台采用 C 全宽时间轴，支持自然边界分段、完整结构/时间编辑、工程 JSON 和应用级快捷键；Swift 与后端自动化门禁已通过。最新原生布局、保存面板、快捷键设置、工程重关联及真实多语言质量仍待集中人工验收。
+文件转录 MVP 和ニコカラ前模块已完成代码接入。第三轮工作台采用 C2「可折叠文字侧栏」：应用导航默认显示完整文字，时间轴保持全宽和图标控制轨，短音频总览/细节使用统一分析域，次级工作区全高顶部对齐，并统一 SwiftUI/AppKit 动态主题色；定向自动化门禁已通过。最新原生布局、保存面板、快捷键设置、工程重关联及真实多语言质量仍待集中人工验收。
 
 ## 项目文档
 
@@ -41,7 +41,8 @@ Multi-ASR 是面向 macOS 的本地多语言语音转录项目，目标是在 Ap
 - [设计系统](docs/DESIGN_SYSTEM.md)
 - [模型策略](docs/MODEL_STRATEGY.md)
 - [后端子进程协议](docs/BACKEND_PROTOCOL.md)
-- [当前 C 全宽时间轴工作台](docs/mockups/waveform-workbench-options-v2.html)
+- [当前 C2 可折叠文字侧栏与全宽时间轴工作台](docs/mockups/workspace-layout-options-v3.html)
+- [较早的 C 全宽时间轴方案比较](docs/mockups/waveform-workbench-options-v2.html)
 - [当前方案 B：文件优先 Liquid Glass 工作台](docs/mockups/selected-b-file-first.html)
 - [较早的实时转录版方案 B](docs/mockups/selected-b-liquid-glass.html)
 - [原始界面方案比较](docs/mockups/model-selector-options.html)

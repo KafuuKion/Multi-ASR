@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class AppPreferences: ObservableObject {
     static let brandAccent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
+    static let brandAccentNSColor = NSColor(srgbRed: 53 / 255, green: 199 / 255, blue: 195 / 255, alpha: 1)
     static let supportedExportFormats = ["all", "txt", "txt_timed", "tsv", "json", "srt", "vtt"]
 
     @Published var useSystemAccentColor: Bool {
@@ -33,6 +34,10 @@ final class AppPreferences: ObservableObject {
 
     var controlTint: Color {
         useSystemAccentColor ? Color(nsColor: .controlAccentColor) : Self.brandAccent
+    }
+
+    var controlTintNSColor: NSColor {
+        useSystemAccentColor ? .controlAccentColor : Self.brandAccentNSColor
     }
 
     private let defaults: UserDefaults

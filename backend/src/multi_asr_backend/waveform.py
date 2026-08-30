@@ -31,7 +31,9 @@ class WaveformError(RuntimeError):
 
 
 def waveform_analysis_rate(sample_count: int, window_duration: float) -> int:
-    """Choose enough analysis frames per output bucket without oversampling long media."""
+    """Keep bounded short windows in one analysis domain; adapt only for long media."""
+    if window_duration * 1_000 <= 1_000_000:
+        return 1_000
     return min(1_000, max(20, math.ceil(sample_count * 4 / window_duration)))
 
 def extract_waveform(

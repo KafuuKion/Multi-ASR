@@ -1,16 +1,15 @@
 import SwiftUI
 
-private let secondaryAccent = Color(nsColor: .controlAccentColor)
-
 struct RealtimeWorkspaceView: View {
     @ObservedObject var realtime: RealtimeViewModel
+    let accent: Color
 
     var body: some View {
         VStack(spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("REALTIME TRANSCRIPTION")
-                        .font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
+                        .font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
                     Text("麦克风近实时转录").font(.title2.bold())
                     Text("音频只在本机处理；停顿后确认片段并重新判断语言。")
                         .font(.caption).foregroundStyle(.secondary)
@@ -26,7 +25,7 @@ struct RealtimeWorkspaceView: View {
                 Text(AppViewModel.formatTimestamp(realtime.elapsedSeconds))
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 Text(realtime.detectedLanguage)
-                    .font(.caption.bold()).foregroundStyle(secondaryAccent)
+                    .font(.caption.bold()).foregroundStyle(accent)
             }
             .cardStyle()
 
@@ -45,12 +44,12 @@ struct RealtimeWorkspaceView: View {
                                     HStack {
                                         Text(AppViewModel.formatTimestamp(segment.startSeconds))
                                             .font(.caption2.monospacedDigit())
-                                            .foregroundStyle(secondaryAccent)
+                                            .foregroundStyle(accent)
                                         Text(segment.language)
                                             .font(.caption2.bold()).foregroundStyle(.secondary)
                                         Spacer()
                                         Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(secondaryAccent)
+                                            .foregroundStyle(accent)
                                     }
                                     Text(segment.text).textSelection(.enabled)
                                 }
@@ -64,10 +63,10 @@ struct RealtimeWorkspaceView: View {
                                     partialText
                                 }
                                 .padding(12)
-                                .background(secondaryAccent.opacity(0.10), in: .rect(cornerRadius: 12))
+                                .background(accent.opacity(0.10), in: .rect(cornerRadius: 12))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 12)
-                                        .stroke(secondaryAccent.opacity(0.35), style: StrokeStyle(dash: [5, 4]))
+                                        .stroke(accent.opacity(0.35), style: StrokeStyle(dash: [5, 4]))
                                 }
                             }
                         }
@@ -79,6 +78,7 @@ struct RealtimeWorkspaceView: View {
             .cardStyle(padding: 0)
         }
         .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .alert(
             "实时转录无法继续",
             isPresented: Binding(
@@ -180,6 +180,7 @@ struct RealtimeInspectorView: View {
             }
             .padding(14)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var streamingModels: [ASRModel] {
@@ -196,12 +197,13 @@ struct HistoryWorkspaceView: View {
     @ObservedObject var realtime: RealtimeViewModel
     let openRealtime: () -> Void
     let openFile: () -> Void
+    let accent: Color
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("HISTORY").font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
+                    Text("HISTORY").font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
                     Text("历史记录").font(.title2.bold())
                     Text("文件修订不会覆盖旧版本；实时会话在结束后保存。")
                         .font(.caption).foregroundStyle(.secondary)
@@ -252,7 +254,7 @@ struct HistoryWorkspaceView: View {
                                     }
                                     Spacer()
                                     Text("\(revision.segmentCount) 段").font(.caption)
-                                    Text("恢复").font(.caption.bold()).foregroundStyle(secondaryAccent)
+                                    Text("恢复").font(.caption.bold()).foregroundStyle(accent)
                                     Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                                 }
                                 .contentShape(Rectangle())
@@ -265,6 +267,7 @@ struct HistoryWorkspaceView: View {
             }
             .padding(18)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task { await realtime.refreshHistory() }
     }
 
@@ -282,15 +285,18 @@ struct ModelManagementView: View {
     @ObservedObject var viewModel: AppViewModel
     @ObservedObject var memoryPressure: MemoryPressureMonitor
     @ObservedObject private var runtime: AppRuntime
+    let accent: Color
     @State private var pendingDeletionModelID: String?
 
     init(
         viewModel: AppViewModel,
         memoryPressure: MemoryPressureMonitor,
+        accent: Color,
         runtime: AppRuntime = .shared
     ) {
         self.viewModel = viewModel
         self.memoryPressure = memoryPressure
+        self.accent = accent
         self.runtime = runtime
     }
 
@@ -298,7 +304,7 @@ struct ModelManagementView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("MODEL MANAGEMENT").font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
+                    Text("MODEL MANAGEMENT").font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
                     Text("模型管理").font(.title2.bold())
                     Text("来源和 revision 由项目目录固定；不会在应用启动时自动下载。")
                         .font(.caption).foregroundStyle(.secondary)
@@ -319,7 +325,7 @@ struct ModelManagementView: View {
                                     : (model.downloadState == "incomplete" ? "下载未完成" : "未下载")
                             )
                             .font(.caption.bold())
-                            .foregroundStyle(model.isAvailable ? secondaryAccent : .secondary)
+                            .foregroundStyle(model.isAvailable ? accent : .secondary)
                         }
                         HStack {
                             Text(ByteCountFormatter.string(fromByteCount: Int64(model.expectedDownloadBytes), countStyle: .file))
@@ -335,7 +341,7 @@ struct ModelManagementView: View {
                         HStack {
                             ForEach(model.roles, id: \.self) { role in
                                 Text(role).font(.caption2).padding(.horizontal, 6).padding(.vertical, 3)
-                                    .background(secondaryAccent.opacity(0.10), in: .capsule)
+                                    .background(accent.opacity(0.10), in: .capsule)
                             }
                             Spacer()
                             if viewModel.downloadingModelID == model.id
@@ -373,6 +379,7 @@ struct ModelManagementView: View {
             }
             .padding(18)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .confirmationDialog(
             "删除模型？",
             isPresented: Binding(
@@ -410,11 +417,13 @@ struct SettingsWorkspaceView: View {
     @ObservedObject var applicationShortcuts: ApplicationShortcutManager
     @ObservedObject var preferences: AppPreferences
 
+    private var accent: Color { preferences.controlTint }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("SETTINGS").font(.caption2.bold()).tracking(1.4).foregroundStyle(secondaryAccent)
+                    Text("SETTINGS").font(.caption2.bold()).tracking(1.4).foregroundStyle(accent)
                     Text("设置").font(.title2.bold())
                     Text("全局快捷键默认未分配；应用内快捷键带有默认值，输入文字时自动停用。")
                         .font(.caption).foregroundStyle(.secondary)
@@ -461,7 +470,12 @@ struct SettingsWorkspaceView: View {
 
                 Text("全局快捷键").font(.headline)
                 ForEach(GlobalShortcutAction.allCases) { action in
-                    ShortcutEditorRow(action: action, manager: shortcuts)
+                    ShortcutEditorRow(
+                        action: action,
+                        manager: shortcuts,
+                        accent: accent,
+                        recorderTint: preferences.controlTintNSColor
+                    )
                 }
                 if let error = shortcuts.errorMessage {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -484,7 +498,9 @@ struct SettingsWorkspaceView: View {
                             ForEach(ApplicationShortcutAction.allCases.filter { $0.group == group }) { action in
                                 ApplicationShortcutEditorRow(
                                     action: action,
-                                    manager: applicationShortcuts
+                                    manager: applicationShortcuts,
+                                    accent: accent,
+                                    recorderTint: preferences.controlTintNSColor
                                 )
                             }
                         }
@@ -499,6 +515,7 @@ struct SettingsWorkspaceView: View {
             }
             .padding(18)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func offsetStepper(_ title: String, value: Binding<Double>) -> some View {
@@ -517,6 +534,8 @@ struct SettingsWorkspaceView: View {
 private struct ShortcutEditorRow: View {
     let action: GlobalShortcutAction
     @ObservedObject var manager: GlobalShortcutManager
+    let accent: Color
+    let recorderTint: NSColor
 
     var body: some View {
         HStack(spacing: 10) {
@@ -527,7 +546,7 @@ private struct ShortcutEditorRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            GlobalShortcutRecorderView(definition: definition)
+            GlobalShortcutRecorderView(definition: definition, tintColor: recorderTint)
                 .frame(width: 180, height: 28)
             Button {
                 _ = manager.update(action, definition: nil)
@@ -553,18 +572,20 @@ private struct ShortcutEditorRow: View {
 private struct ApplicationShortcutEditorRow: View {
     let action: ApplicationShortcutAction
     @ObservedObject var manager: ApplicationShortcutManager
+    let accent: Color
+    let recorderTint: NSColor
 
     var body: some View {
         HStack(spacing: 10) {
             Text(action.label).font(.callout)
             Spacer()
-            ShortcutRecorderView(definition: definition)
+            ShortcutRecorderView(definition: definition, tintColor: recorderTint)
                 .frame(width: 180, height: 28)
             Button("恢复默认") {
                 manager.resetToDefault(action)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(secondaryAccent)
+            .foregroundStyle(accent)
             Button {
                 _ = manager.update(action, definition: nil)
             } label: {

@@ -36,6 +36,7 @@ struct ContentView: View {
     @State private var showingProjectImporter = false
     @State private var currentProjectURL: URL?
     @State private var isDropTargeted = false
+    @State private var navigationSplitVisibility = NavigationSplitViewVisibility.all
     @State private var showTimestamps = true
     @State private var displayPrecision = TimeDisplayPrecision.milliseconds
     @State private var isAutoFollowEnabled = true
@@ -61,11 +62,12 @@ struct ContentView: View {
     private var accent: Color { preferences.controlTint }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $navigationSplitVisibility) {
             sidebar
-                .navigationSplitViewColumnWidth(min: 56, ideal: 64, max: 84)
+                .navigationSplitViewColumnWidth(min: 176, ideal: 190, max: 220)
         } detail: {
             selectedMainWorkspace
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .tint(preferences.controlTint)
         .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
@@ -182,10 +184,22 @@ struct ContentView: View {
         } else {
             HSplitView {
                 selectedWorkspace
-                    .frame(minWidth: 560)
+                    .frame(
+                        minWidth: 560,
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .topLeading
+                    )
                 selectedInspector
-                    .frame(minWidth: 270, idealWidth: 300, maxWidth: 340)
+                    .frame(
+                        minWidth: 270,
+                        idealWidth: 300,
+                        maxWidth: 340,
+                        maxHeight: .infinity,
+                        alignment: .topLeading
+                    )
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
@@ -195,16 +209,17 @@ struct ContentView: View {
         case .fileTranscription:
             workspace
         case .realtime:
-            RealtimeWorkspaceView(realtime: realtime)
+            RealtimeWorkspaceView(realtime: realtime, accent: accent)
         case .history:
             HistoryWorkspaceView(
                 fileViewModel: viewModel,
                 realtime: realtime,
                 openRealtime: { runtime.selectedSection = .realtime },
-                openFile: { runtime.selectedSection = .fileTranscription }
+                openFile: { runtime.selectedSection = .fileTranscription },
+                accent: accent
             )
         case .models:
-            ModelManagementView(viewModel: viewModel, memoryPressure: memoryPressure)
+            ModelManagementView(viewModel: viewModel, memoryPressure: memoryPressure, accent: accent)
         case .settings:
             SettingsWorkspaceView(
                 shortcuts: runtime.shortcuts,
@@ -286,26 +301,30 @@ struct ContentView: View {
                             Spacer()
                             selectionTimeFields
                         }
-                        waveform
-                        WaveformOverviewView(
-                            samples: viewModel.overviewWaveformSamples,
-                            duration: playbackDuration,
-                            visibleStart: waveformVisibleStart,
-                            visibleEnd: waveformVisibleEnd,
-                            selectionStart: viewModel.parsedSelectionStart,
-                            selectionEnd: viewModel.parsedSelectionEnd,
-                            playhead: playback.currentTimeSeconds,
-                            accent: accent,
-                            onVisibleRangeChange: setVisibleWaveformRange
-                        )
-                        zoomControls
-                        playerControls
-                        HStack {
-                            Text("安全区 20%～75%；越过右侧后播放头回到约 20%")
-                            Spacer()
-                            Text("拖动整体波形窗口或两端把手调整细节范围")
+                        HStack(alignment: .top, spacing: 10) {
+                            timelineControlRail
+                            VStack(spacing: 8) {
+                                waveform
+                                WaveformOverviewView(
+                                    samples: viewModel.overviewWaveformSamples,
+                                    duration: playbackDuration,
+                                    visibleStart: waveformVisibleStart,
+                                    visibleEnd: waveformVisibleEnd,
+                                    selectionStart: viewModel.parsedSelectionStart,
+                                    selectionEnd: viewModel.parsedSelectionEnd,
+                                    playhead: playback.currentTimeSeconds,
+                                    accent: accent,
+                                    onVisibleRangeChange: setVisibleWaveformRange
+                                )
+                                playerControls
+                                HStack {
+                                    Text("安全区 20%～75%；越过右侧后播放头回到约 20%")
+                                    Spacer()
+                                    Text("拖动整体波形窗口或两端把手调整细节范围")
+                                }
+                                .font(.caption2).foregroundStyle(.secondary)
+                            }
                         }
-                        .font(.caption2).foregroundStyle(.secondary)
                     }
                 }
                 .frame(minHeight: 255)
@@ -843,46 +862,48 @@ struct ContentView: View {
         }
     }
 
-    private var zoomControls: some View {
-        HStack(spacing: 8) {
-            adaptiveControlButton("缩小", systemImage: "minus.magnifyingglass") {
+    private var timelineControlRail: some View {
+        VStack(spacing: 8) {
+            timelineRailButton("缩小", systemImage: "minus.magnifyingglass") {
                 changeWaveformZoom(dividingBy: 1.5)
             }
-            .help("缩小波形（-）")
-            Text("\(waveformZoom, specifier: "%.2f")×")
-                .font(.caption.monospacedDigit())
-                .frame(width: 48)
-            adaptiveControlButton("放大", systemImage: "plus.magnifyingglass") {
+            timelineRailButton("放大", systemImage: "plus.magnifyingglass") {
                 changeWaveformZoom(multiplyingBy: 1.5)
             }
-            .help("放大波形（=）")
-            adaptiveControlButton(
+            timelineRailButton(
                 "放大到选区",
                 systemImage: "arrow.up.left.and.arrow.down.right"
             ) {
                 zoomToSelection()
             }
-            .disabled(viewModel.importedURL == nil)
-            Slider(
-                value: Binding(
-                    get: { waveformCenterSeconds },
-                    set: {
-                        waveformCenterSeconds = clampedWaveformCenter($0)
-                        requestVisibleWaveform()
-                    }
-                ),
-                in: 0...max(playbackDuration, 0.001)
-            )
-            .disabled(waveformZoom <= 1 || viewModel.importedURL == nil)
-            .help("移动当前波形查看窗口")
-            Text("\(AppViewModel.formatTimestamp(playback.currentTimeSeconds, precision: displayPrecision)) / \(AppViewModel.formatTimestamp(playbackDuration, precision: displayPrecision))")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-                .layoutPriority(2)
+            Divider().frame(width: 32)
+            Button(
+                playback.isPlaying ? "暂停" : "播放",
+                systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
+            ) {
+                playback.togglePlayback()
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderedProminent)
+            .tint(preferences.controlTint)
+            .foregroundStyle(Color.black.opacity(0.82))
+            .frame(width: 44, height: 44)
+            .help(playback.isPlaying ? "暂停" : "播放")
         }
+        .frame(width: 44)
         .disabled(viewModel.importedURL == nil)
+    }
+
+    private func timelineRailButton(
+        _ title: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(title, systemImage: systemImage, action: action)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.bordered)
+            .frame(width: 44, height: 44)
+            .help(title)
     }
 
     private var playerControls: some View {
@@ -893,15 +914,6 @@ struct ContentView: View {
             adaptiveControlButton("后退 5 秒", systemImage: "gobackward.5") {
                 playback.skip(seconds: -5)
             }
-            adaptiveControlButton(
-                playback.isPlaying ? "暂停" : "播放",
-                systemImage: playback.isPlaying ? "pause.fill" : "play.fill"
-            ) {
-                playback.togglePlayback()
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(preferences.controlTint)
-            .foregroundStyle(Color.black.opacity(0.82))
             adaptiveControlButton("前进 5 秒", systemImage: "goforward.5") {
                 playback.skip(seconds: 5)
             }
@@ -924,6 +936,15 @@ struct ContentView: View {
                 }
             }
             .labelsHidden().frame(width: 84)
+            Text("\(waveformZoom, specifier: "%.2f")×")
+                .font(.caption.monospacedDigit())
+                .frame(width: 48)
+            Spacer(minLength: 8)
+            Text("\(AppViewModel.formatTimestamp(playback.currentTimeSeconds, precision: displayPrecision)) / \(AppViewModel.formatTimestamp(playbackDuration, precision: displayPrecision))")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
         }
         .disabled(viewModel.importedURL == nil)
     }

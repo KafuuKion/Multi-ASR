@@ -20,6 +20,7 @@ final class AppPreferencesTests: XCTestCase {
         XCTAssertEqual(preferences.exportFormat, "txt_timed")
         XCTAssertEqual(preferences.exportTimeline, "source")
         XCTAssertNil(preferences.exportDirectoryPath)
+        XCTAssertEqual(preferences.controlTintNSColor, AppPreferences.brandAccentNSColor)
     }
 
     func testPreferencesPersistAcrossInstances() throws {
@@ -53,5 +54,6 @@ final class AppPreferencesTests: XCTestCase {
         XCTAssertEqual(second.exportFormat, "srt")
         XCTAssertEqual(second.exportTimeline, "selection")
         XCTAssertEqual(second.exportDirectoryPath, "/tmp/accepted-export")
+        XCTAssertEqual(second.controlTintNSColor, NSColor.controlAccentColor)
     }
 }

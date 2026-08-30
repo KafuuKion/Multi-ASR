@@ -10,13 +10,16 @@ protocol ShortcutRecordingResponder: AnyObject {}
 /// `ApplicationShortcutManager`.
 struct ShortcutRecorderView: NSViewRepresentable {
     @Binding private var definition: ApplicationShortcutDefinition?
+    private let tintColor: NSColor
     private let onCancel: () -> Void
 
     init(
         definition: Binding<ApplicationShortcutDefinition?>,
+        tintColor: NSColor = .controlAccentColor,
         onCancel: @escaping () -> Void = {}
     ) {
         _definition = definition
+        self.tintColor = tintColor
         self.onCancel = onCancel
     }
 
@@ -27,6 +30,7 @@ struct ShortcutRecorderView: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = ShortcutRecorderNSView()
         view.definition = definition
+        view.tintColor = tintColor
         view.onRecord = { [weak coordinator = context.coordinator] definition in
             coordinator?.record(definition)
         }
@@ -40,6 +44,7 @@ struct ShortcutRecorderView: NSViewRepresentable {
         context.coordinator.parent = self
         guard let recorder = nsView as? ShortcutRecorderNSView else { return }
         recorder.definition = definition
+        recorder.tintColor = tintColor
     }
 
     @MainActor
@@ -62,13 +67,16 @@ struct ShortcutRecorderView: NSViewRepresentable {
 
 struct GlobalShortcutRecorderView: NSViewRepresentable {
     @Binding private var definition: GlobalShortcutDefinition?
+    private let tintColor: NSColor
     private let onCancel: () -> Void
 
     init(
         definition: Binding<GlobalShortcutDefinition?>,
+        tintColor: NSColor = .controlAccentColor,
         onCancel: @escaping () -> Void = {}
     ) {
         _definition = definition
+        self.tintColor = tintColor
         self.onCancel = onCancel
     }
 
@@ -78,6 +86,7 @@ struct GlobalShortcutRecorderView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSView {
         let view = ShortcutRecorderNSView()
+        view.tintColor = tintColor
         view.definition = definition.map {
             ApplicationShortcutDefinition(
                 keyCode: UInt16($0.keyCode),
@@ -97,6 +106,7 @@ struct GlobalShortcutRecorderView: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {
         context.coordinator.parent = self
         guard let recorder = nsView as? ShortcutRecorderNSView else { return }
+        recorder.tintColor = tintColor
         recorder.definition = definition.map {
             ApplicationShortcutDefinition(
                 keyCode: UInt16($0.keyCode),
@@ -141,6 +151,9 @@ final class ShortcutRecorderNSView: NSView, ShortcutRecordingResponder {
     }
     var onRecord: ((ApplicationShortcutDefinition) -> Void)?
     var onCancel: (() -> Void)?
+    var tintColor: NSColor = .controlAccentColor {
+        didSet { needsDisplay = true }
+    }
 
     private let textField = NSTextField(labelWithString: "")
     private var isRecording = false {
@@ -217,13 +230,13 @@ final class ShortcutRecorderNSView: NSView, ShortcutRecordingResponder {
 
         let bounds = bounds.insetBy(dx: 0.5, dy: 0.5)
         let backgroundColor = isRecording
-            ? NSColor.controlAccentColor.withAlphaComponent(0.16)
+            ? tintColor.withAlphaComponent(0.16)
             : NSColor.controlBackgroundColor
         backgroundColor.setFill()
 
         let path = NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6)
         path.fill()
-        (isRecording ? NSColor.controlAccentColor : NSColor.separatorColor).setStroke()
+        (isRecording ? tintColor : NSColor.separatorColor).setStroke()
         path.lineWidth = isRecording ? 1.5 : 1
         path.stroke()
     }

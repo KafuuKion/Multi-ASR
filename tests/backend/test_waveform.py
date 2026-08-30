@@ -77,6 +77,10 @@ class WaveformTests(unittest.TestCase):
         self.assertEqual(command[command.index("-ss") + 1], "0.5")
         self.assertEqual(command[command.index("-t") + 1], "1.0")
 
+    def test_short_overview_and_zoom_window_share_analysis_domain(self) -> None:
+        self.assertEqual(waveform_analysis_rate(160, 4.773), 1_000)
+        self.assertEqual(waveform_analysis_rate(1_600, 3.182), 1_000)
+
     def test_analysis_rate_scales_for_twelve_hour_overview(self) -> None:
         self.assertEqual(waveform_analysis_rate(32_768, 12 * 3_600), 20)
         self.assertLessEqual(20 * 12 * 3_600, 1_000_000)

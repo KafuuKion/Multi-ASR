@@ -165,7 +165,7 @@ struct WaveformOverviewView: View {
                     .onEnded { _ in dragMode = nil }
             )
         }
-        .frame(height: 62)
+        .frame(height: 38)
         .background(Color(nsColor: .textBackgroundColor).opacity(0.45), in: .rect(cornerRadius: 10))
         .accessibilityLabel("整体波形与细节视窗")
         .accessibilityHint("拖动窗口移动细节范围，拖动两端把手调整范围")

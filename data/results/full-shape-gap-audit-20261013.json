@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-13",
+  "scope": "read-only full-shape gap clarification",
+  "sourceRevision": "f8bd77f7ce42595bb386b9186deb1ab0183bde03",
+  "bundleRevision": "d97cf6467934",
+  "pythonExecutableSymlink": "/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3.12",
+  "decisionEvidence": [
+    {
+      "file": "docs/DECISIONS.md",
+      "line": 250,
+      "meaning": "原始录音母版、目标格式、Finder与事后转换已接受待实现"
+    },
+    {
+      "file": "docs/DECISIONS.md",
+      "line": 351,
+      "meaning": "完整用户CLI已接受后置实施"
+    },
+    {
+      "file": "docs/DECISIONS.md",
+      "line": 32,
+      "meaning": "四档模型与按内存自动选择已确认"
+    },
+    {
+      "file": "docs/DECISIONS.md",
+      "line": 60,
+      "meaning": "不把运行时绑定到KiroCrew应用内部Python"
+    },
+    {
+      "file": "docs/DECISIONS.md",
+      "line": 391,
+      "meaning": "歌词高级样式输出降级为已接受限制"
+    }
+  ],
+  "catalogASRModels": [
+    {
+      "id": "qwen3-asr-0.6b-fp16",
+      "precision": "FP16",
+      "validationState": "smoke_passed",
+      "enabled": true
+    },
+    {
+      "id": "qwen3-asr-1.7b-fp16",
+      "precision": "FP16",
+      "validationState": "unverified",
+      "enabled": false
+    }
+  ],
+  "testsRunThisClarification": false,
+  "modelLoaded": false,
+  "screenOperations": false
+}

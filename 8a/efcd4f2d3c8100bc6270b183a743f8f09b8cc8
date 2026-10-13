@@ -1,0 +1,23 @@
+data/results/full-shape-gap-audit-20261013.json
+  s_ac3ce0cb4aa87b::t_39e01f88c8dc1d 1-51
+docs/OPTIMIZATION_REVIEW.md
+  s_ac3ce0cb4aa87b::t_ab8b5f8658441e 53,55-57,62
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_ab8b5f8658441e 9,121-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "8aefcd4f2d3c8100bc6270b183a743f8f09b8cc8",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

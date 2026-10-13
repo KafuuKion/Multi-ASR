@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
 from . import PROTOCOL_VERSION
 
 EXPORT_FORMATS = ("txt", "txt_timed", "tsv", "json", "srt", "vtt")
+
+
+def _finite_float(value: str) -> float:
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError("Input contains a non-finite number.")
+    return result
 
 
 class ExportError(RuntimeError):
@@ -52,14 +60,17 @@ def _timeline_items(
             raise ExportError("invalid_input", f"{label}[{index}] must be an object.", Path(label))
         try:
             text = str(raw_item["text"])
-            start = round(float(raw_item["startSeconds"]) - offset, 6)
-            end = round(float(raw_item["endSeconds"]) - offset, 6)
-        except (KeyError, TypeError, ValueError) as error:
+            start = float(raw_item["startSeconds"]) - offset
+            end = float(raw_item["endSeconds"]) - offset
+        except (KeyError, TypeError, ValueError, OverflowError) as error:
             raise ExportError(
                 "invalid_input",
                 f"{label}[{index}] has invalid text or time fields.",
                 Path(label),
             ) from error
+        if not all(math.isfinite(value * 1000) for value in (start, end)):
+            raise ExportError("invalid_timeline", f"{label}[{index}] times must be representable as finite milliseconds.", Path(label))
+        start, end = round(start, 6), round(end, 6)
         if start < 0 or end < start or start < previous_start:
             raise ExportError(
                 "invalid_timeline",
@@ -125,8 +136,12 @@ def write_exports(
     if not source_path.is_file():
         raise ExportError("input_not_found", "Export input file does not exist.", source_path)
     try:
-        data = json.loads(source_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        data = json.loads(
+            source_path.read_text(encoding="utf-8"),
+            parse_float=_finite_float,
+            parse_constant=_finite_float,
+        )
+    except (OSError, ValueError) as error:
         raise ExportError("invalid_input", str(error), source_path) from error
     if not isinstance(data, dict) or not isinstance(data.get("text"), str):
         raise ExportError("invalid_input", "Input must contain string field 'text'.", source_path)
@@ -135,8 +150,17 @@ def write_exports(
 
     try:
         selection_start = float(data.get("selectionStartSeconds", 0.0))
-    except (TypeError, ValueError) as error:
+    except (TypeError, ValueError, OverflowError) as error:
         raise ExportError("invalid_input", "selectionStartSeconds must be numeric.", source_path) from error
+    if not math.isfinite(selection_start) or selection_start < 0:
+        raise ExportError("invalid_input", "selectionStartSeconds must be finite and non-negative.", source_path)
+    if data.get("selectionEndSeconds") is not None:
+        try:
+            selection_end = float(data["selectionEndSeconds"])
+        except (TypeError, ValueError, OverflowError) as error:
+            raise ExportError("invalid_input", "selectionEndSeconds must be numeric.", source_path) from error
+        if not math.isfinite(selection_end) or selection_end < selection_start:
+            raise ExportError("invalid_input", "selectionEndSeconds must be finite and not before the selection start.", source_path)
     offset = selection_start if timeline == "selection" else 0.0
     segments = _timeline_items(data.get("segments"), offset=offset, label="segments")
     raw_words = data.get("words")

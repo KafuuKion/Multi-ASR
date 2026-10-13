@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BACKEND_SRC = ROOT / "backend" / "src"
 sys.path.insert(0, str(BACKEND_SRC))
 
-from multi_asr_backend.exporters import ExportError, write_exports  # noqa: E402
+from multi_asr_backend.exporters import ExportError, _timeline_items, write_exports  # noqa: E402
 
 
 class ExportTests(unittest.TestCase):
@@ -159,6 +159,50 @@ class ExportTests(unittest.TestCase):
             source.write_text(json.dumps(data))
             with self.assertRaises(ExportError) as raised:
                 write_exports(source, output=Path(directory) / "result.srt", export_format="srt")
+        self.assertEqual(raised.exception.code, "invalid_timeline")
+
+    def test_non_finite_numbers_are_rejected_before_output_is_written(self) -> None:
+        for value in (float("nan"), float("inf"), -float("inf"), "NaN", "Infinity", "-Infinity", 1e308):
+            for field in ("startSeconds", "endSeconds"):
+                with self.subTest(value=value, field=field), tempfile.TemporaryDirectory() as directory:
+                    source = self._write_input(directory)
+                    data = json.loads(source.read_text())
+                    data["segments"][0][field] = value
+                    source.write_text(json.dumps(data))
+                    output = Path(directory) / "output.srt"
+                    with self.assertRaises(ExportError):
+                        write_exports(source, output=output, export_format="srt")
+                    self.assertFalse(output.exists())
+
+    def test_non_finite_selection_time_is_rejected_on_source_timeline_too(self) -> None:
+        for field in ("selectionStartSeconds", "selectionEndSeconds"):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:
+                source = self._write_input(directory)
+                data = json.loads(source.read_text())
+                data[field] = "Infinity"
+                source.write_text(json.dumps(data))
+                with self.assertRaises(ExportError) as raised:
+                    write_exports(source, output=Path(directory) / "output.json", export_format="json")
+                self.assertEqual(raised.exception.code, "invalid_input")
+
+    def test_zero_duration_words_remain_exportable(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = self._write_input(directory)
+            data = json.loads(source.read_text())
+            data["words"][0]["endSeconds"] = data["words"][0]["startSeconds"]
+            source.write_text(json.dumps(data))
+            output = Path(directory) / "output.tsv"
+            write_exports(source, output=output, export_format="tsv")
+            self.assertIn("10.100\t10.100\tHello", output.read_text())
+
+    def test_finite_seconds_that_overflow_millisecond_scaling_are_structured_errors(self) -> None:
+        with self.assertRaises(ExportError) as raised:
+            _timeline_items([{"text": "word", "startSeconds": 1e308, "endSeconds": 1e308}], offset=0, label="segments")
+        self.assertEqual(raised.exception.code, "invalid_timeline")
+
+    def test_offset_subtraction_overflow_is_a_structured_error_before_rounding(self) -> None:
+        with self.assertRaises(ExportError) as raised:
+            _timeline_items([{"text": "word", "startSeconds": -1e308, "endSeconds": 1e308}], offset=1e308, label="segments")
         self.assertEqual(raised.exception.code, "invalid_timeline")
 
 

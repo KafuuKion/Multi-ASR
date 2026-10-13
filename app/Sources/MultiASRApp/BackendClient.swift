@@ -35,7 +35,10 @@ enum JSONValue: Decodable, Sendable {
         return value
     }
 
-    var intValue: Int? { doubleValue.map(Int.init) }
+    var intValue: Int? {
+        guard let value = doubleValue, value.isFinite else { return nil }
+        return Int(exactly: value)
+    }
 
     var boolValue: Bool? {
         guard case let .bool(value) = self else { return nil }

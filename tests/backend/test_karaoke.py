@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from multi_asr_backend.karaoke import KaraokeError, render_karaoke_video, write_karaoke_export
+from multi_asr_backend.karaoke import KaraokeError, _seconds, render_karaoke_video, write_karaoke_export
 from multi_asr_backend.media_probe import build_file_probe_result
 
 
@@ -363,6 +363,55 @@ class KaraokeOutputTransactionTests(unittest.TestCase):
         self.assertEqual(cwd, self.staging_paths[0].parent)
         self.assertEqual(self.output.read_bytes(), b"rendered-video")
         self._assert_staging_cleaned()
+
+
+class KaraokeFiniteInputTests(unittest.TestCase):
+    def test_finite_seconds_that_overflow_centisecond_scaling_are_structured_errors(self) -> None:
+        with self.assertRaises(KaraokeError) as raised:
+            _seconds(1e308, "startSeconds", Path("project.json"))
+        self.assertEqual(raised.exception.code, "invalid_timeline")
+
+    def test_non_finite_boundaries_are_structured_errors_for_all_formats(self) -> None:
+        for value in (float("nan"), float("inf"), -float("inf"), "NaN", "Infinity", "-Infinity", 1e308):
+            for export_format in ("ass", "lrc"):
+                with self.subTest(value=value, export_format=export_format), tempfile.TemporaryDirectory() as directory:
+                    source = Path(directory) / "project.json"
+                    source.write_text(json.dumps({"lines": [{"text": "word", "boundary": {"startSeconds": value, "endSeconds": 2}}]}))
+                    output = Path(directory) / f"output.{export_format}"
+                    with self.assertRaises(KaraokeError):
+                        write_karaoke_export(source, output=output, export_format=export_format)
+                    self.assertFalse(output.exists())
+
+    def test_json_export_rejects_non_standard_non_finite_literals(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "project.json"
+            source.write_text('{"lines": [], "style": {"fontSize": 1e999}}')
+            with self.assertRaises(KaraokeError) as raised:
+                write_karaoke_export(source, output=Path(directory) / "output.json", export_format="json")
+            self.assertEqual(raised.exception.code, "invalid_input")
+
+    def test_non_finite_style_values_are_rejected_and_zero_remains_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "project.json"
+            output = Path(directory) / "output.ass"
+            for key in ("fontSize", "outlineWidth", "shadowDepth", "marginVertical"):
+                with self.subTest(key=key):
+                    source.write_text(json.dumps({"lines": [], "style": {key: "Infinity"}}))
+                    with self.assertRaises(KaraokeError) as raised:
+                        write_karaoke_export(source, output=output, export_format="ass")
+                    self.assertEqual(raised.exception.code, "invalid_style")
+                    self.assertFalse(output.exists())
+            source.write_text(json.dumps({"lines": [], "style": {"outlineWidth": 0, "shadowDepth": 0, "marginVertical": 0}}))
+            write_karaoke_export(source, output=output, export_format="ass")
+            self.assertIn(",0,0,2,40,40,0,1", output.read_text())
+
+    def test_non_finite_gradient_location_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "project.json"
+            source.write_text(json.dumps({"lines": [], "singers": [{"id": "lead", "unsungStyle": {"fill": {"kind": "linearGradient", "gradientStops": [{"location": "NaN"}]}}}]}))
+            with self.assertRaises(KaraokeError) as raised:
+                write_karaoke_export(source, output=Path(directory) / "output.ass", export_format="ass")
+            self.assertEqual(raised.exception.code, "invalid_style")
 
 
 if __name__ == "__main__":

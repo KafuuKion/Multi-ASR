@@ -321,6 +321,7 @@ struct ContentView: View {
             HistoryWorkspaceView(
                 fileViewModel: viewModel,
                 realtime: realtime,
+                preferences: preferences,
                 openRealtime: { runtime.selectedSection = .realtime },
                 openFile: { runtime.selectedSection = .fileTranscription },
                 accent: accent

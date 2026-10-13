@@ -782,6 +782,32 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    /// Reading a history preview must not flush autosave or mutate the current working copy.
+    func previewRevision(_ revision: RevisionSummary) async throws -> RevisionComparisonPreview? {
+        guard let store, let documentID else { return nil }
+        let importRequestID = mediaImportRequestID
+        let snapshot = try await store.loadRevisionSnapshot(documentID: documentID, revisionID: revision.id)
+        let savedCurrent = try await store.loadStructure(documentID: documentID)
+        guard self.documentID == documentID, mediaImportRequestID == importRequestID, !Task.isCancelled else { return nil }
+        let current = savedCurrent.overlayWorkingCopy(segments: segments, words: words, sentenceBoundaries: sentenceBoundaries)
+        return RevisionComparisonPreview(
+            documentID: documentID,
+            revision: snapshot.summary,
+            comparison: RevisionComparison(historical: snapshot.structure, current: current, compareFullStructure: snapshot.structureVersion > 0),
+            structureVersion: snapshot.structureVersion,
+            canRestore: !snapshot.structure.paragraphs.isEmpty
+        )
+    }
+
+    func saveRevisionNote(_ revision: RevisionSummary, note: String) async throws -> RevisionSummary? {
+        guard let store, let documentID else { return nil }
+        let importRequestID = mediaImportRequestID
+        let updated = try await store.updateRevisionNote(documentID: documentID, revisionID: revision.id, note: note)
+        guard self.documentID == documentID, mediaImportRequestID == importRequestID, !Task.isCancelled else { return nil }
+        if let index = revisions.firstIndex(where: { $0.id == updated.id }) { revisions[index] = updated }
+        return updated
+    }
+
     @discardableResult
     func restoreRevision(_ revision: RevisionSummary) -> Task<Void, Never>? {
         guard let store, let documentID else { return nil }

@@ -82,9 +82,11 @@ def extract_waveform(
     except MediaProbeError as error:
         raise WaveformError(error.code, error.message, error.path) from error
     duration = probe["file"]["durationSeconds"]
-    if probe["file"]["audioStreamCount"] < 1 or duration is None or duration <= 0:
+    if probe["file"]["audioStreamCount"] < 1 or duration is None or not math.isfinite(duration) or duration <= 0:
         raise WaveformError("audio_unavailable", "Input media has no readable audio duration.", path)
     start = float(start_seconds)
+    if not math.isfinite(start) or (end_seconds is not None and not math.isfinite(end_seconds)):
+        raise WaveformError("invalid_time_range", "Waveform time range must be finite.", path)
     end = float(duration) if end_seconds is None else min(float(end_seconds), float(duration))
     if start < 0 or start >= float(duration) or end <= start:
         raise WaveformError(

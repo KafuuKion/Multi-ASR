@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-10-13T11:59:16.978933+08:00",
+  "scope": "model-free regression allowlist",
+  "loadsModels": false,
+  "launchesApp": false,
+  "checks": [
+    {
+      "name": "backend-process-and-output-regressions",
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "unittest",
+        "-v",
+        "test_transcription_cancel",
+        "test_karaoke.KaraokeOutputTransactionTests",
+        "test_recording",
+        "test_finite_inputs",
+        "test_exporters",
+        "test_karaoke.KaraokeFiniteInputTests",
+        "test_karaoke.KaraokeExportTests.test_ass_contains_singer_style_ruby_and_karaoke_tags",
+        "test_karaoke.KaraokeExportTests.test_enhanced_lrc_contains_line_and_unit_timestamps",
+        "test_karaoke.KaraokeExportTests.test_unresolved_units_do_not_create_fake_karaoke_tags",
+        "test_karaoke.KaraokeExportTests.test_existing_output_requires_explicit_overwrite",
+        "test_karaoke.KaraokeExportTests.test_ass_flattens_advanced_singer_style_to_representative_colours"
+      ],
+      "status": "failed",
+      "exitCode": 1,
+      "timeoutSeconds": 30,
+      "elapsedSeconds": 0.192,
+      "output": "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/lib/python3.12/unittest/__main__.py\", line 18, in <module>\n    main(module=None)\n  File \"/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/lib/python3.12/unittest/main.py\", line 104, in __init__\n    self.parseArgs(argv)\n  File \"/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/lib/python3.12/unittest/main.py\", line 153, in parseArgs\n    self.createTests()\n  File \"/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/lib/python3.12/unittest/main.py\", line 164, in createTests\n    self.test = self.testLoader.loadTestsFromNames(self.testNames,\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/lib/python3.12/unittest/loader.py\", line 207, in loadTestsFromNames\n    suites = [self.loadTestsFromName(name, module) for name in names]\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/lib/python3.12/unittest/loader.py\", line 137, in loadTestsFromName\n    module = __import__(module_name)\n             ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kion_ct/Documents/Dev/Multi-ASR/tests/backend/test_transcription_cancel.py\", line 20, in <module>\n    from multi_asr_backend.__main__ import _kill_worker_group, main  # noqa: E402\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/kion_ct/Documents/Dev/Multi-ASR/backend/src/multi_asr_backend/__main__.py\", line 20, in <module>\n    from .exporters import ExportError, write_exports\n  File \"/Users/kion_ct/Documents/Dev/Multi-ASR/backend/src/multi_asr_backend/exporters.py\", line 140\n    parse_float=_finite_float,\nIndentationError: unexpected indent\n",
+      "testCount": 0
+    }
+  ],
+  "sourceRevision": "d49d0551bc0073602ee2ed79b0e9e17e41a6af4e",
+  "workingTree": "M app/Sources/MultiASRApp/AppPreferences.swift\n M app/Sources/MultiASRApp/AppRuntime.swift\n M app/Sources/MultiASRApp/AppViewModel.swift\n M app/Sources/MultiASRApp/BackendClient.swift\n M app/Sources/MultiASRApp/ContentView.swift\n M app/Sources/MultiASRApp/MicrophoneCaptureController.swift\n M app/Sources/MultiASRApp/ModelTaskCoordinator.swift\n M app/Sources/MultiASRApp/RealtimeViewModel.swift\n M app/Sources/MultiASRApp/SecondaryWorkspaceViews.swift\n M app/Sources/MultiASRApp/TranscriptStore.swift\n M app/Tests/MultiASRAppTests/AppPreferencesTests.swift\n M backend/src/multi_asr_backend/__main__.py\n M backend/src/multi_asr_backend/exporters.py\n M backend/src/multi_asr_backend/karaoke.py\n M backend/src/multi_asr_backend/transcription.py\n M backend/src/multi_asr_backend/waveform.py\n M scripts/run_lightweight_checks.py\n M tests/backend/test_exporters.py\n M tests/backend/test_karaoke.py\n?? app/Sources/MultiASRApp/RealtimeRecording.swift\n?? app/Sources/MultiASRApp/RealtimeRecordingHistoryActions.swift\n?? app/Sources/MultiASRApp/RevisionComparison.swift\n?? app/Sources/MultiASRApp/RevisionHistoryView.swift\n?? app/Tests/MultiASRAppTests/BackendNumericValidationTests.swift\n?? app/Tests/MultiASRAppTests/RealtimeRecordingTests.swift\n?? app/Tests/MultiASRAppTests/RevisionComparisonTests.swift\n?? app/Tests/MultiASRAppTests/RevisionPreviewStoreTests.swift\n?? backend/src/multi_asr_backend/recording.py\n?? tests/backend/test_finite_inputs.py\n?? tests/backend/test_recording.py"
+}

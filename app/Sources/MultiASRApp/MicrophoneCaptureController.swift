@@ -5,7 +5,19 @@ private final class ConverterInputState: @unchecked Sendable {
     var hasSuppliedInput = false
 }
 
-final class MicrophoneCaptureController: @unchecked Sendable {
+protocol MicrophoneCapturing: AnyObject, Sendable {
+    var onPCM16: (@Sendable (Data) -> Void)? { get set }
+    var onError: (@Sendable (Error) -> Void)? { get set }
+    func requestPermission() async -> Bool
+    func start(recordingURL: URL) throws
+    func pause()
+    func resume() throws
+    func stop()
+    func waitUntilDrained() async
+    func finishRecording() async -> RealtimeRecordingCaptureResult?
+}
+
+final class MicrophoneCaptureController: MicrophoneCapturing, @unchecked Sendable {
     enum CaptureError: LocalizedError {
         case permissionDenied
         case invalidInputFormat
@@ -36,6 +48,8 @@ final class MicrophoneCaptureController: @unchecked Sendable {
     private var outputFormat: AVAudioFormat?
     private var tapInstalled = false
     private var running = false
+    private var writer: RealtimeRecordingWriter?
+    private var finishedRecording: RealtimeRecordingCaptureResult?
 
     var onPCM16: (@Sendable (Data) -> Void)?
     var onError: (@Sendable (Error) -> Void)?
@@ -44,7 +58,7 @@ final class MicrophoneCaptureController: @unchecked Sendable {
         await AVCaptureDevice.requestAccess(for: .audio)
     }
 
-    func start() throws {
+    func start(recordingURL: URL) throws {
         stateLock.lock()
         let alreadyRunning = running
         stateLock.unlock()
@@ -63,8 +77,14 @@ final class MicrophoneCaptureController: @unchecked Sendable {
         ), let converter = AVAudioConverter(from: inputFormat, to: target) else {
             throw CaptureError.converterUnavailable
         }
-        self.converter = converter
-        outputFormat = target
+        // All recording and converter work stays on the same serial queue.
+        // Setup happens before installing a tap, so no callback can race it.
+        try conversionQueue.sync {
+            writer = try RealtimeRecordingWriter(url: recordingURL, format: inputFormat)
+            finishedRecording = nil
+            self.converter = converter
+            outputFormat = target
+        }
 
         if !tapInstalled {
             input.installTap(onBus: 0, bufferSize: 2_048, format: inputFormat) { [weak self] buffer, _ in
@@ -73,10 +93,15 @@ final class MicrophoneCaptureController: @unchecked Sendable {
             tapInstalled = true
         }
         engine.prepare()
-        try engine.start()
         stateLock.lock()
         running = true
         stateLock.unlock()
+        do {
+            try engine.start()
+        } catch {
+            stop()
+            throw error
+        }
     }
 
     func pause() {
@@ -92,10 +117,15 @@ final class MicrophoneCaptureController: @unchecked Sendable {
         let shouldResume = !running && tapInstalled
         stateLock.unlock()
         guard shouldResume else { return }
-        try engine.start()
         stateLock.lock()
         running = true
         stateLock.unlock()
+        do {
+            try engine.start()
+        } catch {
+            pause()
+            throw error
+        }
     }
 
     func stop() {
@@ -108,11 +138,56 @@ final class MicrophoneCaptureController: @unchecked Sendable {
         if shouldRemoveTap {
             engine.inputNode.removeTap(onBus: 0)
         }
-        converter = nil
-        outputFormat = nil
+    }
+
+    func finishRecording() async -> RealtimeRecordingCaptureResult? {
+        await withCheckedContinuation { continuation in
+            conversionQueue.async { [self] in
+                flushConverter()
+                if let writer {
+                    finishedRecording = writer.finish()
+                    self.writer = nil
+                }
+                converter = nil
+                outputFormat = nil
+                continuation.resume(returning: finishedRecording)
+            }
+        }
+    }
+
+    func waitUntilDrained() async {
+        await withCheckedContinuation { continuation in
+            conversionQueue.async { continuation.resume() }
+        }
+    }
+
+    private func flushConverter() {
+        guard let converter, let outputFormat else { return }
+        // The resampler can retain a short tail. Send it before realtime.stop.
+        for _ in 0..<8 {
+            guard let output = AVAudioPCMBuffer(pcmFormat: outputFormat, frameCapacity: 2_048) else { return }
+            var error: NSError?
+            let status = converter.convert(to: output, error: &error) { _, statusPointer in
+                statusPointer.pointee = .endOfStream
+                return nil
+            }
+            if status == .error {
+                onError?(CaptureError.conversionFailed(error?.localizedDescription ?? "未知错误"))
+                return
+            }
+            if output.frameLength > 0, let channel = output.int16ChannelData?.pointee {
+                onPCM16?(Data(bytes: channel, count: Int(output.frameLength) * MemoryLayout<Int16>.size))
+            }
+            if status == .endOfStream || output.frameLength == 0 { return }
+        }
     }
 
     private func enqueueCopy(of buffer: AVAudioPCMBuffer) {
+        // Hold the admission lock until enqueueing. stop() closes this gate before
+        // queuing its drain barrier, which includes every admitted buffer.
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        guard running else { return }
         guard let copy = AVAudioPCMBuffer(
             pcmFormat: buffer.format,
             frameCapacity: buffer.frameLength
@@ -135,12 +210,14 @@ final class MicrophoneCaptureController: @unchecked Sendable {
     }
 
     private func convert(_ input: AVAudioPCMBuffer) {
-        stateLock.lock()
-        let isRunning = running
-        let converter = converter
-        let outputFormat = outputFormat
-        stateLock.unlock()
-        guard isRunning, let converter, let outputFormat else { return }
+        // Accepted frames must still be written and delivered after pause/stop.
+        do {
+            try writer?.append(input)
+        } catch {
+            onError?(error)
+            return
+        }
+        guard let converter, let outputFormat else { return }
 
         let ratio = outputFormat.sampleRate / input.format.sampleRate
         let capacity = AVAudioFrameCount(ceil(Double(input.frameLength) * ratio) + 32)

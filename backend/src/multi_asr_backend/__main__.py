@@ -23,6 +23,7 @@ from .media_probe import MediaProbeError, build_file_probe_result
 from .model_catalog import build_model_list_result
 from .model_download import ModelDeleteError, ModelDownloadError, delete_model, download_model
 from .realtime import RealtimeError, run_realtime
+from .recording import RecordingCancelled, RecordingError, convert_recording
 from .transcription import TranscriptionCancelled, TranscriptionError, run_transcription
 from .waveform import WaveformError, extract_waveform
 
@@ -113,6 +114,14 @@ def build_parser() -> argparse.ArgumentParser:
     karaoke_render_parser.add_argument("--media", required=True)
     karaoke_render_parser.add_argument("--output", required=True)
     karaoke_render_parser.add_argument("--overwrite", action="store_true")
+    recording_parser = subparsers.add_parser(
+        "recording.convert",
+        help="Convert an archived recording without loading a model",
+    )
+    recording_parser.add_argument("input", help="Path to a local recording master")
+    recording_parser.add_argument("--format", choices=("wav", "m4a", "flac"), required=True)
+    recording_parser.add_argument("--output", required=True)
+    recording_parser.add_argument("--overwrite", action="store_true")
     file_probe_parser = subparsers.add_parser(
         "file.probe",
         help="Inspect a local audio or video file without loading a model",
@@ -456,6 +465,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write_event(canceled.as_event())
             return 130
         except KaraokeError as error:
+            _write_event(error.as_event())
+            return 2
+
+    if args.command == "recording.convert":
+        try:
+            _write_event(
+                convert_recording(
+                    args.input,
+                    output=args.output,
+                    recording_format=args.format,
+                    overwrite=args.overwrite,
+                )
+            )
+            return 0
+        except RecordingCancelled as canceled:
+            _write_event(canceled.as_event())
+            return 130
+        except RecordingError as error:
             _write_event(error.as_event())
             return 2
 

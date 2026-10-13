@@ -68,7 +68,7 @@ final class AppRuntime: ObservableObject {
             fileViewModel: files,
             undoManager: sharedUndoManager
         )
-        realtimeViewModel = RealtimeViewModel(modelTasks: tasks)
+        realtimeViewModel = RealtimeViewModel(modelTasks: tasks, preferences: appPreferences)
         memoryPressure = MemoryPressureMonitor()
         shortcuts = GlobalShortcutManager()
         applicationShortcuts = ApplicationShortcutManager()

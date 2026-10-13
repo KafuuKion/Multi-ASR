@@ -16,12 +16,13 @@
 8. 处理歌词或ニコカラ范围时阅读 `docs/KARAOKE_AUTHORING_ASSESSMENT.md`
 9. 本文件
 10. 最新稳定性与兼容性工作阅读`docs/OPTIMIZATION_REVIEW.md`，验证证据在`data/results/lightweight-check-*.json`。
+11. 功能补齐进展与中断恢复阅读`docs/IMPLEMENTATION_PROGRESS.md`，本轮汇总证据为`data/results/feature-implementation-20261013.json`。
 
 ## 目录规划
 
 | 路径 | 职责 | 当前状态 |
 |---|---|---|
-| `app/` | SwiftUI macOS 文件、实时、歌词打轴、历史、模型和设置工作区 | 六个工作区已接入；本轮歌词工作区仅完成静态诊断，待集中构建与原生验收 |
+| `app/` | SwiftUI macOS 文件、实时、歌词打轴、历史、模型和设置工作区 | 六个工作区已接入；本轮录音与历史增量编译、定向回归通过，原生操作待验收 |
 | `app/Sources/MultiASRApp/ProjectDocument.swift` | `multi-asr-project` v3、v1/v2/legacy JSON兼容、媒体重关联和可选歌词工程 | 已建立 |
 | `app/Sources/MultiASRApp/KaraokeDocument.swift` | 歌词行、演唱单元、ルビ、歌手、样式及 TXT/LRC/ASS/JSON 导入 | 已接入 |
 | `app/Sources/MultiASRApp/KaraokeViewModel.swift` | 歌词结构编辑、自动保存、修订、字幕导出和成片任务 | 已接入 |
@@ -29,14 +30,20 @@
 | `app/Sources/MultiASRApp/WorkbenchProjectEditing.swift` | 段落/句子/字词时间修改、结构菜单和工程保存/导入接线 | 已建立 |
 | `app/Sources/MultiASRApp/WorkbenchSupportViews.swift` | 滚轮检测、时间边界编辑和低矮整体波形双端视窗 | 已建立 |
 | `app/Sources/MultiASRApp/TranscriptImport.swift` | TXT、带时间 TXT、TSV、JSON、SRT、VTT 自动识别与可用结构覆盖 | 已建立并有格式回归测试 |
+| `app/Sources/MultiASRApp/RealtimeRecording.swift` | 原格式WAV母版、录音元数据、可恢复母版迁移 | 合成PCM/SQLite/假后端回归通过 |
+| `app/Sources/MultiASRApp/RealtimeRecordingHistoryActions.swift` | 历史录音状态、Finder定位、格式转换与取消 | 已接入，原生操作待验收 |
+| `app/Sources/MultiASRApp/RevisionComparison.swift` | 只读段落差异、句词归属与未保存正文覆盖 | 定向回归通过 |
+| `app/Sources/MultiASRApp/RevisionHistoryView.swift` | 预览后明确恢复、版本备注和差异统计 | 已接入，原生操作待验收 |
 | `backend/` | Python 3.12 MLX 文件/实时转录、时间对齐与模型管理 | 已建立文件与实时监督 worker、波形、字词对齐和六种导出；实时路径待延期验收 |
 | `backend/pyproject.toml` | 后端 Python 版本与精确依赖清单 | 已建立 |
 | `backend/uv.lock` | 可复现的后端依赖锁文件 | 已建立 |
 | `backend/model_catalog.json` | 固定模型来源、revision、体积、能力和本地目录 | 已建立 |
 | `backend/src/multi_asr_backend/` | JSONL 子进程入口、运行环境诊断、媒体探测、模型状态及歌词输出 | 已建立 |
 | `backend/src/multi_asr_backend/karaoke.py` | ASS/LRC/JSON 导出与 FFmpeg/libass、SVG/qtrle 回退视频成片 | 已接入，轻量真实成片通过，待用户素材验收 |
+| `backend/src/multi_asr_backend/recording.py` | 无模型录音转换、保留母版、原子发布、取消和结构化错误 | 模拟回归通过，未执行实际编码 |
 | `docs/` | 项目章程、决策、状态和功能规格 | 已建立 |
 | `docs/OPTIMIZATION_REVIEW.md` | 当前实现与预期差异、稳定性修复、验证范围和中断恢复入口 | 2026-10-13审查与轻量回归 |
+| `docs/IMPLEMENTATION_PROGRESS.md` | 完整形态功能补齐设计、责任边界、验证与恢复入口 | 实时录音、历史预览与输入校验已留档 |
 | `docs/BACKEND_PROTOCOL.md` | SwiftUI 与 Python 的逐行 JSON 子进程协议 | 已建立 |
 | `docs/FILE_TRANSCRIPTION_SPEC.md` | 文件选区、播放同步、时间戳、导出、编辑与历史规格 | 已建立 |
 | `docs/REALTIME_TRANSCRIPTION_SPEC.md` | 麦克风采集、流式状态、语言切换、实时历史和菜单栏规格 | 已建立 |

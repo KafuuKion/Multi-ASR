@@ -1,11 +1,18 @@
 import Foundation
 import SQLite3
 
-struct RevisionSummary: Identifiable, Sendable {
+struct RevisionSummary: Identifiable, Sendable, Equatable {
     let id: String
     let createdAt: Date
     let reason: String
     let segmentCount: Int
+    var note: String = ""
+}
+
+struct StoredRevisionSnapshot: Sendable {
+    let summary: RevisionSummary
+    let structure: TranscriptStructure
+    let structureVersion: Int
 }
 
 struct StoredDocument: Sendable {
@@ -37,6 +44,7 @@ struct RealtimeSessionSummary: Identifiable, Sendable {
     let durationSeconds: Double
     let segmentCount: Int
     let preview: String
+    var recording: RealtimeRecordingMetadata? = nil
 }
 
 struct StoredRealtimeSession: Sendable {
@@ -279,12 +287,13 @@ actor TranscriptStore {
 
     func restoreRevision(documentID: String, revisionID: String) throws -> RestoredRevision {
         try transaction {
+            let structureVersion = try revisionStructureVersion(documentID: documentID, revisionID: revisionID)
             let revisionStructure = try loadRevisionStructure(revisionID: revisionID)
             guard !revisionStructure.paragraphs.isEmpty else {
                 throw TranscriptStoreError.database("修订版本不存在或不包含段落。")
             }
             let restoredStructure: TranscriptStructure
-            if try revisionStructureVersion(revisionID: revisionID) == 0 {
+            if structureVersion == 0 {
                 try replaceSegmentsWithoutTransaction(
                     documentID: documentID,
                     segments: revisionStructure.paragraphs.map(Self.transcriptSegment)
@@ -311,12 +320,13 @@ actor TranscriptStore {
         revisionID: String
     ) throws -> RestoredStructureRevision {
         try transaction {
+            let structureVersion = try revisionStructureVersion(documentID: documentID, revisionID: revisionID)
             let revisionStructure = try loadRevisionStructure(revisionID: revisionID)
             guard !revisionStructure.paragraphs.isEmpty else {
                 throw TranscriptStoreError.database("修订版本不存在或不包含段落。")
             }
             let restoredStructure: TranscriptStructure
-            if try revisionStructureVersion(revisionID: revisionID) == 0 {
+            if structureVersion == 0 {
                 try replaceSegmentsWithoutTransaction(
                     documentID: documentID,
                     segments: revisionStructure.paragraphs.map(Self.transcriptSegment)
@@ -338,7 +348,7 @@ actor TranscriptStore {
     func loadRevisions(documentID: String) throws -> [RevisionSummary] {
         let statement = try prepare(
             """
-            SELECT r.id, r.created_at, r.reason, COUNT(rs.segment_id)
+            SELECT r.id, r.created_at, r.reason, COUNT(rs.segment_id), r.note
             FROM revisions r
             LEFT JOIN revision_segments rs ON rs.revision_id = r.id
             WHERE r.document_id = ?
@@ -355,11 +365,35 @@ actor TranscriptStore {
                     id: columnText(statement, at: 0),
                     createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 1)),
                     reason: columnText(statement, at: 2),
-                    segmentCount: Int(sqlite3_column_int(statement, 3))
+                    segmentCount: Int(sqlite3_column_int(statement, 3)),
+                    note: columnText(statement, at: 4)
                 )
             )
         }
         return revisions
+    }
+
+    func loadRevisionSnapshot(documentID: String, revisionID: String) throws -> StoredRevisionSnapshot {
+        let version = try revisionStructureVersion(documentID: documentID, revisionID: revisionID)
+        return StoredRevisionSnapshot(
+            summary: try loadRevisionSummary(documentID: documentID, revisionID: revisionID),
+            structure: try loadRevisionStructure(revisionID: revisionID),
+            structureVersion: version
+        )
+    }
+
+    /// Notes belong to revision metadata; immutable transcript snapshots remain untouched.
+    func updateRevisionNote(documentID: String, revisionID: String, note: String) throws -> RevisionSummary {
+        try transaction {
+            _ = try revisionStructureVersion(documentID: documentID, revisionID: revisionID)
+            let statement = try prepare("UPDATE revisions SET note = ? WHERE id = ? AND document_id = ?")
+            defer { sqlite3_finalize(statement) }
+            bind(note, to: statement, at: 1)
+            bind(revisionID, to: statement, at: 2)
+            bind(documentID, to: statement, at: 3)
+            try stepDone(statement)
+            return try loadRevisionSummary(documentID: documentID, revisionID: revisionID)
+        }
     }
 
     func saveKaraokeProject(documentID: String, project: KaraokeProject) throws {
@@ -452,13 +486,21 @@ actor TranscriptStore {
         id: String,
         modelID: String,
         durationSeconds: Double,
-        segments: [RealtimeTranscriptSegment]
+        segments: [RealtimeTranscriptSegment],
+        recording: RealtimeRecordingMetadata? = nil
     ) throws {
-        guard !segments.isEmpty else { return }
+        guard !segments.isEmpty || recording != nil else { return }
         let preview = segments.map(\.text).joined(separator: " ").prefix(160)
+        let recordingJSON = try recording.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
         try transaction {
             let session = try prepare(
-                "INSERT OR REPLACE INTO realtime_sessions (id, created_at, model_id, duration_seconds, preview) VALUES (?, ?, ?, ?, ?)"
+                """
+                INSERT INTO realtime_sessions (id, created_at, model_id, duration_seconds, preview, recording_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET model_id = excluded.model_id,
+                    duration_seconds = excluded.duration_seconds, preview = excluded.preview,
+                    recording_json = COALESCE(excluded.recording_json, realtime_sessions.recording_json)
+                """
             )
             defer { sqlite3_finalize(session) }
             bind(id, to: session, at: 1)
@@ -466,6 +508,7 @@ actor TranscriptStore {
             bind(modelID, to: session, at: 3)
             sqlite3_bind_double(session, 4, durationSeconds)
             bind(String(preview), to: session, at: 5)
+            bind(recordingJSON, to: session, at: 6)
             try stepDone(session)
 
             let delete = try prepare("DELETE FROM realtime_segments WHERE session_id = ?")
@@ -496,7 +539,7 @@ actor TranscriptStore {
         let statement = try prepare(
             """
             SELECT s.id, s.created_at, s.model_id, s.duration_seconds, s.preview,
-                   COUNT(g.id)
+                   COUNT(g.id), s.recording_json
             FROM realtime_sessions s
             LEFT JOIN realtime_segments g ON g.session_id = s.id
             GROUP BY s.id
@@ -515,7 +558,8 @@ actor TranscriptStore {
                     modelID: columnText(statement, at: 2),
                     durationSeconds: sqlite3_column_double(statement, 3),
                     segmentCount: Int(sqlite3_column_int(statement, 5)),
-                    preview: columnText(statement, at: 4)
+                    preview: columnText(statement, at: 4),
+                    recording: try recordingMetadata(statement, at: 6)
                 )
             )
         }
@@ -523,9 +567,11 @@ actor TranscriptStore {
     }
 
     func loadRealtimeSession(id: String) throws -> StoredRealtimeSession? {
-        guard let summary = try loadRealtimeSessions(limit: 500).first(where: { $0.id == id }) else {
-            return nil
-        }
+        let session = try prepare("SELECT id, created_at, model_id, duration_seconds, preview, recording_json FROM realtime_sessions WHERE id = ?")
+        defer { sqlite3_finalize(session) }
+        bind(id, to: session, at: 1)
+        guard sqlite3_step(session) == SQLITE_ROW else { return nil }
+        let summary = RealtimeSessionSummary(id: columnText(session, at: 0), createdAt: Date(timeIntervalSince1970: sqlite3_column_double(session, 1)), modelID: columnText(session, at: 2), durationSeconds: sqlite3_column_double(session, 3), segmentCount: try realtimeSegmentCount(id: id), preview: columnText(session, at: 4), recording: try recordingMetadata(session, at: 5))
         let statement = try prepare(
             "SELECT id, start_seconds, end_seconds, text, language FROM realtime_segments WHERE session_id = ? ORDER BY ordinal"
         )
@@ -544,6 +590,40 @@ actor TranscriptStore {
             )
         }
         return StoredRealtimeSession(summary: summary, segments: segments)
+    }
+
+    func updateRealtimeRecording(id: String, recording: RealtimeRecordingMetadata) throws {
+        let statement = try prepare("UPDATE realtime_sessions SET recording_json = ? WHERE id = ?")
+        defer { sqlite3_finalize(statement) }
+        bind(String(decoding: try JSONEncoder().encode(recording), as: UTF8.self), to: statement, at: 1)
+        bind(id, to: statement, at: 2)
+        try stepDone(statement)
+        guard sqlite3_changes(database) > 0 else {
+            throw TranscriptStoreError.database("实时录音历史不存在。")
+        }
+    }
+
+    private func recordingMetadata(_ statement: OpaquePointer, at index: Int32) throws -> RealtimeRecordingMetadata? {
+        guard sqlite3_column_type(statement, index) != SQLITE_NULL else { return nil }
+        do {
+            var metadata = try JSONDecoder().decode(RealtimeRecordingMetadata.self, from: Data(columnText(statement, at: index).utf8))
+            // A process interrupted during conversion leaves its master usable.
+            if metadata.conversionState == .converting {
+                metadata.conversionState = .captured
+                metadata.conversionError = "上次格式转换未完成，可重新转换。"
+            }
+            return metadata
+        } catch {
+            throw TranscriptStoreError.database("实时录音信息无法解码：\(error.localizedDescription)")
+        }
+    }
+
+    private func realtimeSegmentCount(id: String) throws -> Int {
+        let statement = try prepare("SELECT COUNT(*) FROM realtime_segments WHERE session_id = ?")
+        defer { sqlite3_finalize(statement) }
+        bind(id, to: statement, at: 1)
+        guard sqlite3_step(statement) == SQLITE_ROW else { return 0 }
+        return Int(sqlite3_column_int(statement, 0))
     }
 
     static func defaultDatabaseURL() throws -> URL {
@@ -646,7 +726,9 @@ actor TranscriptStore {
         try ensureColumn(database: database, table: "word_timings", definition: "sentence_id TEXT")
         try ensureColumn(database: database, table: "word_timings", definition: "timing_state TEXT NOT NULL DEFAULT 'aligned'")
         try ensureColumn(database: database, table: "revisions", definition: "structure_version INTEGER NOT NULL DEFAULT 0")
+        try ensureColumn(database: database, table: "revisions", definition: "note TEXT NOT NULL DEFAULT ''")
         try ensureColumn(database: database, table: "revision_segments", definition: "timing_state TEXT NOT NULL DEFAULT 'aligned'")
+        try ensureColumn(database: database, table: "realtime_sessions", definition: "recording_json TEXT")
         try rebuildLegacyBoundaryTablesIfNeeded(database: database)
         try execute(database: database, sql: """
             CREATE TABLE IF NOT EXISTS sentences (
@@ -1165,14 +1247,36 @@ actor TranscriptStore {
         return TranscriptStructure(paragraphs: paragraphs, sentences: sentences, words: words)
     }
 
-    private func revisionStructureVersion(revisionID: String) throws -> Int {
-        let statement = try prepare("SELECT structure_version FROM revisions WHERE id = ?")
+    private func revisionStructureVersion(documentID: String, revisionID: String) throws -> Int {
+        let statement = try prepare("SELECT structure_version FROM revisions WHERE id = ? AND document_id = ?")
         defer { sqlite3_finalize(statement) }
         bind(revisionID, to: statement, at: 1)
+        bind(documentID, to: statement, at: 2)
         guard sqlite3_step(statement) == SQLITE_ROW else {
-            throw TranscriptStoreError.database("修订版本不存在。")
+            throw TranscriptStoreError.database("修订版本不存在或不属于当前文件。")
         }
         return Int(sqlite3_column_int(statement, 0))
+    }
+
+    private func loadRevisionSummary(documentID: String, revisionID: String) throws -> RevisionSummary {
+        let statement = try prepare("""
+            SELECT r.id, r.created_at, r.reason, COUNT(rs.segment_id), r.note
+            FROM revisions r LEFT JOIN revision_segments rs ON rs.revision_id = r.id
+            WHERE r.id = ? AND r.document_id = ? GROUP BY r.id
+            """)
+        defer { sqlite3_finalize(statement) }
+        bind(revisionID, to: statement, at: 1)
+        bind(documentID, to: statement, at: 2)
+        guard sqlite3_step(statement) == SQLITE_ROW else {
+            throw TranscriptStoreError.database("修订版本不存在或不属于当前文件。")
+        }
+        return RevisionSummary(
+            id: columnText(statement, at: 0),
+            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 1)),
+            reason: columnText(statement, at: 2),
+            segmentCount: Int(sqlite3_column_int(statement, 3)),
+            note: columnText(statement, at: 4)
+        )
     }
 
     private func saveKaraokeProjectWithoutTransaction(

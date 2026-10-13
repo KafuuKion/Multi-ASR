@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import signal
@@ -38,13 +39,24 @@ class KaraokeError(RuntimeError):
         }
 
 
+def _finite_float(value: str) -> float:
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError("Input contains a non-finite number.")
+    return result
+
+
 def _load_project(input_path: str | Path) -> tuple[Path, dict[str, Any]]:
     path = Path(input_path).expanduser().resolve()
     if not path.is_file():
         raise KaraokeError("input_not_found", "Karaoke input file does not exist.", path)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        data = json.loads(
+            path.read_text(encoding="utf-8"),
+            parse_float=_finite_float,
+            parse_constant=_finite_float,
+        )
+    except (OSError, ValueError) as error:
         raise KaraokeError("invalid_input", str(error), path) from error
     if not isinstance(data, dict) or not isinstance(data.get("lines"), list):
         raise KaraokeError("invalid_input", "Karaoke input must contain lines.", path)
@@ -56,8 +68,10 @@ def _seconds(value: object, label: str, path: Path) -> float | None:
         return None
     try:
         result = float(value)
-    except (TypeError, ValueError) as error:
+    except (TypeError, ValueError, OverflowError) as error:
         raise KaraokeError("invalid_timeline", f"{label} must be numeric.", path) from error
+    if not math.isfinite(result * 100):
+        raise KaraokeError("invalid_timeline", f"{label} must be representable as finite centiseconds.", path)
     if result < 0:
         raise KaraokeError("invalid_timeline", f"{label} cannot be negative.", path)
     return result
@@ -98,7 +112,17 @@ def _ass_color(hex_value: object, fallback: str) -> str:
     return f"&H00{blue}{green}{red}".upper()
 
 
-def _paint_color(paint: object, fallback: str) -> str:
+def _style_number(value: object, default: float, label: str, path: Path) -> float:
+    try:
+        result = float(default if value is None else value)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise KaraokeError("invalid_style", f"{label} must be numeric.", path) from error
+    if not math.isfinite(result):
+        raise KaraokeError("invalid_style", f"{label} must be finite.", path)
+    return result
+
+
+def _paint_color(paint: object, fallback: str, path: Path) -> str:
     if not isinstance(paint, dict):
         return fallback
     if paint.get("kind") == "linearGradient":
@@ -106,7 +130,7 @@ def _paint_color(paint: object, fallback: str) -> str:
         if isinstance(stops, list):
             valid = [stop for stop in stops if isinstance(stop, dict)]
             if valid:
-                first = min(valid, key=lambda stop: float(stop.get("location") or 0))
+                first = min(valid, key=lambda stop: _style_number(stop.get("location"), 0, "gradient location", path))
                 return str(first.get("colorHex") or fallback)
     return str(paint.get("solidColorHex") or fallback)
 
@@ -143,10 +167,10 @@ def render_ass(data: dict[str, Any], path: Path) -> str:
         singers = [{"id": "lead", "name": "主唱", "baseColorHex": "#E2E9E9", "wipeColorHex": "#35C7C3"}]
     singer_by_id = {str(item.get("id")): item for item in singers}
     font = str(style.get("fontName") or "Hiragino Sans").replace(",", " ")
-    size = max(8, float(style.get("fontSize") or 42))
-    outline = max(0, float(style.get("outlineWidth") or 3))
-    shadow = max(0, float(style.get("shadowDepth") or 1))
-    margin = max(0, int(style.get("marginVertical") or 60))
+    size = max(8, _style_number(style.get("fontSize"), 42, "fontSize", path))
+    outline = max(0, _style_number(style.get("outlineWidth"), 3, "outlineWidth", path))
+    shadow = max(0, _style_number(style.get("shadowDepth"), 1, "shadowDepth", path))
+    margin = max(0, int(_style_number(style.get("marginVertical"), 60, "marginVertical", path)))
     alignment = {"top": 8, "center": 5, "bottom": 2}.get(style.get("verticalPosition"), 2)
     bold = -1 if style.get("isBold", True) else 0
     header = [
@@ -166,19 +190,19 @@ def render_ass(data: dict[str, Any], path: Path) -> str:
         unsung = _visual_state(singer, "unsungStyle")
         sung = _visual_state(singer, "sungStyle")
         base = _ass_color(
-            _paint_color(unsung.get("fill"), str(singer.get("baseColorHex") or "#E2E9E9")),
+            _paint_color(unsung.get("fill"), str(singer.get("baseColorHex") or "#E2E9E9"), path),
             "#E2E9E9",
         )
         wipe = _ass_color(
-            _paint_color(sung.get("fill"), str(singer.get("wipeColorHex") or "#35C7C3")),
+            _paint_color(sung.get("fill"), str(singer.get("wipeColorHex") or "#35C7C3"), path),
             "#35C7C3",
         )
         outline_style = sung.get("outline") if isinstance(sung.get("outline"), dict) else {}
         shadow_style = sung.get("shadow") if isinstance(sung.get("shadow"), dict) else {}
-        singer_outline = max(0, float(outline_style.get("width") or outline))
-        singer_shadow = max(0, float(shadow_style.get("distance") or shadow))
-        outline_color = _ass_color(_paint_color(outline_style.get("paint"), "#000000"), "#000000")
-        shadow_color = _ass_color(_paint_color(shadow_style.get("paint"), "#000000"), "#000000")
+        singer_outline = max(0, _style_number(outline_style.get("width"), outline, "singer outline width", path))
+        singer_shadow = max(0, _style_number(shadow_style.get("distance"), shadow, "singer shadow distance", path))
+        outline_color = _ass_color(_paint_color(outline_style.get("paint"), "#000000", path), "#000000")
+        shadow_color = _ass_color(_paint_color(shadow_style.get("paint"), "#000000", path), "#000000")
         header.append(
             f"Style: {name},{font},{size:g},{wipe},{base},{outline_color},{shadow_color},{bold},0,0,0,100,100,0,0,1,{singer_outline:g},{singer_shadow:g},{alignment},40,40,{margin},1"
         )

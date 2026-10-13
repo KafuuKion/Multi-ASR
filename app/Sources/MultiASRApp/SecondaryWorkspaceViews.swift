@@ -187,6 +187,7 @@ struct RealtimeInspectorView: View {
 struct HistoryWorkspaceView: View {
     @ObservedObject var fileViewModel: AppViewModel
     @ObservedObject var realtime: RealtimeViewModel
+    @ObservedObject var preferences: AppPreferences
     let openRealtime: () -> Void
     let openFile: () -> Void
     let accent: Color
@@ -218,38 +219,14 @@ struct HistoryWorkspaceView: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            RealtimeRecordingHistoryActions(session: session, realtime: realtime, preferences: preferences)
                             Divider()
                         }
                     }
                 }
 
                 section("当前文件修订") {
-                    if fileViewModel.revisions.isEmpty {
-                        Text("导入文件并形成修订后在此显示。")
-                            .font(.caption).foregroundStyle(.secondary)
-                    } else {
-                        ForEach(fileViewModel.revisions) { revision in
-                            Button {
-                                fileViewModel.restoreRevision(revision)
-                                openFile()
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading) {
-                                        Text(revision.reason).font(.callout.bold())
-                                        Text(revision.createdAt.formatted())
-                                            .font(.caption2).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Text("\(revision.segmentCount) 段").font(.caption)
-                                    Text("恢复").font(.caption.bold()).foregroundStyle(accent)
-                                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            Divider()
-                        }
-                    }
+                    RevisionHistoryView(viewModel: fileViewModel, openFile: openFile, accent: accent)
                 }
             }
             .padding(18)
@@ -443,6 +420,21 @@ struct SettingsWorkspaceView: View {
                     Text("只影响之后开始的新转录；正文编辑后可手动重新生成。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                .cardStyle()
+
+                Text("实时录音").font(.headline)
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker("默认目标格式", selection: $preferences.realtimeRecordingFormat) {
+                        Text("WAV（保留母版格式）").tag("wav")
+                        Text("M4A（AAC压缩）").tag("m4a")
+                        Text("FLAC（整数无损编码）").tag("flac")
+                    }
+                    Toggle("转换成功后保留录音母版", isOn: $preferences.realtimeKeepRecordingMaster)
+                    Text("母版保留麦克风原采样率和声道，使用无损WAV。暂停期间不写入静音；结束识别后才转换格式。转换失败始终保留母版。设置只影响之后启动的新录音。")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text("M4A为有损压缩；浮点母版转为FLAC时可能量化样本。关闭保留后，成功转换的母版移入录音目录的保留副本文件夹。")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 .cardStyle()
 

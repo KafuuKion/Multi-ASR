@@ -6,6 +6,7 @@ final class AppPreferences: ObservableObject {
     static let brandAccent = Color(red: 53 / 255, green: 199 / 255, blue: 195 / 255)
     static let brandAccentNSColor = NSColor(srgbRed: 53 / 255, green: 199 / 255, blue: 195 / 255, alpha: 1)
     static let supportedExportFormats = ["all", "txt", "txt_timed", "tsv", "json", "srt", "vtt"]
+    static let supportedRealtimeRecordingFormats = ["wav", "m4a", "flac"]
 
     @Published var useSystemAccentColor: Bool {
         didSet { defaults.set(useSystemAccentColor, forKey: Key.useSystemAccentColor) }
@@ -27,6 +28,12 @@ final class AppPreferences: ObservableObject {
     }
     @Published var autoGenerateWordTimings: Bool {
         didSet { defaults.set(autoGenerateWordTimings, forKey: Key.autoGenerateWordTimings) }
+    }
+    @Published var realtimeRecordingFormat: String {
+        didSet { defaults.set(realtimeRecordingFormat, forKey: Key.realtimeRecordingFormat) }
+    }
+    @Published var realtimeKeepRecordingMaster: Bool {
+        didSet { defaults.set(realtimeKeepRecordingMaster, forKey: Key.realtimeKeepRecordingMaster) }
     }
     @Published var waveformMemoryCacheMegabytes: Int {
         didSet {
@@ -70,6 +77,9 @@ final class AppPreferences: ObservableObject {
         sentenceClickOffsetSeconds = defaults.object(forKey: Key.sentenceClickOffsetSeconds) as? Double ?? -0.5
         wordClickOffsetSeconds = defaults.object(forKey: Key.wordClickOffsetSeconds) as? Double ?? -0.5
         autoGenerateWordTimings = defaults.object(forKey: Key.autoGenerateWordTimings) as? Bool ?? true
+        let recordingFormat = defaults.string(forKey: Key.realtimeRecordingFormat) ?? "wav"
+        realtimeRecordingFormat = Self.supportedRealtimeRecordingFormats.contains(recordingFormat) ? recordingFormat : "wav"
+        realtimeKeepRecordingMaster = defaults.object(forKey: Key.realtimeKeepRecordingMaster) as? Bool ?? true
         waveformMemoryCacheMegabytes = defaults.object(forKey: Key.waveformMemoryCacheMegabytes) as? Int ?? 256
         waveformDiskCacheEnabled = defaults.object(forKey: Key.waveformDiskCacheEnabled) as? Bool ?? true
         waveformDiskCacheRetentionDays = defaults.object(forKey: Key.waveformDiskCacheRetentionDays) as? Int ?? 30
@@ -123,6 +133,8 @@ final class AppPreferences: ObservableObject {
         static let sentenceClickOffsetSeconds = "preferences.sentenceClickOffsetSeconds"
         static let wordClickOffsetSeconds = "preferences.wordClickOffsetSeconds"
         static let autoGenerateWordTimings = "preferences.autoGenerateWordTimings"
+        static let realtimeRecordingFormat = "preferences.realtimeRecordingFormat"
+        static let realtimeKeepRecordingMaster = "preferences.realtimeKeepRecordingMaster"
         static let waveformMemoryCacheMegabytes = "preferences.waveformMemoryCacheMegabytes"
         static let waveformDiskCacheEnabled = "preferences.waveformDiskCacheEnabled"
         static let waveformDiskCacheRetentionDays = "preferences.waveformDiskCacheRetentionDays"

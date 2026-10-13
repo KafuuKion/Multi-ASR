@@ -45,23 +45,38 @@ final class RealtimeViewModel: ObservableObject {
     @Published var selectedModelID = "qwen3-asr-0.6b-fp16"
     @Published private(set) var history: [RealtimeSessionSummary] = []
     @Published private(set) var selectedHistoryID: String?
+    @Published private(set) var recordingMetadata: RealtimeRecordingMetadata?
+    @Published private(set) var isConvertingRecording = false
+    @Published private(set) var convertingRecordingSessionID: String?
 
     private let backend: BackendClient?
     private let store: TranscriptStore?
-    private let capture: MicrophoneCaptureController
+    private let capture: any MicrophoneCapturing
     private let requestMicrophonePermission: @Sendable () async -> Bool
     private let modelTasks: ModelTaskCoordinator
+    private let preferences: AppPreferences
+    private let recordingDirectory: URL?
     private var invocation: InteractiveBackendInvocation?
     private var eventTask: Task<Void, Never>?
     private var ownsModelTask = false
     private var receivedTerminalEvent = false
     private var sessionGeneration = 0
+    private var captureControlTask: Task<Void, Never>?
+    private var recordingConversionTask: Task<Void, Never>?
+    private var recordingConversionInvocation: BackendInvocation?
+    private var requestedRecordingFormat = "wav"
+    private var keepRecordingMaster = true
+    private var activeRecordingURL: URL?
+    private var desiredCapturePaused = false
+    private var recordingConversionCancellationRequested = false
 
     init(
         backend: BackendClient? = try? BackendClient(),
         store: TranscriptStore? = try? TranscriptStore.openDefault(),
-        capture: MicrophoneCaptureController = MicrophoneCaptureController(),
+        capture: any MicrophoneCapturing = MicrophoneCaptureController(),
         modelTasks: ModelTaskCoordinator,
+        preferences: AppPreferences = AppPreferences(),
+        recordingDirectory: URL? = nil,
         requestMicrophonePermission: (@Sendable () async -> Bool)? = nil
     ) {
         self.backend = backend
@@ -71,15 +86,17 @@ final class RealtimeViewModel: ObservableObject {
             await capture.requestPermission()
         }
         self.modelTasks = modelTasks
+        self.preferences = preferences
+        self.recordingDirectory = recordingDirectory ?? (try? RealtimeRecordingFiles.defaultDirectory())
         Task { await refreshHistory() }
     }
 
     var canStart: Bool {
-        (state == .idle || state == .stopped || state == .failed) && modelTasks.isIdle
+        (state == .idle || state == .stopped || state == .failed) && modelTasks.isIdle && recordingConversionTask == nil
     }
 
     var isSessionActive: Bool {
-        ownsModelTask || [.requestingPermission, .loading, .listening, .paused, .stopping].contains(state)
+        ownsModelTask || isConvertingRecording || [.requestingPermission, .loading, .listening, .paused, .stopping].contains(state)
     }
 
     var confirmedText: String {
@@ -115,6 +132,11 @@ final class RealtimeViewModel: ObservableObject {
         sessionID = nil
         selectedHistoryID = nil
         errorMessage = nil
+        recordingMetadata = nil
+        activeRecordingURL = nil
+        desiredCapturePaused = false
+        requestedRecordingFormat = AppPreferences.supportedRealtimeRecordingFormats.contains(preferences.realtimeRecordingFormat) ? preferences.realtimeRecordingFormat : "wav"
+        keepRecordingMaster = preferences.realtimeKeepRecordingMaster
 
         eventTask?.cancel()
         eventTask = Task { [weak self] in
@@ -122,12 +144,24 @@ final class RealtimeViewModel: ObservableObject {
             await runSession(backend: backend)
             await invocation?.waitUntilExit()
             invocation = nil
-            eventTask = nil
+            await captureControlTask?.value
+            captureControlTask = nil
+            capture.stop()
+            let captureResult = await capture.finishRecording()
+            let recording = captureResult?.url == activeRecordingURL ? captureResult : nil
             capture.onPCM16 = nil
             capture.onError = nil
             if state == .stopping { state = .stopped }
-            archiveCurrentSession()
+            let archiveID = await archiveCurrentSession(recording: recording)
+            eventTask = nil
             releaseModelTask()
+            if let archiveID, let recordingMetadata,
+               recordingMetadata.frameCount > 0,
+               recordingMetadata.conversionState == .captured,
+               requestedRecordingFormat != "wav", state == .stopped, !Task.isCancelled {
+                // Acquire the conversion slot before yielding to another model task.
+                await performRecordingConversion(sessionID: archiveID, metadata: recordingMetadata, format: requestedRecordingFormat, keepMaster: keepRecordingMaster)
+            }
         }
     }
 
@@ -177,34 +211,60 @@ final class RealtimeViewModel: ObservableObject {
     func pause() {
         guard state == .listening, let invocation else { return }
         capture.pause()
+        desiredCapturePaused = true
         state = .paused
-        send(command: "realtime.pause", through: invocation)
+        let generation = sessionGeneration
+        captureControlTask = Task {
+            await capture.waitUntilDrained()
+            guard sessionGeneration == generation, state == .paused else { return }
+            send(command: "realtime.pause", through: invocation)
+        }
     }
 
     func resume() {
         guard state == .paused, let invocation else { return }
-        do {
-            try capture.resume()
-            state = .listening
-            send(command: "realtime.resume", through: invocation)
-        } catch {
-            fail(error)
+        let pending = captureControlTask
+        let generation = sessionGeneration
+        captureControlTask = Task {
+            await pending?.value
+            guard sessionGeneration == generation, state == .paused else { return }
+            do {
+                // Send resume before reopening audio admission.
+                desiredCapturePaused = false
+                send(command: "realtime.resume", through: invocation)
+                try capture.resume()
+                state = .listening
+            } catch {
+                fail(error)
+            }
         }
     }
 
     func stop() {
-        guard isSessionActive, state != .stopping, state != .failed else { return }
+        guard isSessionActive, state != .stopping, state != .failed, !isConvertingRecording else { return }
         if state == .requestingPermission || state == .loading {
             cancel()
             return
         }
         capture.stop()
         state = .stopping
-        guard let invocation else {
-            finishLocally()
-            return
+        let pending = captureControlTask
+        captureControlTask = Task {
+            await pending?.value
+            if desiredCapturePaused, let invocation {
+                // Restore only backend admission for the resampler tail. The
+                // microphone stays stopped and cannot capture additional audio.
+                send(command: "realtime.resume", through: invocation)
+                desiredCapturePaused = false
+            }
+            _ = await capture.finishRecording()
+            guard state == .stopping else { return }
+            if let invocation {
+                send(command: "realtime.stop", through: invocation)
+            } else {
+                finishLocally()
+            }
         }
-        send(command: "realtime.stop", through: invocation)
     }
 
     func cancel() {
@@ -252,6 +312,7 @@ final class RealtimeViewModel: ObservableObject {
                 sessionID = summary.id
                 selectedModelID = summary.modelID
                 elapsedSeconds = summary.durationSeconds
+                recordingMetadata = stored.summary.recording
                 detectedLanguage = stored.segments.last?.language ?? "未知"
                 state = .stopped
             } catch {
@@ -268,9 +329,13 @@ final class RealtimeViewModel: ObservableObject {
             state = .loading
             sessionID = message["sessionId"]?.stringValue
         case "realtime.started":
+            guard activeRecordingURL == nil, state != .stopping else { return }
             sessionID = message["sessionId"]?.stringValue
             do {
-                try capture.start()
+                guard let recordingDirectory else { throw RealtimeRecordingError.conversionFailed("无法创建录音保存目录。") }
+                let masterURL = RealtimeRecordingFiles.newMasterURL(in: recordingDirectory)
+                activeRecordingURL = masterURL
+                try capture.start(recordingURL: masterURL)
                 state = .listening
             } catch {
                 fail(error)
@@ -296,10 +361,10 @@ final class RealtimeViewModel: ObservableObject {
             partialText = ""
             updateCommonFields(message)
         case "realtime.paused":
-            state = .paused
+            if state != .stopping, desiredCapturePaused { state = .paused }
             updateCommonFields(message)
         case "realtime.resumed":
-            state = .listening
+            if state != .stopping, !desiredCapturePaused { state = .listening }
             updateCommonFields(message)
         case "realtime.complete", "realtime.canceled":
             receivedTerminalEvent = true
@@ -348,25 +413,138 @@ final class RealtimeViewModel: ObservableObject {
         state = .stopping
     }
 
-    private func archiveCurrentSession() {
-        guard let store, !segments.isEmpty else { return }
+    private func archiveCurrentSession(recording: RealtimeRecordingCaptureResult?) async -> String? {
+        if let recording {
+            recordingMetadata = RealtimeRecordingMetadata(masterPath: recording.url.path, exportPath: requestedRecordingFormat == "wav" ? recording.url.path : nil, requestedFormat: requestedRecordingFormat, conversionState: recording.errorMessage == nil ? (requestedRecordingFormat == "wav" ? .completed : .captured) : .failed, conversionError: recording.errorMessage, sampleRate: recording.sampleRate, channelCount: recording.channelCount, frameCount: recording.frameCount)
+            elapsedSeconds = max(elapsedSeconds, recordingMetadata?.durationSeconds ?? 0)
+        }
+        guard let store, !segments.isEmpty || recordingMetadata != nil else { return nil }
         let archiveID = sessionID ?? UUID().uuidString
-        let snapshot = segments
-        let modelID = selectedModelID
-        let duration = elapsedSeconds
-        Task {
+        sessionID = archiveID
+        do {
+            try await store.saveRealtimeSession(id: archiveID, modelID: selectedModelID, durationSeconds: elapsedSeconds, segments: segments, recording: recordingMetadata)
+            await refreshHistory()
+            return archiveID
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    var currentRecordingURL: URL? { recordingMetadata?.preferredFileURL }
+    var canConvertRecordings: Bool {
+        !isSessionActive && modelTasks.isIdle && backend != nil && recordingConversionTask == nil
+    }
+
+    func convertRecording(sessionID: String, format: String? = nil) {
+        guard canConvertRecordings, let store else { return }
+        let selectedFormat = format ?? preferences.realtimeRecordingFormat
+        guard AppPreferences.supportedRealtimeRecordingFormats.contains(selectedFormat) else { return }
+        let keepMaster = preferences.realtimeKeepRecordingMaster
+        recordingConversionTask = Task {
+            defer { recordingConversionTask = nil }
             do {
-                try await store.saveRealtimeSession(
-                    id: archiveID,
-                    modelID: modelID,
-                    durationSeconds: duration,
-                    segments: snapshot
-                )
-                await refreshHistory()
+                guard let stored = try await store.loadRealtimeSession(id: sessionID), let metadata = stored.summary.recording else { return }
+                guard !isSessionActive else { return }
+                await performRecordingConversion(sessionID: sessionID, metadata: metadata, format: selectedFormat, keepMaster: keepMaster)
             } catch {
                 errorMessage = error.localizedDescription
             }
         }
+    }
+
+    func cancelRecordingConversion() {
+        recordingConversionCancellationRequested = true
+        recordingConversionTask?.cancel()
+        recordingConversionInvocation?.cancel()
+    }
+
+    private func performRecordingConversion(sessionID: String, metadata: RealtimeRecordingMetadata, format: String, keepMaster: Bool) async {
+        guard let store, let backend, modelTasks.acquire(.recordingConversion) else { return }
+        isConvertingRecording = true
+        convertingRecordingSessionID = sessionID
+        recordingConversionCancellationRequested = false
+        var recording = metadata
+        recording.requestedFormat = format
+        recording.conversionState = .converting
+        recording.conversionError = nil
+        if self.sessionID == sessionID { recordingMetadata = recording }
+        let source = URL(fileURLWithPath: metadata.masterPath)
+        // Later conversions use the active session directory when the master
+        // has already been moved to the recoverable deprecated directory.
+        let outputReference = URL(fileURLWithPath: metadata.exportPath ?? metadata.masterPath)
+        let output = format == "wav" ? source : RealtimeRecordingFiles.newExportURL(masterURL: outputReference, format: format)
+        var backendInvocation: BackendInvocation?
+        do {
+            guard FileManager.default.fileExists(atPath: source.path) else { throw RealtimeRecordingError.missingMaster }
+            try await store.updateRealtimeRecording(id: sessionID, recording: recording)
+            guard !Task.isCancelled, !recordingConversionCancellationRequested else { throw CancellationError() }
+            if format != "wav" {
+                let conversion = backend.start(arguments: ["recording.convert", source.path, "--format", format, "--output", output.path])
+                backendInvocation = conversion
+                recordingConversionInvocation = conversion
+                var completed = false
+                for try await message in conversion.events {
+                    if message.event == "recording.convert.error" { throw RealtimeRecordingError.conversionFailed(message.errorMessage ?? "未知错误") }
+                    if message.event == "recording.convert.result" {
+                        guard message["path"]?.stringValue == output.path, message["format"]?.stringValue == format else {
+                            throw RealtimeRecordingError.conversionFailed("后端返回的录音路径或格式不匹配。")
+                        }
+                        completed = true
+                    }
+                }
+                await conversion.waitUntilExit()
+                guard !Task.isCancelled, !recordingConversionCancellationRequested else { throw CancellationError() }
+                guard completed, FileManager.default.fileExists(atPath: output.path) else {
+                    throw RealtimeRecordingError.conversionFailed("未收到完整的转换结果。")
+                }
+            }
+            recording.exportPath = output.path
+            recording.conversionState = .completed
+            // Persist the successful target before moving the master. No failed
+            // conversion changes or removes the original capture.
+            try await store.updateRealtimeRecording(id: sessionID, recording: recording)
+            if !keepMaster, format != "wav", !source.pathComponents.contains("__deprecated"), let recordingDirectory {
+                do {
+                    let archived = try RealtimeRecordingFiles.deprecateMaster(source, in: recordingDirectory)
+                    recording.masterPath = archived.path
+                    do {
+                        try await store.updateRealtimeRecording(id: sessionID, recording: recording)
+                    } catch {
+                        // The database still points at source. Restore that path
+                        // if the new location cannot be persisted.
+                        do {
+                            try FileManager.default.moveItem(at: archived, to: source)
+                            recording.masterPath = source.path
+                        } catch {
+                            // Keep the actual path in memory and retry the metadata
+                            // write below. The audio remains recoverable either way.
+                            recording.masterPath = archived.path
+                        }
+                        throw error
+                    }
+                } catch {
+                    recording.conversionError = "目标录音已保存，母版位置更新失败，母版仍保留于\(recording.masterPath)：\(error.localizedDescription)"
+                }
+            }
+        } catch {
+            backendInvocation?.cancel()
+            await backendInvocation?.waitUntilExit()
+            recording.conversionState = .failed
+            recording.conversionError = error is CancellationError ? "格式转换已取消，母版已保留。" : error.localizedDescription
+            errorMessage = recording.conversionError
+        }
+        do {
+            try await store.updateRealtimeRecording(id: sessionID, recording: recording)
+        } catch {
+            errorMessage = "录音仍保留在磁盘，但历史信息更新失败：\(error.localizedDescription)"
+        }
+        if self.sessionID == sessionID { recordingMetadata = recording }
+        await refreshHistory()
+        recordingConversionInvocation = nil
+        convertingRecordingSessionID = nil
+        isConvertingRecording = false
+        modelTasks.release(.recordingConversion)
     }
 
     private func releaseModelTask() {

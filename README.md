@@ -29,6 +29,7 @@ Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标
 
 ## 项目文档
 
+- [完整形态功能补齐进度与恢复入口](docs/IMPLEMENTATION_PROGRESS.md)
 - [稳定性、兼容性与用户预期审查](docs/OPTIMIZATION_REVIEW.md)
 - [项目章程](docs/PROJECT_CHARTER.md)
 - [项目地图](docs/PROJECT_MAP.md)
@@ -55,6 +56,8 @@ Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标
 ## 资源紧张时的验证
 
 运行`backend/.venv/bin/python scripts/run_lightweight_checks.py`，串行执行限定的假后端、SQLite和输出事务回归，不加载模型、不启动App、不操作屏幕。可用`--backend-only`或`--swift-only`接续单个阶段，报告写入`data/results/`。`scripts/run_mvp_checks.py`仍会运行真实ASR、打包和App启动，适合资源充足时的完整验收。
+
+2026-10-13源码已补齐原采样率/原声道WAV录音母版、暂停无空档、无文字录音历史、目标格式设置与事后转换；历史修订增加段落差异预览和备注。本轮51项后端、42项Swift限定回归通过，真实麦克风、实际压缩编码与原生界面仍待验收；release包尚未更新。
 
 ## 主要技术来源
 

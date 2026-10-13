@@ -1,6 +1,6 @@
 # Multi-ASR 后端子进程协议
 
-更新日期：2026-08-30
+更新日期：2026-10-13
 协议版本：1
 
 ## 1. 目标
@@ -283,6 +283,24 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend karaoke.render karaoke.js
 - `output_exists`
 - `invalid_output`
 - `output_failed`
+
+### `recording.convert`
+
+用途：将已保存的本地录音转换为WAV、M4A或FLAC，不导入或加载识别模型。Swift在实时模型完全退出后获取独立转换任务锁，转换期间不启动其他模型任务。
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend recording.convert "/absolute/path/master.wav" --format m4a --output "/absolute/path/recording.m4a"
+```
+
+`--format`必须为`wav`、`m4a`或`flac`；输出扩展名必须匹配，不得与输入为同一文件。默认拒绝覆盖，明确授权覆盖时才传`--overwrite`。输入先由ffprobe核验音频；已核验的PCMWAV转WAV直接复制，其余使用单线程、非交互FFmpeg。输出先写目标父目录临时文件，验证后原子发布。无覆盖模式依赖文件系统支持硬链接，不支持时返回结构化输出错误；输入母版始终保留。
+
+成功返回`recording.convert.result`，含`path`、`format`、`sourcePath`、实际`sampleRateHz`、`channels`及`masterPreserved:true`。失败返回`recording.convert.error`，退出码2，包含`error.code/message/path`；取消返回`recording.convert.canceled`，退出码130，并清理该转换的独立进程组与临时输出。旧目标和母版不变。
+
+原生默认WAV目标直接复用已完成的母版，不调用此命令、不复制整段录音。M4A使用AAC有损压缩；FLAC保存整数样本，浮点母版转换可能量化，不能宣称与浮点WAV逐样本一致。
+
+### 数值输入校验
+
+转录范围、分块长度、对齐范围、波形时间以及导出的时间与样式数值必须为有限值。NaN、Infinity和数值溢出不能进入FFmpeg、模型或时间格式化。段落时间仍要求正向且单调；字词允许合法零时长。Swift协议整数字段拒绝超出Int范围或带小数的数值，返回不可用而不触发运行时陷阱。
 
 ## 4. 下一批协议
 

@@ -1,0 +1,78 @@
+{
+  "date": "2026-10-13",
+  "timezone": "Asia/Singapore",
+  "baselineRevision": "8aefcd4",
+  "planRevision": "d49d055",
+  "status": "passed",
+  "reports": [
+    "data/results/lightweight-check-20261013-120806.json",
+    "data/results/lightweight-check-20261013-120540.json"
+  ],
+  "sourceFilesSHA256": {
+    "app/Sources/MultiASRApp/AppPreferences.swift": "6863b07d68d2fda40705094ab149ac516c533c85ea8a40cb40d3b0598790dd0b",
+    "app/Sources/MultiASRApp/AppRuntime.swift": "d205237e7bfa61e79b0c4c27a5810ac2a450dc558a95f03f69c02e3a1525749c",
+    "app/Sources/MultiASRApp/AppViewModel.swift": "0ef24618ebbff5d7fe0e6af0a0305e0c1026dc2f6bc3ba97f7fd89acfed2b2a4",
+    "app/Sources/MultiASRApp/BackendClient.swift": "0e77cd564b8a856049162bb2bcd29811aefbed5991a74e8218dddf1fbb6f3a55",
+    "app/Sources/MultiASRApp/ContentView.swift": "5a960156aae0bc183d1cddf2501ed7561d2bba831bee188a146ee6c5e493572f",
+    "app/Sources/MultiASRApp/MicrophoneCaptureController.swift": "d10e599b8b9a55a4622481fbb48e1b7a09d6624f5fa40c6d3ff33617db15f126",
+    "app/Sources/MultiASRApp/ModelTaskCoordinator.swift": "216e0f39576ef823d58ea04d90149fbc2d3d3028f0fc234954b1c3c9c551dda3",
+    "app/Sources/MultiASRApp/RealtimeRecording.swift": "c79337a67a3a6f451542657876665af612bfe4cffb995444fda261d773ec131d",
+    "app/Sources/MultiASRApp/RealtimeRecordingHistoryActions.swift": "5b0558c4afedaac0ecbdf2caf2b2ada6d05b46dc44221daf8649a155dd31d8c6",
+    "app/Sources/MultiASRApp/RealtimeViewModel.swift": "c027e9e241af1aeb39770320fd22ee0d8b79f93c12e9b62c4b48dfccec17df9e",
+    "app/Sources/MultiASRApp/RevisionComparison.swift": "88bde1a98bec89bd6eb058f3511689d4095352ab99731cd257b74c6e1aeb8e32",
+    "app/Sources/MultiASRApp/RevisionHistoryView.swift": "04e6793cde6d72bd3b8795e809847fc3d9c3e2d9513586f243d41fa08df7d58a",
+    "app/Sources/MultiASRApp/SecondaryWorkspaceViews.swift": "34e614f9315d2f6e187c62722b26f2aa8474a6167dd4e0f43104ce23964bdaee",
+    "app/Sources/MultiASRApp/TranscriptStore.swift": "77bf54a70f13675cbb8909474e9a234daefe2ed01716313bdb4a76c9a89022d1",
+    "app/Tests/MultiASRAppTests/AppPreferencesTests.swift": "edfa0786f40d53059b002e52d2fcdb4e34492dd7afc43e433111c97fd08aad62",
+    "app/Tests/MultiASRAppTests/BackendNumericValidationTests.swift": "1990a5fc91de4ba9189d706748ff85f36fe105ecd779de75c0f3da845378f43c",
+    "app/Tests/MultiASRAppTests/RealtimeRecordingTests.swift": "384b96a39213552fe4854b52ce71d9b2d0a51ad06ab5166be5959ac839f854a5",
+    "app/Tests/MultiASRAppTests/RevisionComparisonTests.swift": "1a3ab5893472c1248de48b7f404fa8946848bde7206e5a40fc047f32948e1ec1",
+    "app/Tests/MultiASRAppTests/RevisionPreviewStoreTests.swift": "ed535f51660d00c281ce5a45ade7912d980ba5d3dee529b89f9f6cba835e5da8",
+    "backend/src/multi_asr_backend/__main__.py": "f9e42eba740538bb8d1727bf3dc583abe577fedec55c69e275b832a2dfa0217b",
+    "backend/src/multi_asr_backend/exporters.py": "a96fadc3d324664a443e1e60f15f21ea16bdea6acf14fe6efe9b8df7c8df66d2",
+    "backend/src/multi_asr_backend/karaoke.py": "9ca58e39f1eecc74710d7f9bde88e464488da0c099f5c5dbdd44958e4fab6878",
+    "backend/src/multi_asr_backend/recording.py": "598f70c6302c13356bf7ec480f942a7bae034d8d86bb84878df64d5c11760132",
+    "backend/src/multi_asr_backend/transcription.py": "b5a9344e99321bf74e19eb411b08fe6372b094d37f0773535f6beb0aec1f78b4",
+    "backend/src/multi_asr_backend/waveform.py": "e132500629aee2cf6d098dd77d6e17172fa992eb43f69728463175bbdddd45a1",
+    "scripts/run_lightweight_checks.py": "c58b78c5b1cd31a465e667839c0d87213186720d1a1c1316e4b2fa195b17ee3c",
+    "tests/backend/test_exporters.py": "b6e8510fd9f1e1646891159beec756f64b28611b171d8edc683b36bd4fea7673",
+    "tests/backend/test_finite_inputs.py": "6cfb7d61d7f3387e92b1ec1043c2e85f948631ed546056bb595c7863f65213fb",
+    "tests/backend/test_karaoke.py": "f238e2d2ed32df5a9c01008a9d41d3c4f43da1f41ec4ced27ea80eb4841ed9fe",
+    "tests/backend/test_recording.py": "f9092999b93870db1a943dc4d7fdc40d1ac1968831d98535b5ffc790217a70b6"
+  },
+  "checks": [
+    {
+      "name": "backend-process-and-output-regressions",
+      "status": "passed",
+      "testCount": 51,
+      "elapsedSeconds": 1.253
+    },
+    {
+      "name": "swift-model-free-regressions",
+      "status": "passed",
+      "testCount": 42,
+      "elapsedSeconds": 11.133
+    }
+  ],
+  "totalRegressionTests": 93,
+  "loadsModels": false,
+  "downloadsModels": false,
+  "opensMicrophone": false,
+  "encodesRealMedia": false,
+  "launchesApp": false,
+  "screenOperations": false,
+  "writesSyntheticPCM": true,
+  "swiftJobs": 1,
+  "releaseBundleRebuilt": false,
+  "limits": [
+    "真实麦克风和压缩格式转换未验收",
+    "原生界面未操作或视觉验证",
+    "部分外部文件系统不支持无覆盖硬链接发布时会安全失败",
+    "未迁移现有Python环境",
+    "Swift缓存缺失警告未影响定向回归完成"
+  ],
+  "priorFailedRuns": [
+    "data/results/lightweight-check-20261013-115916.json",
+    "data/results/lightweight-check-20261013-120155.json"
+  ]
+}

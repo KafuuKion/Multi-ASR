@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULT_DIRECTORY = ROOT / "data" / "results"
-SWIFT_FILTER = "BackendProcessLifecycleTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
+SWIFT_FILTER = "BackendProcessLifecycleTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|RealtimeRecordingWriterTests|RealtimeRecordingStoreTests|RealtimeRecordingLifecycleTests|RevisionComparisonTests|RevisionPreviewStoreTests|BackendNumericValidationTests|AppPreferencesTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
 
 
 def run_check(name: str, command: list[str], timeout: int, environment: dict[str, str]) -> dict:
@@ -85,6 +85,13 @@ def main() -> int:
         plans.append(("backend-process-and-output-regressions", [
             str(ROOT / "backend/.venv/bin/python"), "-m", "unittest", "-v",
             "test_transcription_cancel", "test_karaoke.KaraokeOutputTransactionTests",
+            "test_recording", "test_finite_inputs", "test_exporters",
+            "test_karaoke.KaraokeFiniteInputTests",
+            "test_karaoke.KaraokeExportTests.test_ass_contains_singer_style_ruby_and_karaoke_tags",
+            "test_karaoke.KaraokeExportTests.test_enhanced_lrc_contains_line_and_unit_timestamps",
+            "test_karaoke.KaraokeExportTests.test_unresolved_units_do_not_create_fake_karaoke_tags",
+            "test_karaoke.KaraokeExportTests.test_existing_output_requires_explicit_overwrite",
+            "test_karaoke.KaraokeExportTests.test_ass_flattens_advanced_singer_style_to_representative_colours",
         ], 30))
     if not options.backend_only:
         plans.append(("swift-model-free-regressions", [

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import shutil
 import subprocess
@@ -86,6 +87,8 @@ def _resolve_model(model_id: str) -> dict[str, Any]:
 
 def _validate_range(start_seconds: float, end_seconds: float | None, duration: float) -> float:
     effective_end = duration if end_seconds is None else end_seconds
+    if not all(math.isfinite(value) for value in (start_seconds, effective_end, duration)):
+        raise ValueError("Requested time range and media duration must be finite.")
     if start_seconds < 0 or effective_end <= start_seconds or start_seconds >= duration:
         raise ValueError("Requested time range is outside the media duration.")
     return min(effective_end, duration)
@@ -295,13 +298,12 @@ def run_transcription(
     duration = probe["file"]["durationSeconds"]
     if duration is None:
         raise TranscriptionError("invalid_range", "Media duration is unavailable.", path)
+    if not math.isfinite(chunk_seconds) or chunk_seconds <= 0:
+        raise TranscriptionError("invalid_chunk_size", "Application chunk duration must be finite and greater than zero.", path)
     try:
         effective_end = _validate_range(start_seconds, end_seconds, duration)
-        if chunk_seconds <= 0:
-            raise ValueError("Application chunk duration must be greater than zero.")
     except ValueError as error:
-        code = "invalid_chunk_size" if chunk_seconds <= 0 else "invalid_range"
-        raise TranscriptionError(code, str(error), path) from error
+        raise TranscriptionError("invalid_range", str(error), path) from error
 
     pause_boundaries = _detect_pause_boundaries(path, start_seconds, effective_end)
     application_chunks = _application_chunks(

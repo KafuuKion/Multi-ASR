@@ -1,0 +1,139 @@
+app/Tests/MultiASRAppTests/BackendNumericValidationTests.swift
+  s_ac3ce0cb4aa87b::t_8e6993b3f563ce 1-18
+backend/src/multi_asr_backend/recording.py
+  s_ac3ce0cb4aa87b::t_3cf01b1a3ff0f7 1-193
+app/Sources/MultiASRApp/RevisionHistoryView.swift
+  s_ac3ce0cb4aa87b::t_ce227caadef510 35-38
+  s_ac3ce0cb4aa87b::t_285834375834c2 1-34,39-88,90-92,94-108,110-111,113-152,154-250
+  s_ac3ce0cb4aa87b::t_d3cddbdbb6174f 89,93,153
+  s_ac3ce0cb4aa87b::t_5a7e1a82c97eec 109,112
+app/Sources/MultiASRApp/AppViewModel.swift
+  s_ac3ce0cb4aa87b::t_beb5ef366a56c8 785-810
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_5b44c48df106a8 19,88-94
+data/results/lightweight-check-20261013-120003.json
+  s_ac3ce0cb4aa87b::t_b37a86cfefd2b4 6-33,35
+  s_ac3ce0cb4aa87b::t_2d1418adfe172c 1-5,34,36
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_ee9015c6a4930e 3,423
+  s_ac3ce0cb4aa87b::t_c1ac3bb93deb4e 252,256,424-432
+docs/PROJECT_MAP.md
+  s_ac3ce0cb4aa87b::t_c8d2e1d67889a2 19,25,33-36,43,46
+docs/BACKEND_PROTOCOL.md
+  s_ac3ce0cb4aa87b::t_52aefe24ca3fff 3,287-303
+app/Tests/MultiASRAppTests/RealtimeRecordingTests.swift
+  s_ac3ce0cb4aa87b::t_4c5ad12e6730e9 114,124
+  s_ac3ce0cb4aa87b::t_894a23b1271a2b 160-198,249-267,269-272,290,295,297,299,305-309,317-318,331
+  s_ac3ce0cb4aa87b::t_001dba78e2c225 141-159
+  s_ac3ce0cb4aa87b::t_359e136c40487f 1-113,115-123,125-140,199-248,268,273-289,291-294,296,298,300-304,310-316,319-330,332-336
+app/Sources/MultiASRApp/AppPreferences.swift
+  s_ac3ce0cb4aa87b::t_16c53149048e9f 9,32-37,80-82,136-137
+app/Sources/MultiASRApp/TranscriptStore.swift
+  s_ac3ce0cb4aa87b::t_287cac43822fd3 4,9-15,290,296,323,329,351,368-369,376-396,729,1250-1251,1254,1256,1261-1279
+  s_ac3ce0cb4aa87b::t_b8833e74937510 47,489-490,492,494,497-503,511,542,561-562,570-574,595-626,731
+app/Sources/MultiASRApp/RealtimeViewModel.swift
+  s_ac3ce0cb4aa87b::t_1dcb4ce77722f5 50,71,95,435-437,440,457,465-466,473-476,481-493,496-500,507,545
+  s_ac3ce0cb4aa87b::t_66dccff935c88a 70,137,214,233,332,364,367
+  s_ac3ce0cb4aa87b::t_b21ff3922afc27 48-49,54,57-58,64-68,76,78-79,89-90,99,135,138-139,147-149,155-156,158-164,216-221,226-232,234-239,244,251-253,260-266,315,335,416-421,423-434,438-439,441-444,447-449,456,458-464,467-472,477-480,494-495,501-506,508-510,526,528-544,546-547
+  s_ac3ce0cb4aa87b::t_1c388e18ed6fd6 254-259
+  s_ac3ce0cb4aa87b::t_69ee296a2fb31a 527
+  s_ac3ce0cb4aa87b::t_fd5677da1fdeb1 69,136,150-151,336-338
+app/Sources/MultiASRApp/RevisionComparison.swift
+  s_ac3ce0cb4aa87b::t_3ecfadbd26d8f8 1-146
+app/Tests/MultiASRAppTests/RevisionPreviewStoreTests.swift
+  s_ac3ce0cb4aa87b::t_64e6831cfcbea8 1-13,15-24,26-35,38-50,54-65,71-89,91-92,94,98,101-137
+  s_ac3ce0cb4aa87b::t_b34a79d5cdab6d 66,90,95
+  s_ac3ce0cb4aa87b::t_8295486b75e29a 14,25,36-37,51-53,67-70,93,96-97,99-100
+data/results/feature-implementation-20261013.json
+  s_ac3ce0cb4aa87b::t_42e2121c08d8c1 1-78
+app/Sources/MultiASRApp/AppRuntime.swift
+  s_ac3ce0cb4aa87b::t_16c53149048e9f 71
+app/Tests/MultiASRAppTests/AppPreferencesTests.swift
+  s_ac3ce0cb4aa87b::t_16c53149048e9f 20-21,41-42,58-59
+tests/backend/test_recording.py
+  s_ac3ce0cb4aa87b::t_faf760ef701a71 1-224
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_c1ac3bb93deb4e 7,9,118,124
+docs/FILE_TRANSCRIPTION_SPEC.md
+  s_ac3ce0cb4aa87b::t_c8d2e1d67889a2 116
+app/Sources/MultiASRApp/RealtimeRecordingHistoryActions.swift
+  s_ac3ce0cb4aa87b::t_f196b530bcba9a 12
+  s_ac3ce0cb4aa87b::t_a8df4b7e3faa01 1-11,13-41
+data/results/lightweight-check-20261013-115916.json
+  s_ac3ce0cb4aa87b::t_eafbb8a27f2fec 1-36
+tests/backend/test_finite_inputs.py
+  s_ac3ce0cb4aa87b::t_f11d5abdafb9ed 1-31,34-46,48-56,59-69
+  s_ac3ce0cb4aa87b::t_5cc29f4e23bd02 32-33,47,57-58
+data/results/lightweight-check-20261013-120806.json
+  s_ac3ce0cb4aa87b::t_94833a85e90069 1-36
+backend/src/multi_asr_backend/karaoke.py
+  s_ac3ce0cb4aa87b::t_e0d651ded390e9 55
+  s_ac3ce0cb4aa87b::t_5610d8e0912e28 6,42-48,54,56-59,71,73,115-125,133,170-173,193,197,202-205
+  s_ac3ce0cb4aa87b::t_966060ff2e5f2a 74
+tests/backend/test_karaoke.py
+  s_ac3ce0cb4aa87b::t_966060ff2e5f2a 13,369-373
+  s_ac3ce0cb4aa87b::t_f20d322a8e5029 368,374-416
+backend/src/multi_asr_backend/transcription.py
+  s_ac3ce0cb4aa87b::t_f20d322a8e5029 5,90-91,301-302,306
+app/Sources/MultiASRApp/SecondaryWorkspaceViews.swift
+  s_ac3ce0cb4aa87b::t_3f757bc7ad0bac 229
+  s_ac3ce0cb4aa87b::t_e138ddb35fa458 426-433,435-440
+  s_ac3ce0cb4aa87b::t_a8df4b7e3faa01 190,222,434
+app/Tests/MultiASRAppTests/RevisionComparisonTests.swift
+  s_ac3ce0cb4aa87b::t_01806bd7f97508 1-113
+backend/src/multi_asr_backend/exporters.py
+  s_ac3ce0cb4aa87b::t_e0d651ded390e9 140
+  s_ac3ce0cb4aa87b::t_f20d322a8e5029 157-163
+  s_ac3ce0cb4aa87b::t_5610d8e0912e28 6,15-21,65,71,139,141-144,153,155-156
+  s_ac3ce0cb4aa87b::t_966060ff2e5f2a 63-64,72-73
+app/Sources/MultiASRApp/ContentView.swift
+  s_ac3ce0cb4aa87b::t_a8df4b7e3faa01 324
+docs/REALTIME_TRANSCRIPTION_SPEC.md
+  s_ac3ce0cb4aa87b::t_52aefe24ca3fff 3,26-28,68,72-73,103
+app/Sources/MultiASRApp/BackendClient.swift
+  s_ac3ce0cb4aa87b::t_8e6993b3f563ce 38-41
+app/Sources/MultiASRApp/RealtimeRecording.swift
+  s_ac3ce0cb4aa87b::t_0f180c59e94cb0 1-33,43-148
+  s_ac3ce0cb4aa87b::t_47164e96b7e153 34-42
+docs/IMPLEMENTATION_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_c1ac3bb93deb4e 28-29,31-41
+  s_ac3ce0cb4aa87b::t_b87ec343733b74 27,30
+app/Sources/MultiASRApp/ModelTaskCoordinator.swift
+  s_ac3ce0cb4aa87b::t_16c53149048e9f 11
+tests/backend/test_exporters.py
+  s_ac3ce0cb4aa87b::t_f20d322a8e5029 164-196,207
+  s_ac3ce0cb4aa87b::t_966060ff2e5f2a 13,197-206
+docs/OPTIMIZATION_REVIEW.md
+  s_ac3ce0cb4aa87b::t_c8d2e1d67889a2 25-26
+README.md
+  s_ac3ce0cb4aa87b::t_c8d2e1d67889a2 32,60
+app/Sources/MultiASRApp/MicrophoneCaptureController.swift
+  s_ac3ce0cb4aa87b::t_eec4230577e5af 16,146,155-181
+  s_ac3ce0cb4aa87b::t_7fc90b6dae72ed 8-15,17-20,51-52,61,80-87,99-104,123-128,141-145,147-154,186-190,213-220
+backend/src/multi_asr_backend/waveform.py
+  s_ac3ce0cb4aa87b::t_f20d322a8e5029 85,88-89
+docs/MANUAL_ACCEPTANCE.md
+  s_ac3ce0cb4aa87b::t_c8d2e1d67889a2 128-136
+  s_ac3ce0cb4aa87b::t_ee9015c6a4930e 3
+backend/src/multi_asr_backend/__main__.py
+  s_ac3ce0cb4aa87b::t_5610d8e0912e28 26,117-124,471-485
+data/results/lightweight-check-latest.json
+  s_ac3ce0cb4aa87b::t_94833a85e90069 2,15-24,29-31,35
+  s_ac3ce0cb4aa87b::t_eafbb8a27f2fec 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "407bcc18cba7680a73e02fe0fb52c28881b32826",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

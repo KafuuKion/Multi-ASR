@@ -1,0 +1,94 @@
+backend/src/multi_asr_backend/karaoke.py
+  s_ac3ce0cb4aa87b::t_3cdf66a05db03c 325-326,331-339,343,438-441
+  s_ac3ce0cb4aa87b::t_540b693cc30f59 362,390-391
+app/Tests/MultiASRAppTests/MediaImportRaceTests.swift
+  s_ac3ce0cb4aa87b::t_3b7001a1ddd41d 1-92
+data/results/lightweight-check-20261013-112234.json
+  s_ac3ce0cb4aa87b::t_85dee01a963258 1-47
+data/results/lightweight-check-latest.json
+  s_ac3ce0cb4aa87b::t_a14accfd7ecd05 2,8,10-15,19-22,26
+  s_ac3ce0cb4aa87b::t_c2c9ec1c9ec8ef 6-7,9,16-18,23-24
+  s_ac3ce0cb4aa87b::t_85dee01a963258 1,3-5,25,27
+docs/OPTIMIZATION_REVIEW.md
+  s_ac3ce0cb4aa87b::t_660ceb7c7cde57 7,11-13,20,25,31-38,40-41,43-59,62-70,79
+  s_ac3ce0cb4aa87b::t_7ca9fd0939214d 26-29,39,42,60-61,71-75
+docs/LOCAL_APP.md
+  s_ac3ce0cb4aa87b::t_95adea02551c0a 3,26-34
+app/Tests/MultiASRAppTests/BackendProcessLifecycleTests.swift
+  s_ac3ce0cb4aa87b::t_8749350dd5c473 9,31-33,72,86,92-100,102-106,153-165
+  s_ac3ce0cb4aa87b::t_b255162b53ffbc 1-8,10-30,34-71,73-85,87-91,107-152,166-197,253-254
+  s_ac3ce0cb4aa87b::t_88365ea2312b95 101
+  s_ac3ce0cb4aa87b::t_898b3e075f1d68 215-216
+  s_ac3ce0cb4aa87b::t_6cba3acf851f40 198-214,217-252
+app/Tests/MultiASRAppTests/TranscriptionLifecycleTests.swift
+  s_ac3ce0cb4aa87b::t_4a4aa05a8a916a 1-78
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_f5ccff37088f7c 10,49-53,72-77
+  s_ac3ce0cb4aa87b::t_6c3289e6f07483 19
+  s_ac3ce0cb4aa87b::t_2e8015f050e30c 1-9,11-18,20-48,54-71,78-98,108-128
+  s_ac3ce0cb4aa87b::t_b02f46e5d0e687 99-107
+data/results/lightweight-check-20261013-112303.json
+  s_ac3ce0cb4aa87b::t_c2c9ec1c9ec8ef 6-29
+app/Tests/MultiASRAppTests/RevisionRestoreTests.swift
+  s_ac3ce0cb4aa87b::t_6655b96c60952b 1-95
+README.md
+  s_ac3ce0cb4aa87b::t_95adea02551c0a 32,55-57
+tests/backend/test_transcription_cancel.py
+  s_ac3ce0cb4aa87b::t_4c992c6b042bc9 7,9,20,26,49,57,63-65,86-150
+  s_ac3ce0cb4aa87b::t_881cc4ec0ba8b1 66-67,69-81,84-85
+docs/PROJECT_MAP.md
+  s_ac3ce0cb4aa87b::t_95adea02551c0a 3,18,25,39,54
+data/README.md
+  s_ac3ce0cb4aa87b::t_95adea02551c0a 5-8
+data/results/lightweight-check-20261013-112749.json
+  s_ac3ce0cb4aa87b::t_cd5d959db1155c 1-30
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_7ca9fd0939214d 3,7-9,226
+  s_ac3ce0cb4aa87b::t_84cbe0ec2a0213 118
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_84cbe0ec2a0213 412-422
+app/Sources/MultiASRApp/InteractiveBackendClient.swift
+  s_ac3ce0cb4aa87b::t_8749350dd5c473 90-91,172-174,176
+  s_ac3ce0cb4aa87b::t_f309348a294ebc 45,50,70-73,78,89,92-94,109,111,147,170-171,175,177-178
+backend/src/multi_asr_backend/__main__.py
+  s_ac3ce0cb4aa87b::t_3cdf66a05db03c 7,191-199,205,208-211,215-221,223-225,238-240,293-294,305,310,352-353
+data/results/lightweight-check-20261013-112834.json
+  s_ac3ce0cb4aa87b::t_a14accfd7ecd05 1-27
+tests/backend/test_karaoke.py
+  s_ac3ce0cb4aa87b::t_540b693cc30f59 268,273-274,277-280,290,333-351,353-365
+  s_ac3ce0cb4aa87b::t_698acd818f8ff9 306
+  s_ac3ce0cb4aa87b::t_3d82bba0c8924f 8,352
+  s_ac3ce0cb4aa87b::t_881cc4ec0ba8b1 10-11,256-267,269-272,275-276,281-289,291-305,307-332
+app/Sources/MultiASRApp/BackendClient.swift
+  s_ac3ce0cb4aa87b::t_8749350dd5c473 253-254,330-332,334
+  s_ac3ce0cb4aa87b::t_149d3e15153f2b 158,193
+  s_ac3ce0cb4aa87b::t_f309348a294ebc 144,148-149,166-168,170-183,220-223,252,255-257,269,271,306,328-329,333,335-336
+app/Sources/MultiASRApp/RealtimeViewModel.swift
+  s_ac3ce0cb4aa87b::t_b255162b53ffbc 52,58,64-65,70-72,107,135-136,158-160
+  s_ac3ce0cb4aa87b::t_898b3e075f1d68 258
+  s_ac3ce0cb4aa87b::t_6cba3acf851f40 82,130,196,243,247
+  s_ac3ce0cb4aa87b::t_8749350dd5c473 211
+  s_ac3ce0cb4aa87b::t_149d3e15153f2b 122-129,131-132,134,137-157,162,164-170,172-173,216,265,307,341,348
+data/results/optimization-review-20261013.json
+  s_ac3ce0cb4aa87b::t_7f28a85e48b8e5 1-45
+app/Sources/MultiASRApp/AppViewModel.swift
+  s_ac3ce0cb4aa87b::t_2bd8e8978b971d 438,448,474,797,836
+  s_ac3ce0cb4aa87b::t_7114c9ea167fee 785-787,791,793,798-830
+  s_ac3ce0cb4aa87b::t_ced3882314f90f 109-111,200-205,240-245,247-248,896-901,906-909,919-921,925-927,943,945-947,952,959-960,965,969,979,1004,1010
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "f8bd77f7ce42595bb386b9186deb1ab0183bde03",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

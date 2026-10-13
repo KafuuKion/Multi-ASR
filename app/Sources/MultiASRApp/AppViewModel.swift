@@ -106,6 +106,9 @@ final class AppViewModel: ObservableObject {
     private var waveformInvocation: BackendInvocation?
     private var waveformTask: Task<Void, Never>?
     private var waveformRequestGeneration = 0
+    private var mediaImportRequestID = UUID()
+    private var mediaImportTask: Task<Void, Never>?
+    private var mediaImportInvocation: BackendInvocation?
     private var cancellationRequested = false
     private var pendingTextEditSnapshot: TranscriptEditSnapshot?
     private var immediateEditSnapshot: TranscriptEditSnapshot?
@@ -194,7 +197,12 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func importFile(_ url: URL) {
+    @discardableResult
+    func importFile(_ url: URL) -> Task<Void, Never> {
+        mediaImportTask?.cancel()
+        mediaImportInvocation?.cancel()
+        let requestID = UUID()
+        mediaImportRequestID = requestID
         resetTranscriptUndoHistory()
         autosaveTask?.cancel()
         revisionTask?.cancel()
@@ -229,9 +237,15 @@ final class AppViewModel: ObservableObject {
         taskState = "读取文件"
         errorMessage = nil
 
-        Task {
-            await probeAndOpen(url)
+        let task = Task {
+            await probeAndOpen(url, requestID: requestID)
+            if mediaImportRequestID == requestID {
+                mediaImportTask = nil
+                mediaImportInvocation = nil
+            }
         }
+        mediaImportTask = task
+        return task
     }
 
     func refreshModels() async {
@@ -421,6 +435,7 @@ final class AppViewModel: ObservableObject {
             defer {
                 if accessed { importedURL.stopAccessingSecurityScopedResource() }
             }
+            var startedInvocation: BackendInvocation?
             do {
                 let arguments = [
                     "transcription.start", importedURL.path,
@@ -430,6 +445,7 @@ final class AppViewModel: ObservableObject {
                     "--chunk-seconds", "30",
                 ]
                 let invocation = backend.start(arguments: arguments)
+                startedInvocation = invocation
                 transcriptionInvocation = invocation
                 if cancellationRequested { invocation.cancel() }
                 let startupWatchdog = Task { @MainActor [weak self] in
@@ -455,6 +471,7 @@ final class AppViewModel: ObservableObject {
                     errorMessage = error.localizedDescription
                 }
             }
+            await startedInvocation?.waitUntilExit()
         }
     }
 
@@ -765,28 +782,58 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func restoreRevision(_ revision: RevisionSummary) {
-        guard let store, let documentID else { return }
+    @discardableResult
+    func restoreRevision(_ revision: RevisionSummary) -> Task<Void, Never>? {
+        guard let store, let documentID else { return nil }
         autosaveTask?.cancel()
         revisionTask?.cancel()
         saveState = "正在恢复"
-        Task {
+        return Task {
             do {
-                let restored = try await store.restoreRevision(
+                let restored = try await store.restoreStructureRevision(
                     documentID: documentID,
                     revisionID: revision.id
                 )
-                segments = restored.segments
-                words = []
-                sentenceBoundaries = [:]
-                sentenceBoundaries = await storedSentenceBoundaries()
-                alignmentState = "需重新对齐"
+                guard self.documentID == documentID else { return }
+                segments = restored.structure.paragraphs.map { paragraph in
+                    TranscriptSegment(
+                        id: paragraph.id,
+                        startSeconds: paragraph.boundary.startSeconds ?? 0,
+                        endSeconds: paragraph.boundary.endSeconds ?? 0,
+                        text: paragraph.text,
+                        language: paragraph.language,
+                        timingState: paragraph.boundary.state
+                    )
+                }
+                sentenceBoundaries = Dictionary(
+                    uniqueKeysWithValues: restored.structure.sentences.map { ($0.id, $0.boundary) }
+                )
+                words = restored.structure.words.compactMap { word in
+                    guard let start = word.boundary.startSeconds,
+                          let end = word.boundary.endSeconds else { return nil }
+                    return WordTiming(
+                        id: word.id,
+                        startSeconds: start,
+                        endSeconds: end,
+                        text: word.text,
+                        timingState: word.boundary.state
+                    )
+                }
+                if words.isEmpty {
+                    alignmentState = "需重新对齐"
+                } else if restored.structure.words.contains(where: {
+                    $0.boundary.state == .stale || $0.boundary.state == .unresolved
+                }) {
+                    alignmentState = "部分段落需重新对齐"
+                } else {
+                    alignmentState = "已恢复 · \(words.count) 字词"
+                }
                 resetTranscriptUndoHistory()
-                await saveWords([])
                 activeSegmentID = nil
                 revisions.insert(restored.createdRevision, at: 0)
                 saveState = "已保存"
             } catch {
+                guard self.documentID == documentID else { return }
                 saveState = "保存失败"
                 errorMessage = error.localizedDescription
             }
@@ -846,13 +893,20 @@ final class AppViewModel: ObservableObject {
         return segments.last(where: { $0.startSeconds <= seconds })?.id
     }
 
-    private func probeAndOpen(_ url: URL) async {
-        guard let backend else { return }
+    private func isCurrentMediaImport(_ url: URL, requestID: UUID) -> Bool {
+        !Task.isCancelled && mediaImportRequestID == requestID && importedURL == url
+    }
+
+    private func probeAndOpen(_ url: URL, requestID: UUID) async {
+        guard let backend, isCurrentMediaImport(url, requestID: requestID) else { return }
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         do {
             var probeSucceeded = false
-            for try await message in backend.events(arguments: ["file.probe", url.path]) {
+            let invocation = backend.start(arguments: ["file.probe", url.path])
+            mediaImportInvocation = invocation
+            for try await message in invocation.events {
+                guard isCurrentMediaImport(url, requestID: requestID) else { return }
                 if message.event == "file.probe.result",
                    let file = message["file"]?.objectValue,
                    let duration = file["durationSeconds"]?.doubleValue {
@@ -862,10 +916,15 @@ final class AppViewModel: ObservableObject {
                     selectionEnd = Self.formatTimestamp(duration)
                     if let store {
                         let stored = try await store.openDocument(url: url, durationSeconds: duration)
+                        guard isCurrentMediaImport(url, requestID: requestID) else { return }
+                        let structure = try await store.loadStructure(documentID: stored.id)
+                        guard isCurrentMediaImport(url, requestID: requestID) else { return }
                         documentID = stored.id
                         segments = stored.segments
                         words = stored.words
-                        sentenceBoundaries = await storedSentenceBoundaries()
+                        sentenceBoundaries = Dictionary(
+                            uniqueKeysWithValues: structure.sentences.map { ($0.id, $0.boundary) }
+                        )
                         alignmentState = words.isEmpty ? "未对齐" : "已对齐 · \(words.count) 字词"
                         resetTranscriptUndoHistory()
                         revisions = stored.revisions
@@ -881,28 +940,33 @@ final class AppViewModel: ObservableObject {
                     errorMessage = message.errorMessage ?? "无法读取媒体文件。"
                 }
             }
+            guard isCurrentMediaImport(url, requestID: requestID) else { return }
             if probeSucceeded {
-                await loadWaveform(url, backend: backend)
-                if importedURL == url, taskState == "正在读取波形" {
+                await loadWaveform(url, backend: backend, requestID: requestID)
+                guard isCurrentMediaImport(url, requestID: requestID) else { return }
+                if taskState == "正在读取波形" {
                     taskState = "准备就绪"
                 }
             }
         } catch {
+            guard isCurrentMediaImport(url, requestID: requestID) else { return }
             taskState = "文件不可用"
             saveState = "未保存"
             errorMessage = error.localizedDescription
         }
     }
 
-    private func loadWaveform(_ url: URL, backend: BackendClient) async {
+    private func loadWaveform(_ url: URL, backend: BackendClient, requestID: UUID) async {
+        guard isCurrentMediaImport(url, requestID: requestID) else { return }
         let sampleCount = Self.waveformSampleCount(forDuration: mediaDurationSeconds)
         let invocation = backend.start(
             arguments: ["waveform.extract", url.path, "--samples", String(sampleCount)]
         )
+        mediaImportInvocation = invocation
         let overviewTimeout = min(120.0, max(30.0, mediaDurationSeconds / 360.0))
         let timeout = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(overviewTimeout))
-            guard !Task.isCancelled, let self, importedURL == url,
+            guard !Task.isCancelled, let self, isCurrentMediaImport(url, requestID: requestID),
                   waveformState == "正在读取波形" else { return }
             waveformSamples = []
             waveformState = "波形读取超时"
@@ -912,6 +976,7 @@ final class AppViewModel: ObservableObject {
 
         do {
             for try await message in invocation.events {
+                guard isCurrentMediaImport(url, requestID: requestID) else { return }
                 if message.event == "waveform.result" {
                     let samples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? []
                     let peak = message["peakAmplitude"]?.doubleValue ?? 0
@@ -936,11 +1001,13 @@ final class AppViewModel: ObservableObject {
                     errorMessage = message.errorMessage ?? "无法读取波形。"
                 }
             }
+            guard isCurrentMediaImport(url, requestID: requestID) else { return }
             if waveformState == "正在读取波形" {
                 waveformSamples = []
                 waveformState = "波形不可用"
             }
         } catch {
+            guard isCurrentMediaImport(url, requestID: requestID) else { return }
             if waveformState == "正在读取波形" {
                 waveformSamples = []
                 waveformState = "波形不可用"

@@ -1,6 +1,6 @@
 # Multi-ASR 本机 App 使用说明
 
-更新日期：2026-08-29
+更新日期：2026-10-13
 
 ## 构建
 
@@ -23,7 +23,15 @@
 
 ## 验证
 
-统一运行：
+资源紧张时，运行不加载模型、不启动App的定向回归：
+
+```bash
+backend/.venv/bin/python scripts/run_lightweight_checks.py
+```
+
+该入口串行执行限定测试，Swift使用`--jobs 1`；每阶段写入`data/results/lightweight-check-YYYYMMDD-HHMMSS.json`及`lightweight-check-latest.json`。可用`--backend-only`或`--swift-only`接续。Swift首次增量构建仍会使用编译缓存；Codex受限沙盒若禁止写入缓存，需要按命令目的授权沙盒外执行。
+
+资源允许时再运行完整MVP检查，该入口包含真实ASR、release打包和App启动：
 
 ```bash
 /Users/kion_ct/Documents/Dev/Multi-ASR/scripts/run_mvp_checks.py

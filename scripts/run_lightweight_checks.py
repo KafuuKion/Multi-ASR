@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Run an explicit set of model-free regressions, one process at a time."""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import re
+import signal
+import subprocess
+import time
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULT_DIRECTORY = ROOT / "data" / "results"
+SWIFT_FILTER = "BackendProcessLifecycleTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
+
+
+def run_check(name: str, command: list[str], timeout: int, environment: dict[str, str]) -> dict:
+    started = time.monotonic()
+    process = subprocess.Popen(
+        command, cwd=ROOT, env=environment, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True, start_new_session=True,
+    )
+    status = "failed"
+    output = ""
+    try:
+        output, _ = process.communicate(timeout=timeout)
+        status = "passed" if process.returncode == 0 else "failed"
+    except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
+        status = "timeout" if isinstance(error, subprocess.TimeoutExpired) else "interrupted"
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        output, _ = process.communicate()
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+    result = {
+        "name": name, "command": command, "status": status,
+        "exitCode": process.returncode, "timeoutSeconds": timeout,
+        "elapsedSeconds": round(time.monotonic() - started, 3), "output": output,
+    }
+    counts = re.findall(r"Executed (\d+) tests?|Ran (\d+) tests?", output)
+    result["testCount"] = max((int(left or right) for left, right in counts), default=0)
+    if status == "passed" and result["testCount"] == 0:
+        status = result["status"] = "failed"
+        result["validationError"] = "No regression tests were executed."
+    print(f"[{status.upper()}] {name} ({result['elapsedSeconds']:.3f}s)", flush=True)
+    if status != "passed":
+        print(output, flush=True)
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--backend-only", action="store_true")
+    modes.add_argument("--swift-only", action="store_true")
+    options = parser.parse_args()
+    timestamp = datetime.datetime.now(ZoneInfo("Asia/Singapore"))
+    report_path = RESULT_DIRECTORY / f"lightweight-check-{timestamp:%Y%m%d-%H%M%S}.json"
+    report = {
+        "generatedAt": timestamp.isoformat(), "scope": "model-free regression allowlist",
+        "loadsModels": False, "launchesApp": False, "checks": [],
+    }
+    report["sourceRevision"] = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
+    ).strip()
+    report["workingTree"] = subprocess.check_output(
+        ["git", "status", "--short"], cwd=ROOT, text=True,
+    ).strip()
+    environment = os.environ.copy()
+    environment["PYTHONPATH"] = os.pathsep.join([
+        str(ROOT / "backend/src"), str(ROOT / "tests/backend"),
+    ])
+    environment["DEVELOPER_DIR"] = "/Applications/Xcode.app/Contents/Developer"
+    plans = []
+    if not options.swift_only:
+        plans.append(("backend-process-and-output-regressions", [
+            str(ROOT / "backend/.venv/bin/python"), "-m", "unittest", "-v",
+            "test_transcription_cancel", "test_karaoke.KaraokeOutputTransactionTests",
+        ], 30))
+    if not options.backend_only:
+        plans.append(("swift-model-free-regressions", [
+            "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift",
+            "test", "--package-path", str(ROOT / "app"), "--disable-sandbox",
+            "--jobs", "1", "--filter", SWIFT_FILTER,
+        ], 120))
+
+    def save_report() -> None:
+        RESULT_DIRECTORY.mkdir(parents=True, exist_ok=True)
+        serialized = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+        for target in (report_path, RESULT_DIRECTORY / "lightweight-check-latest.json"):
+            temporary = target.with_suffix(".json.tmp")
+            temporary.write_text(serialized, encoding="utf-8")
+            temporary.replace(target)
+
+    def interrupt_check(_signal: int, _frame: object) -> None:
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, interrupt_check)
+
+    for name, command, timeout in plans:
+        report["pendingCheck"] = name
+        save_report()
+        try:
+            result = run_check(name, command, timeout, environment)
+        except OSError as error:
+            result = {"name": name, "command": command, "status": "failed", "output": str(error)}
+        report["checks"].append(result)
+        report.pop("pendingCheck", None)
+        save_report()
+        if result["status"] != "passed":
+            break
+    print(report_path, flush=True)
+    return 0 if len(report["checks"]) == len(plans) and all(
+        check["status"] == "passed" for check in report["checks"]
+    ) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

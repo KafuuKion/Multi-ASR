@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import signal
 import subprocess
@@ -187,21 +188,41 @@ def _run_transcription_worker(args: argparse.Namespace) -> int:
         return 2
 
 
+def _kill_worker_group(pid: int) -> None:
+    """Stop only the private process group created for one backend worker."""
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        # A worker with no surviving children may already have exited.
+        pass
+
+
 def _run_supervised_transcription(args: argparse.Namespace) -> int:
     task_id = str(uuid.uuid4())
     working_directory = Path(tempfile.mkdtemp(prefix="multi-asr-"))
     worker: subprocess.Popen[bytes] | None = None
     previous_handler = signal.getsignal(signal.SIGTERM)
+    canceled = False
 
     def cancel_transcription(_signum: int, _frame: object) -> None:
-        if worker is not None and worker.poll() is None:
-            worker.kill()
-        raise TranscriptionCancelled(task_id, args.path)
+        nonlocal canceled
+        canceled = True
+        if worker is not None:
+            _kill_worker_group(worker.pid)
 
     signal.signal(signal.SIGTERM, cancel_transcription)
     try:
-        worker = subprocess.Popen(_worker_command(args, task_id, working_directory))
+        worker = subprocess.Popen(
+            _worker_command(args, task_id, working_directory),
+            start_new_session=True,
+        )
+        # SIGTERM can arrive during Popen, before the worker is assigned.
+        if canceled:
+            _kill_worker_group(worker.pid)
         status = worker.wait()
+        if canceled:
+            _write_event(TranscriptionCancelled(task_id, args.path).as_event())
+            return 130
         if status < 0:
             _write_event(
                 TranscriptionError(
@@ -212,13 +233,11 @@ def _run_supervised_transcription(args: argparse.Namespace) -> int:
             )
             return 2
         return status
-    except TranscriptionCancelled as canceled:
-        _write_event(canceled.as_event())
-        return 130
     finally:
         signal.signal(signal.SIGTERM, previous_handler)
-        if worker is not None and worker.poll() is None:
-            worker.kill()
+        if worker is not None:
+            # Also stop descendants left behind by an exited worker.
+            _kill_worker_group(worker.pid)
             worker.wait()
         shutil.rmtree(working_directory, ignore_errors=True)
 
@@ -271,8 +290,8 @@ def _run_supervised_realtime(args: argparse.Namespace) -> int:
     def cancel_realtime(_signum: int, _frame: object) -> None:
         nonlocal canceled
         canceled = True
-        if worker is not None and worker.poll() is None:
-            worker.kill()
+        if worker is not None:
+            _kill_worker_group(worker.pid)
 
     signal.signal(signal.SIGTERM, cancel_realtime)
     try:
@@ -283,11 +302,12 @@ def _run_supervised_realtime(args: argparse.Namespace) -> int:
             stderr=sys.stderr,
             text=True,
             bufsize=1,
+            start_new_session=True,
         )
         assert worker.stdin is not None
         assert worker.stdout is not None
         if canceled:
-            worker.kill()
+            _kill_worker_group(worker.pid)
 
         def forward_input() -> None:
             try:
@@ -329,8 +349,8 @@ def _run_supervised_realtime(args: argparse.Namespace) -> int:
         return status
     finally:
         signal.signal(signal.SIGTERM, previous_handler)
-        if worker is not None and worker.poll() is None:
-            worker.kill()
+        if worker is not None:
+            _kill_worker_group(worker.pid)
             worker.wait()
 
 

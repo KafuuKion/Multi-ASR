@@ -291,11 +291,6 @@ def write_karaoke_export(
     }
 
 
-def _ffmpeg_filter_path(path: Path) -> str:
-    value = str(path).replace("\\", r"\\").replace(":", r"\:").replace("'", r"\'")
-    return f"ass=filename='{value}'"
-
-
 def _ffmpeg_filter_names(ffmpeg: str) -> set[str]:
     completed = subprocess.run(
         [ffmpeg, "-hide_banner", "-filters"],
@@ -327,15 +322,25 @@ def render_karaoke_video(
         raise KaraokeError("invalid_output", "Video output must use .mp4 or .mov.", target)
     if target.exists() and not overwrite:
         raise KaraokeError("output_exists", "Output video already exists.", target)
+    if target.is_dir():
+        raise KaraokeError("invalid_output", "Video output must be a file.", target)
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise KaraokeError("ffmpeg_missing", "FFmpeg is not installed.", media_path)
-    target.parent.mkdir(parents=True, exist_ok=True)
     filters = _ffmpeg_filter_names(ffmpeg)
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # Stage beside the final output so os.replace stays on one filesystem.
+        output_directory = tempfile.TemporaryDirectory(
+            prefix=".multi-asr-karaoke-",
+            dir=target.parent,
+        )
+    except OSError as error:
+        raise KaraokeError("output_failed", str(error), target) from error
     renderer = "ass"
     audio_mode = "transcoded"
 
-    with tempfile.TemporaryDirectory(prefix="multi-asr-karaoke-") as temporary:
+    with output_directory as temporary:
         temporary_path = Path(temporary)
         temporary_output = temporary_path / f"rendered{target.suffix.lower()}"
         process: subprocess.Popen[str] | None = None
@@ -354,6 +359,7 @@ def render_karaoke_video(
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
+                cwd=temporary_path,
             )
             _, stderr = process.communicate()
             return_code = process.returncode
@@ -381,7 +387,8 @@ def render_karaoke_video(
                         "-map",
                         "0:a?",
                         "-vf",
-                        _ffmpeg_filter_path(ass_path),
+                        # The filter parser must not parse user directory names.
+                        "ass=filename=subtitles.ass",
                         "-c:v",
                         "libx264",
                         "-preset",
@@ -428,7 +435,10 @@ def render_karaoke_video(
                     "Video rendering completed without creating an output file.",
                     media_path,
                 )
-            os.replace(temporary_output, target)
+            try:
+                os.replace(temporary_output, target)
+            except OSError as error:
+                raise KaraokeError("output_failed", str(error), target) from error
         finally:
             signal.signal(signal.SIGTERM, previous_handler)
             if process is not None and process.poll() is None:

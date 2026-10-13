@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-13",
+  "timezone": "Asia/Singapore",
+  "baselineRevision": "d97cf64",
+  "reviewBaselineRevision": "5189c2d",
+  "status": "passed",
+  "sourceFilesSHA256": {
+    "app/Sources/MultiASRApp/AppViewModel.swift": "b632d5266e5a84a531e36a847d219b014d1ff890a46f6eff14cd72370c1fe5c8",
+    "app/Sources/MultiASRApp/BackendClient.swift": "08ade5f5918f6897fa5e78b9152367d68bf25515271ca63bc12f2ea764bbe0f9",
+    "app/Sources/MultiASRApp/InteractiveBackendClient.swift": "2065e2eb9875b374ed83e86cd48b38fecdfd73265c6040c348bae189472c8299",
+    "app/Sources/MultiASRApp/RealtimeViewModel.swift": "bd6ced9374053c58033bc7200fab7756105f4aadc4a3ae3f5e889ca80564c746",
+    "backend/src/multi_asr_backend/__main__.py": "648510b8f0da6aac80be81c7d9388cd218f19da582369378e4bfabe85f8efb2c",
+    "backend/src/multi_asr_backend/karaoke.py": "3164e6e1380f14fe5061673bfe6527d6c7d5524dfbd14dfae539f54a5e083be9",
+    "scripts/run_lightweight_checks.py": "04c03a7f612fa771c0d1648f41283414a8170618cab03d8a66d2f622dac0c776"
+  },
+  "reports": [
+    "data/results/lightweight-check-20261013-112834.json",
+    "data/results/lightweight-check-20261013-112749.json"
+  ],
+  "checks": [
+    {
+      "name": "backend-process-and-output-regressions",
+      "status": "passed",
+      "testCount": 11,
+      "elapsedSeconds": 1.218
+    },
+    {
+      "name": "swift-model-free-regressions",
+      "status": "passed",
+      "testCount": 15,
+      "elapsedSeconds": 14.663
+    }
+  ],
+  "totalRegressionTests": 26,
+  "loadsModels": false,
+  "encodesRealVideo": false,
+  "launchesApp": false,
+  "screenOperations": false,
+  "releaseBundleRebuilt": false,
+  "limits": [
+    "真实语音、原生界面与外置盘成片未验收",
+    "未测量内存或速度提升",
+    "Swift增量构建有一条编译缓存缺失警告，测试全部完成"
+  ]
+}

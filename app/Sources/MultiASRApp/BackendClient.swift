@@ -141,10 +141,12 @@ enum BackendClientError: LocalizedError, Sendable {
     }
 }
 
-private final class BackendProcessHandle: @unchecked Sendable {
+final class BackendProcessHandle: @unchecked Sendable {
     private let lock = NSLock()
     private var process: Process?
     private var cancellationRequested = false
+    private var hasFinished = false
+    private var exitWaiters: [CheckedContinuation<Void, Never>] = []
 
     func attach(_ process: Process) {
         lock.lock()
@@ -153,7 +155,7 @@ private final class BackendProcessHandle: @unchecked Sendable {
         lock.unlock()
         if shouldCancel {
             DispatchQueue.global(qos: .userInitiated).async {
-                process.terminate()
+                if process.isRunning { process.terminate() }
             }
         }
     }
@@ -161,7 +163,24 @@ private final class BackendProcessHandle: @unchecked Sendable {
     func detach() {
         lock.lock()
         process = nil
+        hasFinished = true
+        let waiters = exitWaiters
+        exitWaiters = []
         lock.unlock()
+        for waiter in waiters { waiter.resume() }
+    }
+
+    func waitUntilExit() async {
+        await withCheckedContinuation { continuation in
+            lock.lock()
+            if hasFinished {
+                lock.unlock()
+                continuation.resume()
+            } else {
+                exitWaiters.append(continuation)
+                lock.unlock()
+            }
+        }
     }
 
     func cancel() {
@@ -171,7 +190,7 @@ private final class BackendProcessHandle: @unchecked Sendable {
         lock.unlock()
         if let runningProcess {
             DispatchQueue.global(qos: .userInitiated).async {
-                runningProcess.terminate()
+                if runningProcess.isRunning { runningProcess.terminate() }
             }
         }
     }
@@ -197,6 +216,10 @@ struct BackendInvocation: Sendable {
 
     func cancel() {
         processHandle.cancel()
+    }
+
+    func waitUntilExit() async {
+        await processHandle.waitUntilExit()
     }
 }
 
@@ -226,10 +249,13 @@ struct BackendClient: Sendable {
                 }
             }
             Task.detached {
+                let process = Process()
+                let stdout = Pipe()
+                let stderr = Pipe()
+                var processLaunched = false
+                var diagnosticTask: Task<Data, Never>?
+                defer { processHandle.detach() }
                 do {
-                    let process = Process()
-                    let stdout = Pipe()
-                    let stderr = Pipe()
                     process.executableURL = configuration.pythonURL
                     process.arguments = ["-m", "multi_asr_backend"] + arguments
                     process.currentDirectoryURL = configuration.projectRoot
@@ -240,8 +266,9 @@ struct BackendClient: Sendable {
                     process.environment = environment
 
                     try process.run()
+                    processLaunched = true
                     processHandle.attach(process)
-                    let diagnosticTask = Task.detached {
+                    diagnosticTask = Task.detached {
                         stderr.fileHandleForReading.readDataToEndOfFile()
                     }
 
@@ -276,8 +303,7 @@ struct BackendClient: Sendable {
                     }
 
                     process.waitUntilExit()
-                    processHandle.detach()
-                    let diagnosticData = await diagnosticTask.value
+                    let diagnosticData = await diagnosticTask?.value ?? Data()
                     if processHandle.wasCancellationRequested, !receivedCancellation {
                         continuation.yield(
                             BackendMessage(
@@ -299,7 +325,15 @@ struct BackendClient: Sendable {
                     }
                     continuation.finish()
                 } catch {
-                    processHandle.detach()
+                    if processLaunched {
+                        processHandle.cancel()
+                        let stdoutDrain = Task.detached {
+                            while !stdout.fileHandleForReading.availableData.isEmpty {}
+                        }
+                        process.waitUntilExit()
+                        await stdoutDrain.value
+                        _ = await diagnosticTask?.value
+                    }
                     continuation.finish(throwing: error)
                 }
             }

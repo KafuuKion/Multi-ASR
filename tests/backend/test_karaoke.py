@@ -5,7 +5,10 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from multi_asr_backend.karaoke import KaraokeError, render_karaoke_video, write_karaoke_export
 from multi_asr_backend.media_probe import build_file_probe_result
@@ -248,6 +251,118 @@ class KaraokeExportTests(unittest.TestCase):
         self.assertIn("&H00563412", rendered)
         self.assertIn("&H00214365", rendered)
         self.assertIn(",4.5,6,", rendered)
+
+
+class KaraokeOutputTransactionTests(unittest.TestCase):
+    """Exercise output transactions without launching FFmpeg or loading models."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.input = self.root / "project.json"
+        self.input.write_text(json.dumps({"lines": []}), encoding="utf-8")
+        self.media = self.root / "source.mp4"
+        self.media.write_bytes(b"source")
+        self.output = self.root / "export folder" / "song.mp4"
+        self.staging_paths: list[Path] = []
+        self.children: list[tuple[list[str], Path]] = []
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _render(self, *, returncode: int = 0, replace_error: OSError | None = None, filters: set[str] | None = None) -> dict:
+        def fake_process(command: list[str], **kwargs: object) -> SimpleNamespace:
+            staging = Path(command[-1])
+            self.staging_paths.append(staging)
+            cwd = Path(kwargs["cwd"])
+            self.children.append((command, cwd))
+            if "-vf" in command:
+                self.assertTrue((cwd / "subtitles.ass").is_file())
+            staging.write_bytes(b"rendered-video")
+            return SimpleNamespace(
+                returncode=returncode,
+                communicate=lambda: ("", "simulated render failure" if returncode else ""),
+                poll=lambda: returncode,
+            )
+
+        with (
+            patch("multi_asr_backend.karaoke.shutil.which", return_value="/mock/ffmpeg"),
+            patch("multi_asr_backend.karaoke._ffmpeg_filter_names", return_value={"ass"} if filters is None else filters),
+            patch("multi_asr_backend.karaoke.subprocess.Popen", side_effect=fake_process),
+        ):
+            if replace_error is not None:
+                with patch("multi_asr_backend.karaoke.os.replace", side_effect=replace_error):
+                    return render_karaoke_video(self.input, media=self.media, output=self.output, overwrite=True)
+            return render_karaoke_video(self.input, media=self.media, output=self.output, overwrite=True)
+
+    def _assert_staging_cleaned(self) -> None:
+        self.assertEqual(len(self.staging_paths), 1)
+        self.assertFalse(self.staging_paths[0].parent.exists())
+
+    def test_video_is_staged_on_destination_filesystem_and_published(self) -> None:
+        result = self._render()
+        self.assertEqual(result["event"], "karaoke.render.result")
+        self.assertEqual(self.output.read_bytes(), b"rendered-video")
+        self.assertEqual(self.staging_paths[0].parent.parent, self.output.parent.resolve())
+        self._assert_staging_cleaned()
+
+    def test_render_failure_preserves_existing_output_and_cleans_staging(self) -> None:
+        self.output.parent.mkdir()
+        self.output.write_bytes(b"existing-video")
+        with self.assertRaises(KaraokeError) as raised:
+            self._render(returncode=1)
+        self.assertEqual(raised.exception.code, "render_failed")
+        self.assertEqual(self.output.read_bytes(), b"existing-video")
+        self._assert_staging_cleaned()
+
+    def test_publish_failure_is_structured_and_preserves_existing_output(self) -> None:
+        self.output.parent.mkdir()
+        self.output.write_bytes(b"existing-video")
+        with self.assertRaises(KaraokeError) as raised:
+            self._render(replace_error=PermissionError("simulated destination failure"))
+        self.assertEqual(raised.exception.code, "output_failed")
+        self.assertEqual(self.output.read_bytes(), b"existing-video")
+        self._assert_staging_cleaned()
+
+    def test_output_directory_is_rejected_before_render(self) -> None:
+        self.output.mkdir(parents=True)
+        with self.assertRaises(KaraokeError) as raised:
+            self._render()
+        self.assertEqual(raised.exception.code, "invalid_output")
+        self.assertEqual(self.staging_paths, [])
+
+    def test_special_destination_names_do_not_enter_subtitle_filter(self) -> None:
+        for parent_name in ("Bob's Videos", "video:archive", "中文导出"):
+            with self.subTest(parent_name=parent_name):
+                self.output = self.root / parent_name / "song.mp4"
+                self.staging_paths = []
+                self.children = []
+                self._render()
+                command, cwd = self.children[0]
+                subtitle_filter = command[command.index("-vf") + 1]
+                self.assertEqual(subtitle_filter, "ass=filename=subtitles.ass")
+                self.assertNotIn(str(self.output.parent), subtitle_filter)
+                self.assertEqual(cwd, self.staging_paths[0].parent)
+                self.assertEqual(self.output.read_bytes(), b"rendered-video")
+                self._assert_staging_cleaned()
+
+    def test_svg_fallback_keeps_absolute_media_and_output_paths(self) -> None:
+        self.output = self.root / "Bob's 视频:archive" / "song.mp4"
+
+        def fake_overlay(_data: dict, source: Path, media: Path, temporary: Path, output: Path, ffmpeg: str, run_child: Callable[[list[str], Path], None]) -> dict:
+            self.assertTrue(all(path.is_absolute() for path in (source, media, temporary, output)))
+            run_child([ffmpeg, "-i", str(media), "-y", str(output)], source)
+            return {"renderer": "svg-overlay", "audioMode": "transcoded"}
+
+        with patch("multi_asr_backend.karaoke_video_fallback.render_svg_overlay", side_effect=fake_overlay):
+            result = self._render(filters=set())
+
+        self.assertEqual(result["renderer"], "svg-overlay")
+        command, cwd = self.children[0]
+        self.assertEqual(Path(command[command.index("-i") + 1]), self.media.resolve())
+        self.assertEqual(cwd, self.staging_paths[0].parent)
+        self.assertEqual(self.output.read_bytes(), b"rendered-video")
+        self._assert_staging_cleaned()
 
 
 if __name__ == "__main__":

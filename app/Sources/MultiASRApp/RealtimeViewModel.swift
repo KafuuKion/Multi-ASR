@@ -49,21 +49,27 @@ final class RealtimeViewModel: ObservableObject {
     private let backend: BackendClient?
     private let store: TranscriptStore?
     private let capture: MicrophoneCaptureController
+    private let requestMicrophonePermission: @Sendable () async -> Bool
     private let modelTasks: ModelTaskCoordinator
     private var invocation: InteractiveBackendInvocation?
     private var eventTask: Task<Void, Never>?
     private var ownsModelTask = false
     private var receivedTerminalEvent = false
+    private var sessionGeneration = 0
 
     init(
         backend: BackendClient? = try? BackendClient(),
         store: TranscriptStore? = try? TranscriptStore.openDefault(),
         capture: MicrophoneCaptureController = MicrophoneCaptureController(),
-        modelTasks: ModelTaskCoordinator
+        modelTasks: ModelTaskCoordinator,
+        requestMicrophonePermission: (@Sendable () async -> Bool)? = nil
     ) {
         self.backend = backend
         self.store = store
         self.capture = capture
+        self.requestMicrophonePermission = requestMicrophonePermission ?? {
+            await capture.requestPermission()
+        }
         self.modelTasks = modelTasks
         Task { await refreshHistory() }
     }
@@ -73,7 +79,7 @@ final class RealtimeViewModel: ObservableObject {
     }
 
     var isSessionActive: Bool {
-        [.requestingPermission, .loading, .listening, .paused, .stopping].contains(state)
+        ownsModelTask || [.requestingPermission, .loading, .listening, .paused, .stopping].contains(state)
     }
 
     var confirmedText: String {
@@ -98,6 +104,7 @@ final class RealtimeViewModel: ObservableObject {
             return
         }
         ownsModelTask = true
+        sessionGeneration += 1
         receivedTerminalEvent = false
         state = .requestingPermission
         stableText = ""
@@ -112,41 +119,58 @@ final class RealtimeViewModel: ObservableObject {
         eventTask?.cancel()
         eventTask = Task { [weak self] in
             guard let self else { return }
-            let granted = await capture.requestPermission()
-            guard !Task.isCancelled else { return }
-            guard granted else {
-                fail(MicrophoneCaptureController.CaptureError.permissionDenied)
-                return
-            }
+            await runSession(backend: backend)
+            await invocation?.waitUntilExit()
+            invocation = nil
+            eventTask = nil
+            capture.onPCM16 = nil
+            capture.onError = nil
+            if state == .stopping { state = .stopped }
+            archiveCurrentSession()
+            releaseModelTask()
+        }
+    }
 
-            state = .loading
-            let currentInvocation = backend.startInteractive(
-                arguments: ["realtime.start", "--model-id", selectedModelID]
-            )
-            invocation = currentInvocation
-            capture.onPCM16 = { data in
-                let message: [String: Any] = [
-                    "command": "audio.append",
-                    "sampleRate": 16_000,
-                    "pcm16": data.base64EncodedString(),
-                ]
-                guard let payload = try? JSONSerialization.data(withJSONObject: message) else { return }
-                currentInvocation.sendJSON(payload)
-            }
-            capture.onError = { [weak self] error in
-                Task { @MainActor [weak self] in self?.fail(error) }
-            }
+    private func runSession(backend: BackendClient) async {
+        let generation = sessionGeneration
+        let granted = await requestMicrophonePermission()
+        guard !Task.isCancelled else { return }
+        guard granted else {
+            fail(MicrophoneCaptureController.CaptureError.permissionDenied)
+            return
+        }
 
-            do {
-                for try await message in currentInvocation.events {
-                    consume(message)
-                }
-                if !receivedTerminalEvent && state != .failed {
-                    fail(BackendClientError.processFailed(-1, "实时后端在完成事件前退出。"))
-                }
-            } catch {
-                if state != .stopped { fail(error) }
+        state = .loading
+        let currentInvocation = backend.startInteractive(
+            arguments: ["realtime.start", "--model-id", selectedModelID]
+        )
+        invocation = currentInvocation
+        capture.onPCM16 = { data in
+            let message: [String: Any] = [
+                "command": "audio.append",
+                "sampleRate": 16_000,
+                "pcm16": data.base64EncodedString(),
+            ]
+            guard let payload = try? JSONSerialization.data(withJSONObject: message) else { return }
+            currentInvocation.sendJSON(payload)
+        }
+        capture.onError = { [weak self] error in
+            Task { @MainActor [weak self] in
+                guard let self, sessionGeneration == generation, ownsModelTask else { return }
+                fail(error)
             }
+        }
+
+        do {
+            for try await message in currentInvocation.events {
+                guard !Task.isCancelled else { break }
+                consume(message)
+            }
+            if !receivedTerminalEvent && state != .failed {
+                fail(BackendClientError.processFailed(-1, "实时后端在完成事件前退出。"))
+            }
+        } catch {
+            if !Task.isCancelled, state != .failed { fail(error) }
         }
     }
 
@@ -169,7 +193,7 @@ final class RealtimeViewModel: ObservableObject {
     }
 
     func stop() {
-        guard isSessionActive, state != .stopping else { return }
+        guard isSessionActive, state != .stopping, state != .failed else { return }
         if state == .requestingPermission || state == .loading {
             cancel()
             return
@@ -184,15 +208,12 @@ final class RealtimeViewModel: ObservableObject {
     }
 
     func cancel() {
+        guard eventTask != nil else { return }
         eventTask?.cancel()
-        eventTask = nil
         capture.stop()
         invocation?.cancel()
-        invocation = nil
         receivedTerminalEvent = true
-        state = .stopped
-        releaseModelTask()
-        archiveCurrentSession()
+        state = .stopping
     }
 
     func dismissError() {
@@ -219,9 +240,11 @@ final class RealtimeViewModel: ObservableObject {
 
     func loadHistory(_ summary: RealtimeSessionSummary) {
         guard !isSessionActive, let store else { return }
+        let generation = sessionGeneration
         Task {
             do {
                 guard let stored = try await store.loadRealtimeSession(id: summary.id) else { return }
+                guard !isSessionActive, sessionGeneration == generation else { return }
                 segments = stored.segments
                 stableText = ""
                 partialText = ""
@@ -232,12 +255,14 @@ final class RealtimeViewModel: ObservableObject {
                 detectedLanguage = stored.segments.last?.language ?? "未知"
                 state = .stopped
             } catch {
+                guard !isSessionActive, sessionGeneration == generation else { return }
                 errorMessage = error.localizedDescription
             }
         }
     }
 
     private func consume(_ message: BackendMessage) {
+        guard state != .failed else { return }
         switch message.event {
         case "realtime.loading":
             state = .loading
@@ -279,11 +304,8 @@ final class RealtimeViewModel: ObservableObject {
         case "realtime.complete", "realtime.canceled":
             receivedTerminalEvent = true
             capture.stop()
-            state = .stopped
+            state = .stopping
             updateCommonFields(message)
-            invocation = nil
-            releaseModelTask()
-            archiveCurrentSession()
         case "realtime.error":
             receivedTerminalEvent = true
             failMessage(message.errorMessage ?? "实时转录失败。")
@@ -316,17 +338,14 @@ final class RealtimeViewModel: ObservableObject {
     private func failMessage(_ message: String) {
         capture.stop()
         invocation?.cancel()
-        invocation = nil
+        receivedTerminalEvent = true
         state = .failed
         errorMessage = message
-        releaseModelTask()
-        archiveCurrentSession()
     }
 
     private func finishLocally() {
         receivedTerminalEvent = true
-        state = .stopped
-        releaseModelTask()
+        state = .stopping
     }
 
     private func archiveCurrentSession() {

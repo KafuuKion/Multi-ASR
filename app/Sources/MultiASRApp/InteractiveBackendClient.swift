@@ -1,43 +1,5 @@
 import Foundation
 
-private final class InteractiveProcessHandle: @unchecked Sendable {
-    private let lock = NSLock()
-    private var process: Process?
-    private var cancellationRequested = false
-
-    func attach(_ process: Process) {
-        lock.lock()
-        self.process = process
-        let shouldCancel = cancellationRequested
-        lock.unlock()
-        if shouldCancel {
-            DispatchQueue.global(qos: .userInitiated).async { process.terminate() }
-        }
-    }
-
-    func detach() {
-        lock.lock()
-        process = nil
-        lock.unlock()
-    }
-
-    func cancel() {
-        lock.lock()
-        cancellationRequested = true
-        let runningProcess = process
-        lock.unlock()
-        if let runningProcess {
-            DispatchQueue.global(qos: .userInitiated).async { runningProcess.terminate() }
-        }
-    }
-
-    var wasCancellationRequested: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return cancellationRequested
-    }
-}
-
 private final class BackendInputWriter: @unchecked Sendable {
     private let queue = DispatchQueue(label: "app.multi-asr.backend-input", qos: .userInitiated)
     private var handle: FileHandle?
@@ -80,12 +42,12 @@ private final class BackendInputWriter: @unchecked Sendable {
 
 struct InteractiveBackendInvocation: Sendable {
     let events: AsyncThrowingStream<BackendMessage, Error>
-    private let processHandle: InteractiveProcessHandle
+    private let processHandle: BackendProcessHandle
     private let inputWriter: BackendInputWriter
 
     fileprivate init(
         events: AsyncThrowingStream<BackendMessage, Error>,
-        processHandle: InteractiveProcessHandle,
+        processHandle: BackendProcessHandle,
         inputWriter: BackendInputWriter
     ) {
         self.events = events
@@ -105,11 +67,15 @@ struct InteractiveBackendInvocation: Sendable {
         inputWriter.finish()
         processHandle.cancel()
     }
+
+    func waitUntilExit() async {
+        await processHandle.waitUntilExit()
+    }
 }
 
 extension BackendClient {
     func startInteractive(arguments: [String]) -> InteractiveBackendInvocation {
-        let processHandle = InteractiveProcessHandle()
+        let processHandle = BackendProcessHandle()
         let inputWriter = BackendInputWriter()
         let configuration = configuration
         let stream = AsyncThrowingStream<BackendMessage, Error> { continuation in
@@ -120,11 +86,14 @@ extension BackendClient {
                 }
             }
             Task.detached {
+                let process = Process()
+                let stdout = Pipe()
+                let stderr = Pipe()
+                var processLaunched = false
+                var diagnosticTask: Task<Data, Never>?
+                defer { processHandle.detach() }
                 do {
-                    let process = Process()
                     let stdin = Pipe()
-                    let stdout = Pipe()
-                    let stderr = Pipe()
                     process.executableURL = configuration.pythonURL
                     process.arguments = ["-m", "multi_asr_backend"] + arguments
                     process.currentDirectoryURL = configuration.projectRoot
@@ -137,8 +106,9 @@ extension BackendClient {
 
                     inputWriter.attach(stdin.fileHandleForWriting)
                     try process.run()
+                    processLaunched = true
                     processHandle.attach(process)
-                    let diagnosticTask = Task.detached {
+                    diagnosticTask = Task.detached {
                         stderr.fileHandleForReading.readDataToEndOfFile()
                     }
 
@@ -174,8 +144,7 @@ extension BackendClient {
 
                     process.waitUntilExit()
                     inputWriter.finish()
-                    processHandle.detach()
-                    let diagnosticData = await diagnosticTask.value
+                    let diagnosticData = await diagnosticTask?.value ?? Data()
                     if processHandle.wasCancellationRequested, !receivedCancellation {
                         continuation.yield(
                             BackendMessage(
@@ -198,7 +167,15 @@ extension BackendClient {
                     continuation.finish()
                 } catch {
                     inputWriter.finish()
-                    processHandle.detach()
+                    if processLaunched {
+                        processHandle.cancel()
+                        let stdoutDrain = Task.detached {
+                            while !stdout.fileHandleForReading.availableData.isEmpty {}
+                        }
+                        process.waitUntilExit()
+                        await stdoutDrain.value
+                        _ = await diagnosticTask?.value
+                    }
                     continuation.finish(throwing: error)
                 }
             }

@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-10-13T11:22:34.333273+08:00",
+  "scope": "model-free regression allowlist",
+  "loadsModels": false,
+  "launchesApp": false,
+  "checks": [
+    {
+      "name": "backend-process-and-output-regressions",
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "unittest",
+        "-v",
+        "test_transcription_cancel",
+        "test_karaoke.KaraokeOutputTransactionTests"
+      ],
+      "status": "passed",
+      "exitCode": 0,
+      "timeoutSeconds": 30,
+      "elapsedSeconds": 1.633,
+      "output": "test_completed_worker_does_not_leave_descendant_running (test_transcription_cancel.TranscriptionCancellationTests.test_completed_worker_does_not_leave_descendant_running) ... ok\ntest_exited_process_group_is_safe_to_clean (test_transcription_cancel.TranscriptionCancellationTests.test_exited_process_group_is_safe_to_clean) ... ok\ntest_real_supervisor_cancels_worker_and_descendant_only (test_transcription_cancel.TranscriptionCancellationTests.test_real_supervisor_cancels_worker_and_descendant_only) ... ok\ntest_sigterm_during_launch_still_cleans_new_worker (test_transcription_cancel.TranscriptionCancellationTests.test_sigterm_during_launch_still_cleans_new_worker) ... ok\ntest_sigterm_kills_worker_emits_canceled_event_and_exits_130 (test_transcription_cancel.TranscriptionCancellationTests.test_sigterm_kills_worker_emits_canceled_event_and_exits_130) ... ok\ntest_output_directory_is_rejected_before_render (test_karaoke.KaraokeOutputTransactionTests.test_output_directory_is_rejected_before_render) ... ok\ntest_publish_failure_is_structured_and_preserves_existing_output (test_karaoke.KaraokeOutputTransactionTests.test_publish_failure_is_structured_and_preserves_existing_output) ... ok\ntest_render_failure_preserves_existing_output_and_cleans_staging (test_karaoke.KaraokeOutputTransactionTests.test_render_failure_preserves_existing_output_and_cleans_staging) ... ok\ntest_video_is_staged_on_destination_filesystem_and_published (test_karaoke.KaraokeOutputTransactionTests.test_video_is_staged_on_destination_filesystem_and_published) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 1.166s\n\nOK\n",
+      "testCount": 9
+    },
+    {
+      "name": "swift-model-free-regressions",
+      "command": [
+        "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift",
+        "test",
+        "--package-path",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/app",
+        "--disable-sandbox",
+        "--jobs",
+        "1",
+        "--filter",
+        "BackendProcessLifecycleTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
+      ],
+      "status": "failed",
+      "exitCode": 1,
+      "timeoutSeconds": 120,
+      "elapsedSeconds": 4.207,
+      "output": "warning: /Users/kion_ct/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.\nwarning: /Users/kion_ct/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.\nwarning: /Users/kion_ct/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.\nerror: 'app': Invalid manifest (compiled with: [\"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc\", \"-vfsoverlay\", \"/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/TemporaryDirectory.b7bH3d/vfs.yaml\", \"-L\", \"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/pm/ManifestAPI\", \"-lPackageDescription\", \"-Xlinker\", \"-rpath\", \"-Xlinker\", \"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/pm/ManifestAPI\", \"-target\", \"arm64-apple-macosx14.0\", \"-plugin-path\", \"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing\", \"-sdk\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk\", \"-F\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks\", \"-I\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib\", \"-L\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib\", \"-swift-version\", \"6\", \"-I\", \"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/pm/ManifestAPI\", \"-sdk\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk\", \"-package-description-version\", \"6.2.0\", \"/Users/kion_ct/Documents/Dev/Multi-ASR/app/Package.swift\", \"-o\", \"/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/TemporaryDirectory.SlF7mz/app-manifest\"])\n<unknown>:0: error: error opening '/Users/kion_ct/.cache/clang/ModuleCache/Swift-1IEYM950OGIQC.swiftmodule' for output: /Users/kion_ct/.cache/clang/ModuleCache: Operation not permitted\n<unknown>:0: error: unable to load standard library for target 'arm64-apple-macosx14.0'\nerror: 'app': Invalid manifest (compiled with: [\"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc\", \"-vfsoverlay\", \"/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/TemporaryDirectory.nqAvrn/vfs.yaml\", \"-L\", \"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/pm/ManifestAPI\", \"-lPackageDescription\", \"-Xlinker\", \"-rpath\", \"-Xlinker\", \"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/pm/ManifestAPI\", \"-target\", \"arm64-apple-macosx14.0\", \"-plugin-path\", \"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing\", \"-sdk\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk\", \"-F\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks\", \"-I\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib\", \"-L\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib\", \"-swift-version\", \"6\", \"-I\", \"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/pm/ManifestAPI\", \"-sdk\", \"/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk\", \"-package-description-version\", \"6.2.0\", \"/Users/kion_ct/Documents/Dev/Multi-ASR/app/Package.swift\", \"-o\", \"/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/TemporaryDirectory.52Mm5I/app-manifest\"])\n<unknown>:0: error: error opening '/Users/kion_ct/.cache/clang/ModuleCache/Swift-1IEYM950OGIQC.swiftmodule' for output: /Users/kion_ct/.cache/clang/ModuleCache: Operation not permitted\n<unknown>:0: error: unable to load standard library for target 'arm64-apple-macosx14.0'\nerror: ExitCode(rawValue: 1)\n[0/1] Planning build\n",
+      "testCount": 0
+    }
+  ],
+  "sourceRevision": "5189c2d90924f66e1600dc42a3b3d3a44cf660e7",
+  "workingTree": "M app/Sources/MultiASRApp/AppViewModel.swift\n M app/Sources/MultiASRApp/BackendClient.swift\n M app/Sources/MultiASRApp/InteractiveBackendClient.swift\n M app/Sources/MultiASRApp/RealtimeViewModel.swift\n M backend/src/multi_asr_backend/__main__.py\n M backend/src/multi_asr_backend/karaoke.py\n M tests/backend/test_karaoke.py\n M tests/backend/test_transcription_cancel.py\n?? app/Tests/MultiASRAppTests/BackendProcessLifecycleTests.swift\n?? app/Tests/MultiASRAppTests/MediaImportRaceTests.swift\n?? app/Tests/MultiASRAppTests/RevisionRestoreTests.swift\n?? app/Tests/MultiASRAppTests/TranscriptionLifecycleTests.swift\n?? scripts/run_lightweight_checks.py"
+}

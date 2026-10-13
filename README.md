@@ -29,6 +29,7 @@ Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标
 
 ## 项目文档
 
+- [稳定性、兼容性与用户预期审查](docs/OPTIMIZATION_REVIEW.md)
 - [项目章程](docs/PROJECT_CHARTER.md)
 - [项目地图](docs/PROJECT_MAP.md)
 - [决策记录](docs/DECISIONS.md)
@@ -50,6 +51,10 @@ Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标
 - [当前方案 B：文件优先 Liquid Glass 工作台](docs/mockups/selected-b-file-first.html)
 - [较早的实时转录版方案 B](docs/mockups/selected-b-liquid-glass.html)
 - [原始界面方案比较](docs/mockups/model-selector-options.html)
+
+## 资源紧张时的验证
+
+运行`backend/.venv/bin/python scripts/run_lightweight_checks.py`，串行执行限定的假后端、SQLite和输出事务回归，不加载模型、不启动App、不操作屏幕。可用`--backend-only`或`--swift-only`接续单个阶段，报告写入`data/results/`。`scripts/run_mvp_checks.py`仍会运行真实ASR、打包和App启动，适合资源充足时的完整验收。
 
 ## 主要技术来源
 

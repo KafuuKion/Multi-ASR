@@ -1,6 +1,6 @@
 # Multi-ASR 项目地图
 
-更新日期：2026-08-30
+更新日期：2026-10-13
 
 ## 协作入口
 
@@ -15,13 +15,14 @@
 7. `docs/DEFERRED_ACCEPTANCE_PLAN.md`
 8. 处理歌词或ニコカラ范围时阅读 `docs/KARAOKE_AUTHORING_ASSESSMENT.md`
 9. 本文件
+10. 最新稳定性与兼容性工作阅读`docs/OPTIMIZATION_REVIEW.md`，验证证据在`data/results/lightweight-check-*.json`。
 
 ## 目录规划
 
 | 路径 | 职责 | 当前状态 |
 |---|---|---|
 | `app/` | SwiftUI macOS 文件、实时、歌词打轴、历史、模型和设置工作区 | 六个工作区已接入；本轮歌词工作区仅完成静态诊断，待集中构建与原生验收 |
-| `app/Sources/MultiASRApp/ProjectDocument.swift` | `multi-asr-project` v2、v1/legacy JSON 兼容、媒体重关联和可选歌词工程 | 已建立 |
+| `app/Sources/MultiASRApp/ProjectDocument.swift` | `multi-asr-project` v3、v1/v2/legacy JSON兼容、媒体重关联和可选歌词工程 | 已建立 |
 | `app/Sources/MultiASRApp/KaraokeDocument.swift` | 歌词行、演唱单元、ルビ、歌手、样式及 TXT/LRC/ASS/JSON 导入 | 已接入 |
 | `app/Sources/MultiASRApp/KaraokeViewModel.swift` | 歌词结构编辑、自动保存、修订、字幕导出和成片任务 | 已接入 |
 | `app/Sources/MultiASRApp/KaraokeWorkspaceView.swift` | 预览主导的歌词打轴原生工作区 | 已接入，待原生验收 |
@@ -35,6 +36,7 @@
 | `backend/src/multi_asr_backend/` | JSONL 子进程入口、运行环境诊断、媒体探测、模型状态及歌词输出 | 已建立 |
 | `backend/src/multi_asr_backend/karaoke.py` | ASS/LRC/JSON 导出与 FFmpeg/libass、SVG/qtrle 回退视频成片 | 已接入，轻量真实成片通过，待用户素材验收 |
 | `docs/` | 项目章程、决策、状态和功能规格 | 已建立 |
+| `docs/OPTIMIZATION_REVIEW.md` | 当前实现与预期差异、稳定性修复、验证范围和中断恢复入口 | 2026-10-13审查与轻量回归 |
 | `docs/BACKEND_PROTOCOL.md` | SwiftUI 与 Python 的逐行 JSON 子进程协议 | 已建立 |
 | `docs/FILE_TRANSCRIPTION_SPEC.md` | 文件选区、播放同步、时间戳、导出、编辑与历史规格 | 已建立 |
 | `docs/REALTIME_TRANSCRIPTION_SPEC.md` | 麦克风采集、流式状态、语言切换、实时历史和菜单栏规格 | 已建立 |
@@ -49,6 +51,7 @@
 | `docs/mockups/selected-b-file-first.html` | 当前文件优先方案 B 视觉规格 | 已建立 |
 | `docs/mockups/` | 原始方案比较与较早视觉迭代 | 已建立 |
 | `scripts/` | 环境检查、模型准备、打包和统一测试 | 已建立后端初始化、烟雾音频、MVP 硬超时检查和本机 App 打包 |
+| `scripts/run_lightweight_checks.py` | 无模型、无App启动的定向串行回归，含硬超时和逐阶段报告 | 资源紧张时的验证入口 |
 | `tests/` | 后端、协议、导出、数据层与应用测试 | 后端诊断、媒体、模型、转录、对齐和导出测试已建立 |
 | `data/` | 测试媒体说明、格式矩阵、测试结果与可追溯数据 | 准备说明和首次真实转录、对齐、导出结果已建立 |
 | `data/private/` | 用户本机私有测试音频与视频，不进入 Git | 待用户按需放入 |

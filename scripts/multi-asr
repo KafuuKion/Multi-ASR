@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MULTI_ASR_CLI_PYTHON="${MULTI_ASR_PYTHON:-$ROOT/backend/.venv/bin/python}"
+if [[ ! -x "$MULTI_ASR_CLI_PYTHON" ]]; then
+  printf '%s\n' '{"protocolVersion":1,"event":"cli.error","error":{"code":"runtime_missing","message":"Initialize the project Python 3.12 runtime before using multi-asr; no automatic installation was performed."}}'
+  exit 2
+fi
+export PYTHONPATH="$ROOT/backend/src${PYTHONPATH:+:$PYTHONPATH}"
+exec "$MULTI_ASR_CLI_PYTHON" -m multi_asr_backend.cli "$@"

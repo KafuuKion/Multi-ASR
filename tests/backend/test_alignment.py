@@ -27,7 +27,7 @@ class AlignmentTests(unittest.TestCase):
             with (
                 patch(
                     "multi_asr_backend.alignment.build_file_probe_result",
-                    return_value={"file": {"audioStreamCount": 1, "durationSeconds": 30.0}},
+                    return_value={"file": {"audioStreamCount": 1, "durationSeconds": 30.0}, "streams": [{"index": 0, "type": "audio"}]},
                 ),
                 patch(
                     "multi_asr_backend.alignment._resolve_aligner_model",
@@ -74,7 +74,7 @@ class AlignmentTests(unittest.TestCase):
             source.touch()
             with patch(
                 "multi_asr_backend.alignment.build_file_probe_result",
-                return_value={"file": {"audioStreamCount": 1, "durationSeconds": 10.0}},
+                return_value={"file": {"audioStreamCount": 1, "durationSeconds": 10.0}, "streams": [{"index": 0, "type": "audio"}]},
             ):
                 with self.assertRaises(AlignmentError) as raised:
                     run_alignment(

@@ -310,3 +310,15 @@ PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend recording.c
 2. 若未来改成长驻通用后端，再加入跨任务的资源状态和显式模型卸载事件。
 
 每个命令的字段必须在实现前补入本文档，不能只存在于代码中。
+
+## 多音轨与兼容播放补充（2026-10-15）
+
+`transcription.start`、`alignment.start`、`waveform.extract`和`media.prepare-playback`接受`--audio-stream-index INDEX`。INDEX是`file.probe`的全局`streams[].index`，必须对应audio，不能传音轨序号或video索引。多音轨省略参数返回`audio_stream_required`，无效索引返回`invalid_audio_stream`；单轨省略时选择唯一音轨。相关结果返回实际`audioStreamIndex`。探测还返回媒体及流的`startSeconds`，各命令保持原文件时间轴。
+
+```bash
+PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend media.prepare-playback '/path/to/media.mkv' --audio-stream-index 2 --output '/path/to/cache.wav'
+```
+
+该命令不调用ASR，使用单线程FFmpeg准备全长PCM WAV，保留原采样率、声道和时间轴。默认拒绝覆盖，`--overwrite`显式允许替换。输出先放目标目录，验证WAV、时长、采样率和声道后原子发布。成功事件为`media.prepare-playback.result`，包括`path/sourcePath/audioStreamIndex/sampleRateHz/channels/durationSeconds/timeline`；失败为`.error`，取消为`.canceled`并退出130。取消须等子进程实际退出。没有实际运行或原生验收时，不能据此声称所有容器均同步正确。
+
+公开用户CLI见`docs/CLI.md`，它复用本协议；内部worker不属于公开入口。

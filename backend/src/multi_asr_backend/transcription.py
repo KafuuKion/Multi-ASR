@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from . import PROTOCOL_VERSION
-from .media_probe import MediaProbeError, build_file_probe_result
+from .media_probe import MediaProbeError, audio_timeline_filter, build_file_probe_result, resolve_audio_stream
 from .model_catalog import build_model_list_result
 
 DEFAULT_APPLICATION_CHUNK_SECONDS = 120.0
@@ -102,6 +102,7 @@ def _detect_pause_boundaries(
     source_path: Path,
     start_seconds: float,
     end_seconds: float,
+    audio_stream_index: int = 0,
 ) -> list[float]:
     """Return source-timeline midpoints for sustained, clearly audible pauses."""
 
@@ -114,15 +115,18 @@ def _detect_pause_boundaries(
             "-nostdin",
             "-v",
             "info",
+            "-threads", "1", "-filter_threads", "1", "-copyts", "-start_at_zero",
             "-ss",
             str(start_seconds),
             "-i",
             str(source_path),
+            "-map",
+            f"0:{audio_stream_index}",
             "-t",
             str(end_seconds - start_seconds),
             "-vn",
             "-af",
-            "silencedetect=noise=-35dB:d=0.5",
+            audio_timeline_filter(start_seconds, end_seconds - start_seconds) + ",silencedetect=noise=-35dB:d=0.5",
             "-f",
             "null",
             "-",
@@ -194,6 +198,7 @@ def _extract_selection(
     output_path: Path,
     start_seconds: float,
     end_seconds: float,
+    audio_stream_index: int = 0,
 ) -> None:
     ffmpeg_path = shutil.which("ffmpeg")
     if ffmpeg_path is None:
@@ -204,19 +209,25 @@ def _extract_selection(
             "-nostdin",
             "-v",
             "error",
+            "-threads", "1", "-filter_threads", "1", "-copyts", "-start_at_zero",
             "-ss",
             str(start_seconds),
             "-i",
             str(source_path),
+            "-map",
+            f"0:{audio_stream_index}",
             "-t",
             str(end_seconds - start_seconds),
             "-vn",
+            "-af",
+            audio_timeline_filter(start_seconds, end_seconds - start_seconds),
             "-ac",
             "1",
             "-ar",
             "16000",
             "-c:a",
             "pcm_s16le",
+            "-threads", "1",
             "-y",
             str(output_path),
         ],
@@ -277,6 +288,7 @@ def run_transcription(
     end_seconds: float | None = None,
     language: str | None = None,
     chunk_seconds: float = DEFAULT_APPLICATION_CHUNK_SECONDS,
+    audio_stream_index: int | None = None,
     task_id: str | None = None,
     working_directory: str | Path | None = None,
     emit: EventWriter,
@@ -291,10 +303,10 @@ def run_transcription(
 
     try:
         probe = build_file_probe_result(path)
+        audio_stream = resolve_audio_stream(probe, path, audio_stream_index)
     except MediaProbeError as error:
         raise TranscriptionError(error.code, error.message, error.path) from error
-    if probe["file"]["audioStreamCount"] < 1:
-        raise TranscriptionError("no_audio_stream", "Input file has no audio stream.", path)
+    selected_audio_stream_index = audio_stream["index"]
     duration = probe["file"]["durationSeconds"]
     if duration is None:
         raise TranscriptionError("invalid_range", "Media duration is unavailable.", path)
@@ -305,7 +317,7 @@ def run_transcription(
     except ValueError as error:
         raise TranscriptionError("invalid_range", str(error), path) from error
 
-    pause_boundaries = _detect_pause_boundaries(path, start_seconds, effective_end)
+    pause_boundaries = _detect_pause_boundaries(path, start_seconds, effective_end, selected_audio_stream_index)
     application_chunks = _application_chunks(
         start_seconds,
         effective_end,
@@ -319,6 +331,7 @@ def run_transcription(
             "event": "transcription.started",
             "taskId": task_id,
             "sourcePath": str(path),
+            "audioStreamIndex": selected_audio_stream_index,
             "modelId": model_id,
             "startSeconds": start_seconds,
             "endSeconds": effective_end,
@@ -346,7 +359,7 @@ def run_transcription(
         with directory_context as directory:
             for application_index, (chunk_start, chunk_end) in enumerate(application_chunks):
                 chunk_path = Path(directory) / f"chunk-{application_index:05d}.wav"
-                _extract_selection(path, chunk_path, chunk_start, chunk_end)
+                _extract_selection(path, chunk_path, chunk_start, chunk_end, selected_audio_stream_index)
                 chunk_duration = chunk_end - chunk_start
                 result = transcriber(
                     str(chunk_path),
@@ -410,6 +423,7 @@ def run_transcription(
         "event": "transcription.complete",
         "taskId": task_id,
         "modelId": model_id,
+        "audioStreamIndex": selected_audio_stream_index,
         "text": _join_transcripts(transcript_parts, final_language),
         "language": final_language,
         "segmentCount": segment_index,

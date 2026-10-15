@@ -1,0 +1,33 @@
+{
+  "event": "runtime.ready",
+  "venv": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv",
+  "python": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+  "basePython": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.runtime/cpython-3.12.15+20261013-aarch64-apple-darwin/bin/python3.12",
+  "version": [
+    3,
+    12,
+    15
+  ],
+  "archive": "/Users/kion_ct/Documents/Dev/Multi-ASR/__deprecated/backend-runtime/20261015-131551-e16aa2b7",
+  "changedFiles": [
+    "pyvenv.cfg",
+    "bin/python",
+    "bin/cygdb",
+    "bin/cython",
+    "bin/cythonize"
+  ],
+  "sitePackagesPreserved": true,
+  "source": {
+    "implementation": "CPython",
+    "version": "3.12.15",
+    "release": "20261013",
+    "platform": "aarch64-apple-darwin",
+    "directory": "cpython-3.12.15+20261013-aarch64-apple-darwin",
+    "archive": "cpython-3.12.15+20261013-aarch64-apple-darwin-install_only_stripped.tar.gz",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261013/cpython-3.12.15%2B20261013-aarch64-apple-darwin-install_only_stripped.tar.gz",
+    "sha256": "9866e11cf2ae9caa1e671383786f248859a52dd8bfb702fb4c0dc2c65f1d36de",
+    "source": "https://github.com/astral-sh/python-build-standalone/releases/expanded_assets/20261013"
+  },
+  "loadsModels": false,
+  "updatesDependencies": false
+}

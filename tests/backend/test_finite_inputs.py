@@ -21,7 +21,7 @@ class FiniteInputTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.source = Path(self.temporary.name) / "sample.wav"
         self.source.touch()
-        self.probe = {"file": {"audioStreamCount": 1, "durationSeconds": 10.0}}
+        self.probe = {"file": {"audioStreamCount": 1, "durationSeconds": 10.0}, "streams": [{"index": 0, "type": "audio"}]}
 
     def tearDown(self) -> None:
         self.temporary.cleanup()

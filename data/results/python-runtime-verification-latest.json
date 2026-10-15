@@ -1,0 +1,200 @@
+{
+  "python": "3.12.15",
+  "executable": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+  "realExecutable": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.runtime/cpython-3.12.15+20261013-aarch64-apple-darwin/bin/python3.12",
+  "prefix": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv",
+  "basePrefix": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.runtime/cpython-3.12.15+20261013-aarch64-apple-darwin",
+  "ssl": "OpenSSL 3.5.9 29 Sep 2026",
+  "sqlite": "3.53.1",
+  "modelRuntimeModulesImported": [],
+  "checks": {
+    "doctor": {
+      "protocolVersion": 1,
+      "event": "doctor.result",
+      "ready": true,
+      "modelLoaded": false,
+      "checks": [
+        {
+          "id": "python",
+          "ok": true,
+          "actual": "3.12.15",
+          "expected": "3.12.x"
+        },
+        {
+          "id": "architecture",
+          "ok": true,
+          "actual": "arm64",
+          "expected": "arm64"
+        },
+        {
+          "id": "ffmpeg",
+          "ok": true,
+          "actual": "/opt/homebrew/bin/ffmpeg",
+          "expected": "available on PATH"
+        },
+        {
+          "id": "mlx-qwen3-asr",
+          "ok": true,
+          "actual": "0.3.5",
+          "expected": "0.3.5"
+        }
+      ]
+    },
+    "model.list": {
+      "protocolVersion": 1,
+      "event": "model.list.result",
+      "catalogVersion": 1,
+      "modelsRoot": "/Users/kion_ct/Documents/Dev/Multi-ASR/models",
+      "modelLoaded": false,
+      "models": [
+        {
+          "id": "qwen3-asr-0.6b-fp16",
+          "displayName": "Qwen3-ASR-0.6B · FP16",
+          "family": "Qwen3-ASR",
+          "kind": "asr",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ASR-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+          },
+          "revision": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+          "precision": "FP16",
+          "runtime": {
+            "name": "mlx-qwen3-asr",
+            "version": "0.3.5"
+          },
+          "roles": [
+            "file",
+            "balanced",
+            "prototype"
+          ],
+          "languages": [
+            "Chinese",
+            "Wu Chinese",
+            "English",
+            "Japanese",
+            "Korean"
+          ],
+          "supportsStreaming": true,
+          "supportsTimestamps": false,
+          "expectedDownloadBytes": 1880560703,
+          "localDirectory": "qwen3-asr-0.6b-fp16",
+          "validationState": "smoke_passed",
+          "enabled": true,
+          "localPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-fp16",
+          "downloadState": "incomplete",
+          "downloadedBytes": 4471288,
+          "missingFiles": [
+            "model.safetensors"
+          ]
+        },
+        {
+          "id": "qwen3-asr-1.7b-fp16",
+          "displayName": "Qwen3-ASR-1.7B · FP16",
+          "family": "Qwen3-ASR",
+          "kind": "asr",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ASR-1.7B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B"
+          },
+          "revision": "7278e1e70fe206f11671096ffdd38061171dd6e5",
+          "precision": "FP16",
+          "runtime": {
+            "name": "mlx-qwen3-asr",
+            "version": "0.3.5"
+          },
+          "roles": [
+            "file",
+            "high-accuracy"
+          ],
+          "languages": [
+            "Chinese",
+            "Wu Chinese",
+            "English",
+            "Japanese",
+            "Korean"
+          ],
+          "supportsStreaming": true,
+          "supportsTimestamps": false,
+          "expectedDownloadBytes": 4703055333,
+          "localDirectory": "qwen3-asr-1.7b-fp16",
+          "validationState": "unverified",
+          "enabled": false,
+          "localPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-fp16",
+          "downloadState": "not_downloaded",
+          "downloadedBytes": 0,
+          "missingFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model-00001-of-00002.safetensors",
+            "model-00002-of-00002.safetensors",
+            "model.safetensors.index.json",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ]
+        },
+        {
+          "id": "qwen3-forced-aligner-0.6b-fp16",
+          "displayName": "Qwen3-ForcedAligner-0.6B · FP16",
+          "family": "Qwen3-ForcedAligner",
+          "kind": "aligner",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ForcedAligner-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B"
+          },
+          "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+          "precision": "FP16",
+          "runtime": {
+            "name": "mlx-qwen3-asr",
+            "version": "0.3.5"
+          },
+          "roles": [
+            "word-timestamps",
+            "subtitle-export"
+          ],
+          "languages": [
+            "Chinese",
+            "Wu Chinese",
+            "English",
+            "Japanese",
+            "Korean"
+          ],
+          "supportsStreaming": false,
+          "supportsTimestamps": true,
+          "expectedDownloadBytes": 1840013484,
+          "localDirectory": "qwen3-forced-aligner-0.6b-fp16",
+          "validationState": "smoke_passed",
+          "enabled": false,
+          "localPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-forced-aligner-0.6b-fp16",
+          "downloadState": "incomplete",
+          "downloadedBytes": 4471229,
+          "missingFiles": [
+            "model.safetensors"
+          ]
+        }
+      ]
+    }
+  },
+  "shebangs": {
+    "mlx.distributed_config": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "tiny-agents": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "idna": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "cython": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "f2py": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "httpx": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "tqdm": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "huggingface-cli": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "cygdb": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "hf": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "mlx-qwen3-asr": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "numpy-config": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "cythonize": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "mlx.launch": "#!/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python"
+  },
+  "loadsModels": false,
+  "updatesDependencies": false
+}

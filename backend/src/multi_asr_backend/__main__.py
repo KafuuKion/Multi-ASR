@@ -20,12 +20,21 @@ from .diagnostics import build_doctor_result
 from .exporters import ExportError, write_exports
 from .karaoke import KaraokeCancelled, KaraokeError, render_karaoke_video, write_karaoke_export
 from .media_probe import MediaProbeError, build_file_probe_result
+from .playback import PlaybackCancelled, PlaybackError, prepare_playback
 from .model_catalog import build_model_list_result
 from .model_download import ModelDeleteError, ModelDownloadError, delete_model, download_model
 from .realtime import RealtimeError, run_realtime
 from .recording import RecordingCancelled, RecordingError, convert_recording
 from .transcription import TranscriptionCancelled, TranscriptionError, run_transcription
 from .waveform import WaveformError, extract_waveform
+
+
+def _add_audio_stream_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--audio-stream-index",
+        type=int,
+        help="Global ffprobe stream index; required for multiple audio tracks, optional for a single track",
+    )
 
 
 def _add_transcription_arguments(parser: argparse.ArgumentParser, *, worker: bool = False) -> None:
@@ -38,6 +47,7 @@ def _add_transcription_arguments(parser: argparse.ArgumentParser, *, worker: boo
     parser.add_argument("--start-seconds", type=float, default=0.0)
     parser.add_argument("--end-seconds", type=float)
     parser.add_argument("--language")
+    _add_audio_stream_argument(parser)
     parser.add_argument(
         "--chunk-seconds",
         type=float,
@@ -85,6 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     alignment_parser.add_argument("--start-seconds", type=float, default=0.0)
     alignment_parser.add_argument("--end-seconds", type=float)
+    _add_audio_stream_argument(alignment_parser)
     export_parser = subparsers.add_parser(
         "export.write",
         help="Export structured transcript data to text, subtitles, TSV, or JSON",
@@ -127,6 +138,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Inspect a local audio or video file without loading a model",
     )
     file_probe_parser.add_argument("path", help="Path to a local audio or video file")
+    playback_parser = subparsers.add_parser(
+        "media.prepare-playback",
+        help="Prepare a full-length PCM WAV of the selected audio stream for native playback",
+    )
+    playback_parser.add_argument("input", help="Path to a local audio or video file")
+    _add_audio_stream_argument(playback_parser)
+    playback_parser.add_argument("--output", required=True)
+    playback_parser.add_argument("--overwrite", action="store_true")
     waveform_parser = subparsers.add_parser(
         "waveform.extract",
         help="Extract a fixed-size normalized waveform without loading an ASR model",
@@ -135,6 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
     waveform_parser.add_argument("--samples", type=int, default=160)
     waveform_parser.add_argument("--start-seconds", type=float, default=0.0)
     waveform_parser.add_argument("--end-seconds", type=float)
+    _add_audio_stream_argument(waveform_parser)
     for command, hidden in (("realtime.start", False), ("_realtime.worker", True)):
         realtime_parser = subparsers.add_parser(
             command,
@@ -175,6 +195,8 @@ def _worker_command(args: argparse.Namespace, task_id: str, working_directory: P
         command.extend(["--end-seconds", str(args.end_seconds)])
     if args.language is not None:
         command.extend(["--language", args.language])
+    if args.audio_stream_index is not None:
+        command.extend(["--audio-stream-index", str(args.audio_stream_index)])
     return command
 
 
@@ -187,6 +209,7 @@ def _run_transcription_worker(args: argparse.Namespace) -> int:
             end_seconds=args.end_seconds,
             language=args.language,
             chunk_seconds=args.chunk_seconds,
+            audio_stream_index=args.audio_stream_index,
             task_id=args.task_id,
             working_directory=args.working_directory,
             emit=_write_event,
@@ -412,6 +435,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 model_id=args.model_id,
                 start_seconds=args.start_seconds,
                 end_seconds=args.end_seconds,
+                audio_stream_index=args.audio_stream_index,
                 emit=_write_event,
             )
             return 0
@@ -494,6 +518,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write_event(error.as_event())
             return 2
 
+    if args.command == "media.prepare-playback":
+        try:
+            _write_event(
+                prepare_playback(
+                    args.input,
+                    output=args.output,
+                    audio_stream_index=args.audio_stream_index,
+                    overwrite=args.overwrite,
+                )
+            )
+            return 0
+        except PlaybackCancelled as canceled:
+            _write_event(canceled.as_event())
+            return 130
+        except PlaybackError as error:
+            _write_event(error.as_event())
+            return 2
+
     if args.command == "waveform.extract":
         try:
             _write_event(
@@ -502,6 +544,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     sample_count=args.samples,
                     start_seconds=args.start_seconds,
                     end_seconds=args.end_seconds,
+                    audio_stream_index=args.audio_stream_index,
                 )
             )
             return 0

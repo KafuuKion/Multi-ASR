@@ -13,6 +13,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+backend/.runtime/
+__deprecated/backend-runtime/
 
 # Local configuration and secrets
 .kiro/settings/

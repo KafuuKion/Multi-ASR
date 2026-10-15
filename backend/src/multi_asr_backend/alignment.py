@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import PROTOCOL_VERSION
-from .media_probe import MediaProbeError, build_file_probe_result
+from .media_probe import MediaProbeError, build_file_probe_result, resolve_audio_stream
 from .model_catalog import build_model_list_result
 from .transcription import TranscriptionError, _extract_selection, _validate_range
 
@@ -77,6 +77,7 @@ def run_alignment(
     model_id: str = "qwen3-forced-aligner-0.6b-fp16",
     start_seconds: float = 0.0,
     end_seconds: float | None = None,
+    audio_stream_index: int | None = None,
     task_id: str | None = None,
     emit: EventWriter,
     alignment_runner: AlignmentRunner = _default_alignment_runner,
@@ -92,10 +93,10 @@ def run_alignment(
 
     try:
         probe = build_file_probe_result(path)
+        audio_stream = resolve_audio_stream(probe, path, audio_stream_index)
     except MediaProbeError as error:
         raise AlignmentError(error.code, error.message, error.path) from error
-    if probe["file"]["audioStreamCount"] < 1:
-        raise AlignmentError("no_audio_stream", "Input file has no audio stream.", path)
+    selected_audio_stream_index = audio_stream["index"]
     duration = probe["file"]["durationSeconds"]
     if duration is None:
         raise AlignmentError("invalid_range", "Media duration is unavailable.", path)
@@ -111,6 +112,7 @@ def run_alignment(
             "event": "alignment.started",
             "taskId": task_id,
             "sourcePath": str(path),
+            "audioStreamIndex": selected_audio_stream_index,
             "modelId": model_id,
             "startSeconds": start_seconds,
             "endSeconds": effective_end,
@@ -123,7 +125,7 @@ def run_alignment(
     try:
         with tempfile.TemporaryDirectory(prefix="multi-asr-align-") as directory:
             selection_path = Path(directory) / "selection.wav"
-            _extract_selection(path, selection_path, start_seconds, effective_end)
+            _extract_selection(path, selection_path, start_seconds, effective_end, selected_audio_stream_index)
             words = alignment_runner(
                 str(selection_path),
                 text,
@@ -153,6 +155,7 @@ def run_alignment(
         "event": "alignment.complete",
         "taskId": task_id,
         "modelId": model_id,
+        "audioStreamIndex": selected_audio_stream_index,
         "wordCount": len(words),
         "elapsedSeconds": time.monotonic() - started_at,
         "modelLoaded": True,

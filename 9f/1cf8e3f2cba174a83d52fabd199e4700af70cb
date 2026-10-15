@@ -1,0 +1,101 @@
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_fd7d0424d62056 433-452
+  s_ac3ce0cb4aa87b::t_1ef5d917b35371 352,354-355
+  s_ac3ce0cb4aa87b::t_4fa399fff339bd 453-462
+backend/python-runtime.json
+  s_ac3ce0cb4aa87b::t_3f557270b88983 1-11
+backend/src/multi_asr_backend/project_commands.py
+  s_ac3ce0cb4aa87b::t_425fcc4794bab9 208-215,218-223,225-230,238-248,250-275,707
+  s_ac3ce0cb4aa87b::t_48294db831c28c 624,627-628,636-653,661,667-668,670
+  s_ac3ce0cb4aa87b::t_833e1b224ecda7 12,353-382,385-422,462
+  s_ac3ce0cb4aa87b::t_271c7331121963 1-11,13-47,49-51,56-87,89-108,110-112,114-134,140-169,172-176,181-191,194-199,201-207,216-217,231-237,276-352,423-432,434-439,442-460,463,473-477,479-498,524-575,577-578,583-610,612-623,625-626,629-635,654-660,662-666,669,671-701,703-706,708-722
+  s_ac3ce0cb4aa87b::t_4d2587aacfbc48 52-55,88,109,580,611,702
+  s_ac3ce0cb4aa87b::t_1ca4ab8623292c 48,135-136,138,200,224,249,383-384,440-441
+  s_ac3ce0cb4aa87b::t_77dc69127068b9 137,139,464-472,499-523,576,579,581-582
+  s_ac3ce0cb4aa87b::t_bd70810afc0600 113,170-171,177-180,192-193,433,461,478
+backend/src/multi_asr_backend/__main__.py
+  s_ac3ce0cb4aa87b::t_09c12d4aa4c6f7 23,32-35,37-39,50,98,141-148,157,198-199,212,438,521-535,547
+  s_ac3ce0cb4aa87b::t_1ef5d917b35371 36,536-538
+tests/backend/test_transcription.py
+  s_ac3ce0cb4aa87b::t_3333ddd486cf8b 29,103,178,192,235,271,336
+scripts/multi-asr
+  s_ac3ce0cb4aa87b::t_366646c9468a58 1-11
+tests/backend/test_alignment.py
+  s_ac3ce0cb4aa87b::t_3333ddd486cf8b 30,77
+tests/backend/test_audio_streams.py
+  s_ac3ce0cb4aa87b::t_bf53cd60d4fb44 40-46,98
+  s_ac3ce0cb4aa87b::t_a47d3c14fb75cd 99-100
+  s_ac3ce0cb4aa87b::t_995a5ad7302584 1-39,47-97,101-173
+tests/backend/test_cli.py
+  s_ac3ce0cb4aa87b::t_1ca4ab8623292c 279-287
+  s_ac3ce0cb4aa87b::t_77dc69127068b9 182-206
+  s_ac3ce0cb4aa87b::t_48294db831c28c 288-303
+  s_ac3ce0cb4aa87b::t_bd70810afc0600 1-181,207-218,304-306
+  s_ac3ce0cb4aa87b::t_425fcc4794bab9 245-278
+  s_ac3ce0cb4aa87b::t_833e1b224ecda7 219-244
+backend/src/multi_asr_backend/cli.py
+  s_ac3ce0cb4aa87b::t_366646c9468a58 1-107,110-152,154-174,176-184
+  s_ac3ce0cb4aa87b::t_77dc69127068b9 108-109,153,175
+docs/BACKEND_PROTOCOL.md
+  s_ac3ce0cb4aa87b::t_fd7d0424d62056 313-324
+backend/src/multi_asr_backend/media_probe.py
+  s_ac3ce0cb4aa87b::t_20ba10ff58d03c 51,170-171
+  s_ac3ce0cb4aa87b::t_6fedb1821ef1ca 83-97
+  s_ac3ce0cb4aa87b::t_55d6d084d82562 109-122
+tests/backend/test_backend_runtime.py
+  s_ac3ce0cb4aa87b::t_5f840dd6f2e4db 1-91,93-173
+  s_ac3ce0cb4aa87b::t_d8dd066fafb015 92
+tests/backend/test_finite_inputs.py
+  s_ac3ce0cb4aa87b::t_3333ddd486cf8b 24
+data/results/python-runtime-verification-20261015.json
+  s_ac3ce0cb4aa87b::t_821ea188aa41d6 1-200
+backend/src/multi_asr_backend/transcription.py
+  s_ac3ce0cb4aa87b::t_55d6d084d82562 18,105,118,123-124,129,201,212,217-218,222-223,230
+scripts/bootstrap_backend.sh
+  s_ac3ce0cb4aa87b::t_6936f60a087799 7-13,18,24,26-29,33-48
+  s_ac3ce0cb4aa87b::t_a7cfc9cf26b112 14-17,19-20,22-23,25,30-31
+data/results/python-runtime-install-latest.json
+  s_ac3ce0cb4aa87b::t_bb0e3e93a39084 1-33
+docs/CLI.md
+  s_ac3ce0cb4aa87b::t_48294db831c28c 60-61
+  s_ac3ce0cb4aa87b::t_e9cfcb571ad602 1-51,54-59,62-66
+  s_ac3ce0cb4aa87b::t_833e1b224ecda7 52-53
+data/results/python-runtime-verification-latest.json
+  s_ac3ce0cb4aa87b::t_e1688471542815 1-200
+scripts/bootstrap_runtime.py
+  s_ac3ce0cb4aa87b::t_a7cfc9cf26b112 1-232
+tests/backend/test_waveform_cancel.py
+  s_ac3ce0cb4aa87b::t_a9ff4c036ec543 1-254
+backend/src/multi_asr_backend/playback.py
+  s_ac3ce0cb4aa87b::t_20ba10ff58d03c 135-139,161
+  s_ac3ce0cb4aa87b::t_aef00344dfde05 1-13,15-102,104-134,140-160,162-163
+  s_ac3ce0cb4aa87b::t_55d6d084d82562 14,103
+tests/backend/test_playback.py
+  s_ac3ce0cb4aa87b::t_bf53cd60d4fb44 116-120
+  s_ac3ce0cb4aa87b::t_1a7e20b3aad6f3 26
+  s_ac3ce0cb4aa87b::t_2c2085b302e660 1-25,27-115,121-204
+data/results/python-runtime-install-20261015.json
+  s_ac3ce0cb4aa87b::t_821ea188aa41d6 1-33
+.gitignore
+  s_ac3ce0cb4aa87b::t_3f557270b88983 16-17
+backend/src/multi_asr_backend/waveform.py
+  s_ac3ce0cb4aa87b::t_55d6d084d82562 17
+  s_ac3ce0cb4aa87b::t_a44e93987fbda8 7,9,12,66-96,106,117,142-150,152-183,204-239,243-253
+  s_ac3ce0cb4aa87b::t_a9ff4c036ec543 184-203,240-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.49-trip",
+  "base_commit_sha": "9f1cf8e3f2cba174a83d52fabd199e4700af70cb",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "generatedAt": "2026-10-15T13:34:03.384959+08:00",
+  "scope": "explicit model-free regression allowlist; source snapshot is not full test coverage",
+  "baseline": "407bcc18cba7680a73e02fe0fb52c28881b32826",
+  "sourceRevision": "623a4e81a00849db3d5de962fbc78cd3d4ae9f02",
+  "workingTree": "",
+  "reports": [
+    {
+      "path": "data/results/lightweight-check-20261015-132600.json",
+      "sha256": "2130cb30a3788563e65628a52caab991f468f7fd53754200a0e92dca1dbd2594",
+      "sourceRevision": "345ddf7ee482dcc393cf4962b28000922fc7d8a0",
+      "checks": [
+        {
+          "name": "backend-process-and-output-regressions",
+          "status": "passed",
+          "testCount": 115,
+          "elapsedSeconds": 2.485,
+          "timeoutSeconds": 30
+        }
+      ]
+    },
+    {
+      "path": "data/results/lightweight-check-20261015-133138.json",
+      "sha256": "07ea399b61defad7cc5aa722efa40413c8b67278a62dfbfd600f9ae6132a3a73",
+      "sourceRevision": "9f1cf8e3f2cba174a83d52fabd199e4700af70cb",
+      "checks": [
+        {
+          "name": "swift-model-free-regressions",
+          "status": "passed",
+          "testCount": 92,
+          "elapsedSeconds": 7.098,
+          "timeoutSeconds": 120
+        }
+      ]
+    }
+  ],
+  "totalTestCount": 207,
+  "totalElapsedSeconds": 9.583,
+  "loadsModels": false,
+  "downloadsModelWeights": false,
+  "launchesApp": false,
+  "usesRealMicrophone": false,
+  "encodesRealMedia": false,
+  "operatesScreen": false,
+  "releaseBundleUpdated": false,
+  "releaseBundleSourceRevision": "d97cf6467934",
+  "sourceSHA256": {
+    ".gitignore": "63c5cb18e84ae0dd45499f8b62f2896d7ad738a2a9cb9325252bc7a0d242d4a2",
+    "app/Sources/MultiASRApp/AppPreferences.swift": "dd66b2d9257fb4552e59cc71148e82d16b5c55d0735870efd3b4f1b99619806c",
+    "app/Sources/MultiASRApp/AppRuntime.swift": "6bcf3680369a4fe6330048c8a75a12351aac9aeaf2c5a41a327a4b2ce47aa989",
+    "app/Sources/MultiASRApp/AppViewModel.swift": "9c4e9d6c1a0bf301971a187e2b72ed459d347a95a3832557bc22671b793bb180",
+    "app/Sources/MultiASRApp/ContentView.swift": "fffb0c9f3796c8994518e7d7b22270b75be83bcccd1f1552be2d9326a3ccba99",
+    "app/Sources/MultiASRApp/KaraokeWorkspaceView.swift": "6626c06bbc4195c6da55ee862b2a26508eb98d929197361ee464ba99082e2e53",
+    "app/Sources/MultiASRApp/MediaAudioTrack.swift": "46683a6fbacd6e157837e783b6fb42dffd83750e822a987a50be6473c32ec204",
+    "app/Sources/MultiASRApp/MemoryPressureMonitor.swift": "513964a40ccf3f4f2332fc6789a7f77ca21f4875f755ecb5ffed0e30c0abbac1",
+    "app/Sources/MultiASRApp/MenuBarController.swift": "8e5228ecdb0f6a4f0bb703c53d9f2ab367319ed64d27b3b3b92b96821c275c9c",
+    "app/Sources/MultiASRApp/ModelSelectionControls.swift": "3f5de03bcda454faaf04208354e0ad143d28f1a08b245f85d6c8e4509c72c62e",
+    "app/Sources/MultiASRApp/ModelSelectionPolicy.swift": "d1bc700e8541d6267c9c4fd786589475a170f7eeed95daa0d2061e805ad922eb",
+    "app/Sources/MultiASRApp/ModelTaskCoordinator.swift": "ea447b5e9737a241a85deb42506e328856fe603bb62a75be32a0fd7ef51f46f4",
+    "app/Sources/MultiASRApp/PlaybackAssetLoader.swift": "36306192ad2617d9989e59dfa893e1a64377f9957f0d389be8d69f1a0d9f6080",
+    "app/Sources/MultiASRApp/PlaybackController.swift": "95d699d196489a2e6123c866c5e4769e732c7475d3b0ca330ba35db59be3c95a",
+    "app/Sources/MultiASRApp/PlaybackPreparation.swift": "511ae2573c3151eb7fc59d914d32234089a5800067df67bc12fcb4737e231575",
+    "app/Sources/MultiASRApp/ProjectDocument.swift": "a77254d9508ace09300ef8f077ba9726399668c8785b772ba83442e0419dbcf0",
+    "app/Sources/MultiASRApp/RealtimeViewModel.swift": "503477e1cd303c0d0b40ca22933d9a1236350ea4bd8c75cbf14346c99237aa3b",
+    "app/Sources/MultiASRApp/SecondaryWorkspaceViews.swift": "fc7b682d5aa404d28372b25439be2ccecb670e83cc45887182dae62cfa8f62d9",
+    "app/Sources/MultiASRApp/TranscriptDocument.swift": "c7b3745bc1cf3e8be9919ea732f3c9bbd974aa09a1ead89275834c2b47763eb3",
+    "app/Sources/MultiASRApp/WaveformCache.swift": "cc19884995e4f7defb427548707552be7300f9d8d85ac37c8c6570a4dc94e9e9",
+    "app/Sources/MultiASRApp/WorkbenchProjectEditing.swift": "4de7368042b400f6f9d5f60c8966aa2f0098fc09b8bda27fe09534d7905bde73",
+    "app/Tests/MultiASRAppTests/AudioStreamSelectionTests.swift": "d563297aa2db312891fb82489d3ea3de45952101b4969f031fd343d25f17e54f",
+    "app/Tests/MultiASRAppTests/BackendClientTests.swift": "15463a1172aba772fd7cf1bb7aa738027e11809ba319192c5aea8b8e34164e19",
+    "app/Tests/MultiASRAppTests/BackendNumericValidationTests.swift": "dc44b83be56618b174e03b8aa07ebd6d4f64551915a9d953c84c98ad18c63203",
+    "app/Tests/MultiASRAppTests/BackendProcessLifecycleTests.swift": "7b9b2300f14a56d0b9468da6de7d27edce78c30d5aaf5bc91816fffa2c42f778",
+    "app/Tests/MultiASRAppTests/CLIProjectInterchangeTests.swift": "ae3e1bedb2fa282999868331a5a1768104bbeb77743248abdd4774a5a5556171",
+    "app/Tests/MultiASRAppTests/MediaImportRaceTests.swift": "8db6fce86fe936ec7c7946925f2f8fcacf84451f950825da58023894677024b1",
+    "app/Tests/MultiASRAppTests/ModelSelectionPolicyTests.swift": "74737b9425d74499014c5b0e4f471127e12f01f4d609d2398a9331fee25c09b2",
+    "app/Tests/MultiASRAppTests/ModelStartupPolicyTests.swift": "eed72546c6366f4400a7db13289a67f0ff97b63292a7012e524253e5c4d9d9c9",
+    "app/Tests/MultiASRAppTests/PlaybackPreparationTests.swift": "324a4fafdff77497a0c0ad7baf8cf93f59e4a103c931a70b0ea337a7187462e8",
+    "app/Tests/MultiASRAppTests/RealtimeRecordingTests.swift": "e8507bf068d8df546faf8bebe7a84fb652be0e2e359fb1233c357a480cbcb1fc",
+    "app/Tests/MultiASRAppTests/RevisionRestoreTests.swift": "0af2b870bc42c2e2d87de9ac378d83656a0d677daa645acc87ed76b3826cf392",
+    "app/Tests/MultiASRAppTests/TranscriptionLifecycleTests.swift": "74db5a7ec938b2e1abd47debc76e23a02c24eaa556dfa4683abdad9f2b7534e2",
+    "app/Tests/MultiASRAppTests/WorkbenchEditingTests.swift": "2394a17cf66f0da30d9ec35ff07630cc44118ac135821ae19716c07cb38e09ee",
+    "backend/python-runtime.json": "2772aab71a48c18eb8c7ac20c7aa9e96e1d3c03695c679e8c125a31160da0347",
+    "backend/src/multi_asr_backend/__main__.py": "5772a6185bd9ac959f60cdb03b7c6b440751d3ec331bd45088dbedbc119524b1",
+    "backend/src/multi_asr_backend/alignment.py": "9375eeaf192d51fdf8f0f84f884766fa55209759f0287d0d0f1b0ac06621f651",
+    "backend/src/multi_asr_backend/cli.py": "a1d0e2402d030f248842c933a1ec48ea37be566213bfaed974b52c84fbc5b42f",
+    "backend/src/multi_asr_backend/media_probe.py": "c7e8caf7612c086c26717743b4696c5244f13a82209ead5f657eb9668ca8d521",
+    "backend/src/multi_asr_backend/playback.py": "d7853041ee39d99e66eba54a47534c5260766a42f85998aac2903fa9040fc969",
+    "backend/src/multi_asr_backend/project_commands.py": "2c6962952e242694b4b147f364d7d58463484c9649102228ea6fb6ea91b415eb",
+    "backend/src/multi_asr_backend/transcription.py": "d91bc2b1736cc40beb8aeb694a97ca30658b06b343a548e2074dcb0f0b2d8431",
+    "backend/src/multi_asr_backend/waveform.py": "212e6fdec831b53119a354c484e32d6f107e0b016becf826e7736eda56f2bcb0",
+    "scripts/bootstrap_backend.sh": "618971102f94019e8a352df60b78ca6cb6384a4b9200495e08414a810643a263",
+    "scripts/bootstrap_runtime.py": "3fad978de824cd5ff6b2439fd6d8a75d8d6dade68601e1a9e3674a5079f49afd",
+    "scripts/multi-asr": "e34276cdbc92bc0cd85c005cbe33cec4d6dec7f2a62bc7571a0591513e4728a6",
+    "scripts/run_lightweight_checks.py": "f8ae643bef66aca87ccf165ab7294565ba869561a79df0f3a8279a232d561a2e",
+    "scripts/summarize_lightweight_checks.py": "fec2114be42b9de082fa0f1195154db39bbe72344b03589b1650e1619ae45dd1",
+    "tests/backend/test_alignment.py": "4c7d9065cf989ac6b56dddb37dce64cb650a691dbdf519843cac3d680cf1ccf4",
+    "tests/backend/test_audio_streams.py": "b72e9ecfa242fa336637c54dec53788b4fe5247b949d50133b1cd1eb4978f605",
+    "tests/backend/test_backend_runtime.py": "b4f8fb4d99c61cc9c46f520be172a08b86c28a3cd8ba54c697462eb31798674e",
+    "tests/backend/test_cli.py": "12192d89abe67a75043d3f32b826a28124b91a2028b2973e748b98be4e7cae51",
+    "tests/backend/test_finite_inputs.py": "ad4fa3a412de6d975b71c4e4428b942628b98d7d40751118ed6847283a6861dd",
+    "tests/backend/test_playback.py": "569e2dbc9f92f76f4cf78fb5e97fb10d3ab62fa5036ae08c3874a6db36e6b4c8",
+    "tests/backend/test_transcription.py": "87686d002e2b055181b49289ff29c100c6bf84e2aea5fb05649fb270a1a5ff29",
+    "tests/backend/test_waveform_cancel.py": "101917cf3a41590b869fa82df8543e75992b2b967342c1f82a967cf13232515a"
+  },
+  "runtimeEvidence": [
+    {
+      "path": "data/results/python-runtime-install-20261015.json",
+      "sha256": "15b1392f0dd6084d9b0a805c8f963a7813931a9c8e5a578b8a8effec8900422a"
+    },
+    {
+      "path": "data/results/python-runtime-verification-20261015.json",
+      "sha256": "d6a1eab10a544a2f598fab3e363d18a78477cc803d67e47d08701ee7f28bb949"
+    }
+  ],
+  "limits": [
+    "Real ASR and aligner weights are incomplete; no model invocation was attempted.",
+    "Low-memory weights and high-accuracy quality/resource validation remain pending.",
+    "Native interaction, real codecs/timeline synchronization, devices, long media and release acceptance remain pending."
+  ]
+}

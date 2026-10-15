@@ -241,7 +241,7 @@ struct KaraokeWorkspaceView: View {
 
     private var preview: some View {
         ZStack {
-            if hasVideoMedia {
+            if playback.hasVideo {
                 KaraokeVideoSurface(player: playback.previewPlayer)
                     .background(Color.black)
             } else {
@@ -264,7 +264,7 @@ struct KaraokeWorkspaceView: View {
                 .allowsHitTesting(false)
             VStack {
                 HStack {
-                    Text("画面与ワイプ预览")
+                    Text(playback.fallbackNotice ?? "画面与ワイプ预览")
                         .font(.caption.bold())
                         .padding(.horizontal, 9).padding(.vertical, 5)
                         .background(.black.opacity(0.55), in: .capsule)
@@ -847,11 +847,7 @@ struct KaraokeWorkspaceView: View {
     }
 
     private var hasVideoMedia: Bool {
-        guard let url = fileViewModel.importedURL else { return false }
-        if let type = try? url.resourceValues(forKeys: [.contentTypeKey]).contentType {
-            return type.conforms(to: .movie)
-        }
-        return UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) == true
+        fileViewModel.mediaVideoStreamCount > 0
     }
 
     private func nextLine(after id: String) -> KaraokeLine? {

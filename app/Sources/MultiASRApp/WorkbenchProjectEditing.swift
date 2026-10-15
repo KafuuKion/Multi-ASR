@@ -502,15 +502,20 @@ extension AppViewModel {
         guard let importedURL else {
             throw CocoaError(.fileNoSuchFile)
         }
+        let token = mediaImportToken
+        let audioStreamIndex = selectedAudioStreamIndex
         await saveWorkingCopy()
+        guard mediaImportToken == token else { throw CancellationError() }
         let structure = try await projectStructureSnapshot()
+        guard mediaImportToken == token, selectedAudioStreamIndex == audioStreamIndex else { throw CancellationError() }
         return ProjectDocument(
             id: documentID ?? UUID().uuidString,
             media: ProjectMediaReference(
                 path: importedURL.standardizedFileURL.path,
                 displayName: importedURL.lastPathComponent,
                 durationSeconds: mediaDurationSeconds,
-                fileIdentifier: nil
+                fileIdentifier: nil,
+                audioStreamIndex: audioStreamIndex
             ),
             language: segments.first?.language ?? "und",
             selection: ProjectSelection(
@@ -525,8 +530,19 @@ extension AppViewModel {
     }
 
     func importProjectDocument(_ project: ProjectDocument, mediaURL: URL) async throws {
-        importedURL = mediaURL
-        mediaDurationSeconds = project.media.durationSeconds ?? 0
+        let requestID = beginProjectImportRequest()
+        try await validateProjectMedia(mediaURL, audioStreamIndex: project.media.audioStreamIndex)
+        guard isCurrentProjectImportRequest(requestID) else { throw CancellationError() }
+        let mediaImport = importFile(mediaURL, audioStreamIndex: project.media.audioStreamIndex, projectImportRequestID: requestID)
+        await mediaImport.value
+        guard isCurrentProjectImportRequest(requestID), !mediaImport.isCancelled,
+              importedURL == mediaURL, mediaProbeReady else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        if let requestedIndex = project.media.audioStreamIndex,
+           selectedAudioStreamIndex != requestedIndex {
+            throw PlaybackAssetError.invalidAudioSelection
+        }
         selectionStart = Self.formatTimestamp(project.selection.startSeconds ?? 0)
         selectionEnd = Self.formatTimestamp(
             project.selection.endSeconds ?? project.media.durationSeconds ?? 0
@@ -557,22 +573,22 @@ extension AppViewModel {
         taskState = "工程已载入"
         progress = segments.isEmpty ? 0 : 1
         guard let store else { return }
-        let stored = try await store.openDocument(
-            url: mediaURL,
-            durationSeconds: project.media.durationSeconds ?? 0
-        )
-        documentID = stored.id
+        guard let targetDocumentID = documentID else { throw CocoaError(.fileReadUnknown) }
         try await store.replaceStructure(
-            documentID: stored.id,
+            documentID: targetDocumentID,
             structure: TranscriptStructure(
                 paragraphs: project.paragraphs,
                 sentences: project.sentences,
                 words: project.words ?? []
             )
         )
+        guard isCurrentProjectImportRequest(requestID), documentID == targetDocumentID else {
+            throw CancellationError()
+        }
     }
 
     func applyTranscriptImport(_ payload: TranscriptImportPayload) async throws -> TranscriptStructure {
+        clearTranscriptionModelReference()
         guard let importedURL else { throw CocoaError(.fileNoSuchFile) }
         var structure = try await projectStructureSnapshot()
 

@@ -24,6 +24,7 @@ struct ProjectMediaReference: Codable, Equatable, Sendable {
     var displayName: String
     var durationSeconds: Double?
     var fileIdentifier: String?
+    var audioStreamIndex: Int? = nil
 }
 
 struct ProjectSelection: Codable, Equatable, Sendable {

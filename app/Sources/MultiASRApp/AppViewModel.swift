@@ -59,12 +59,19 @@ final class AppViewModel: ObservableObject {
     @Published var mediaDurationSeconds = 0.0
     @Published private(set) var mediaAudioStreamCount = 0
     @Published private(set) var mediaVideoStreamCount = 0
+    @Published private(set) var mediaProbeReady = false
+    @Published private(set) var audioTracks: [MediaAudioTrack] = []
+    @Published private(set) var selectedAudioStreamIndex: Int?
+    @Published private(set) var isChangingAudioStream = false
+    @Published private(set) var audioStreamStatus = "尚未选择音轨"
     @Published var selectionStart = "00:00:00.000"
     @Published var selectionEnd = "00:00:00.000"
     @Published var segments: [TranscriptSegment] = []
     @Published private(set) var activeSegmentID: String?
     @Published var models: [ASRModel] = []
     @Published var selectedModelID = "qwen3-asr-0.6b-fp16"
+    @Published var modelMemoryPressure = ModelMemoryPressureLevel.unknown
+    private(set) var transcriptionModelID: String?
     @Published var taskState = "等待文件"
     @Published var progress = 0.0
     @Published private(set) var waveformSamples: [Double] = []
@@ -109,6 +116,9 @@ final class AppViewModel: ObservableObject {
     private var mediaImportRequestID = UUID()
     private var mediaImportTask: Task<Void, Never>?
     private var mediaImportInvocation: BackendInvocation?
+    private var requestedAudioStreamIndex: Int?
+    private var audioSelectionGeneration = 0
+    private var projectImportRequestID = UUID()
     private var cancellationRequested = false
     private var pendingTextEditSnapshot: TranscriptEditSnapshot?
     private var immediateEditSnapshot: TranscriptEditSnapshot?
@@ -197,12 +207,67 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func beginProjectImportRequest() -> UUID {
+        projectImportRequestID = UUID()
+        return projectImportRequestID
+    }
+
+    func isCurrentProjectImportRequest(_ requestID: UUID) -> Bool {
+        !Task.isCancelled && projectImportRequestID == requestID
+    }
+
+    var mediaImportToken: UUID { mediaImportRequestID }
+
+    func validateProjectMedia(_ url: URL, audioStreamIndex: Int?) async throws {
+        guard let backend else { throw BackendClientError.configurationMissing }
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        let invocation = backend.start(arguments: ["file.probe", url.path])
+        try await withTaskCancellationHandler {
+            do {
+                var receivedProbe = false
+                for try await message in invocation.events {
+                    try Task.checkCancellation()
+                    if message.event == "file.probe.result", let file = message["file"]?.objectValue {
+                        guard file["durationSeconds"]?.doubleValue != nil else {
+                            throw PlaybackPreparationError.failed("工程媒体未返回有效时长。")
+                        }
+                        guard (file["audioStreamCount"]?.intValue ?? 0) > 0
+                            || (file["videoStreamCount"]?.intValue ?? 0) > 0 else {
+                            throw PlaybackPreparationError.failed("工程媒体不包含可读取的音频或视频。")
+                        }
+                        if let audioStreamIndex,
+                           !MediaAudioTrack.decode(message).contains(where: { $0.index == audioStreamIndex }) {
+                            throw PlaybackAssetError.invalidAudioSelection
+                        }
+                        receivedProbe = true
+                    } else if message.event.hasSuffix(".error") {
+                        throw PlaybackPreparationError.failed(message.errorMessage ?? "工程媒体无法读取。")
+                    }
+                }
+                await invocation.waitUntilExit()
+                try Task.checkCancellation()
+                guard receivedProbe else { throw PlaybackPreparationError.failed("工程媒体检查未返回结果。") }
+            } catch {
+                invocation.cancel()
+                await invocation.waitUntilExit()
+                throw error
+            }
+        } onCancel: {
+            invocation.cancel()
+        }
+    }
+
     @discardableResult
-    func importFile(_ url: URL) -> Task<Void, Never> {
+    func importFile(_ url: URL, audioStreamIndex: Int? = nil, projectImportRequestID: UUID? = nil) -> Task<Void, Never> {
+        if projectImportRequestID == nil { self.projectImportRequestID = UUID() }
         mediaImportTask?.cancel()
         mediaImportInvocation?.cancel()
         let requestID = UUID()
         mediaImportRequestID = requestID
+        requestedAudioStreamIndex = audioStreamIndex
+        audioSelectionGeneration += 1
+        isChangingAudioStream = false
         resetTranscriptUndoHistory()
         autosaveTask?.cancel()
         revisionTask?.cancel()
@@ -210,10 +275,15 @@ final class AppViewModel: ObservableObject {
         waveformInvocation?.cancel()
         waveformRequestGeneration += 1
         importedURL = url
+        transcriptionModelID = nil
         documentID = nil
         mediaDurationSeconds = 0
         mediaAudioStreamCount = 0
         mediaVideoStreamCount = 0
+        mediaProbeReady = false
+        audioTracks = []
+        selectedAudioStreamIndex = nil
+        audioStreamStatus = "正在读取音轨"
         selectionStart = Self.formatTimestamp(0)
         selectionEnd = "读取时长中"
         segments = []
@@ -255,7 +325,7 @@ final class AppViewModel: ObservableObject {
                 if message.event == "model.list.result" {
                     models = message["models"]?.arrayValue?.compactMap(Self.decodeModel) ?? []
                     if !models.contains(where: { $0.id == selectedModelID && $0.isAvailable }) {
-                        selectedModelID = models.first(where: \.isAvailable)?.id ?? ""
+                        selectedModelID = models.first(where: { $0.kind == "asr" && $0.isAvailable })?.id ?? models.first(where: { $0.kind == "asr" })?.id ?? ""
                     }
                 } else if message.event.hasSuffix(".error") {
                     errorMessage = message.errorMessage ?? "读取模型目录失败。"
@@ -370,8 +440,18 @@ final class AppViewModel: ObservableObject {
         selectionEnd = Self.formatTimestamp(min(max(seconds, lowerBound), upperBound))
     }
 
-    func startTranscription(preserveCurrentResults: Bool = true) {
+    func startTranscription(preserveCurrentResults: Bool = true, confirmedModelID: String? = nil) {
         guard let backend, let importedURL else { return }
+        guard mediaProbeReady, !isChangingAudioStream, let taskAudioStreamIndex = selectedAudioStreamIndex else {
+            errorMessage = mediaAudioStreamCount == 0 ? "此媒体不包含可转录的音轨。" : "请先选择要转录的音轨。"
+            return
+        }
+        let selection = modelSelection
+        guard let taskModelID = selection.modelID,
+              selection.canStart || (selection.requiresConfirmation && confirmedModelID == taskModelID) else {
+            errorMessage = selection.reason ?? "当前模型不可用。"
+            return
+        }
         guard let start = Self.parseTimestamp(selectionStart),
               let end = Self.parseTimestamp(selectionEnd),
               start >= 0, end > start,
@@ -388,6 +468,7 @@ final class AppViewModel: ObservableObject {
         revisionTask?.cancel()
         cancellationRequested = false
         let shouldAutoGenerateWordTimings = preferences.autoGenerateWordTimings
+        transcriptionModelID = taskModelID
         isWorking = true
         progress = 0
         taskState = "正在准备后端"
@@ -439,11 +520,17 @@ final class AppViewModel: ObservableObject {
             do {
                 let arguments = [
                     "transcription.start", importedURL.path,
-                    "--model-id", selectedModelID,
+                    "--model-id", taskModelID,
+                    "--audio-stream-index", String(taskAudioStreamIndex),
                     "--start-seconds", String(start),
                     "--end-seconds", String(end),
                     "--chunk-seconds", "30",
                 ]
+                if let reason = ModelSelectionPolicy.launchBlockReason(modelID: taskModelID, models: models, pressure: modelMemoryPressure) {
+                    taskState = "转录未启动"
+                    errorMessage = reason
+                    return
+                }
                 let invocation = backend.start(arguments: arguments)
                 startedInvocation = invocation
                 transcriptionInvocation = invocation
@@ -484,7 +571,8 @@ final class AppViewModel: ObservableObject {
     }
 
     func startAlignment() {
-        guard canAlign, let backend, let importedURL else { return }
+        guard canAlign, let backend, let importedURL,
+              let taskAudioStreamIndex = selectedAudioStreamIndex else { return }
         guard modelTasks.acquire(.alignment) else {
             errorMessage = "另一个模型任务正在运行，请先结束后再生成字词时间。"
             return
@@ -511,6 +599,7 @@ final class AppViewModel: ObservableObject {
                 var alignmentCompleted = false
                 let arguments = [
                     "alignment.start", importedURL.path,
+                    "--audio-stream-index", String(taskAudioStreamIndex),
                     "--text", fullTranscriptText,
                     "--language", language,
                     "--start-seconds", String(parsedSelectionStart),
@@ -551,7 +640,8 @@ final class AppViewModel: ObservableObject {
     }
 
     func exportTranscript(_ request: TranscriptExportRequest) {
-        guard let backend, let importedURL, !segments.isEmpty, !isExporting else { return }
+        guard let backend, let importedURL, !segments.isEmpty, !isExporting,
+              !isWorking, !isAligning, !isChangingAudioStream else { return }
         let exportableWords = words.filter { $0.timingState == .aligned || $0.timingState == .manual }
         guard request.format != .tsv || !exportableWords.isEmpty else {
             errorMessage = "TSV 需要先生成真实字词时间。"
@@ -581,7 +671,8 @@ final class AppViewModel: ObservableObject {
                 let inputURL = inputDirectory.appending(path: "\(baseName).json")
                 let document = TranscriptExportDocument(
                     sourcePath: importedURL.path,
-                    modelID: selectedModelID,
+                    modelID: transcriptionModelID,
+                    audioStreamIndex: selectedAudioStreamIndex,
                     selectionStartSeconds: parsedSelectionStart,
                     selectionEndSeconds: parsedSelectionEnd,
                     segments: segments,
@@ -821,6 +912,7 @@ final class AppViewModel: ObservableObject {
                     revisionID: revision.id
                 )
                 guard self.documentID == documentID else { return }
+                transcriptionModelID = nil
                 segments = restored.structure.paragraphs.map { paragraph in
                     TranscriptSegment(
                         id: paragraph.id,
@@ -875,8 +967,16 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func clearTranscriptionModelReference() {
+        transcriptionModelID = nil
+    }
+
+    var modelSelection: ModelSelectionPolicy.SelectionResult {
+        ModelSelectionPolicy.resolve(mode: preferences.fileModelSelectionMode, models: models, usage: .file, pressure: modelMemoryPressure, manualModelID: selectedModelID)
+    }
+
     var selectedModel: ASRModel? {
-        models.first(where: { $0.id == selectedModelID })
+        models.first(where: { $0.id == modelSelection.modelID })
     }
 
     var activeSegment: TranscriptSegment? {
@@ -885,7 +985,8 @@ final class AppViewModel: ObservableObject {
     }
 
     var canTranscribe: Bool {
-        importedURL != nil && selectedModel?.isAvailable == true && !isWorking
+        importedURL != nil && mediaProbeReady && selectedAudioTrack != nil && !isChangingAudioStream
+            && (modelSelection.canStart || modelSelection.requiresConfirmation) && !isWorking
             && !isAligning && !isExporting && documentID != nil && modelTasks.isIdle
             && waveformState != "正在读取波形"
     }
@@ -894,8 +995,115 @@ final class AppViewModel: ObservableObject {
         let alignerAvailable = models.contains {
             $0.id == "qwen3-forced-aligner-0.6b-fp16" && $0.isAvailable
         }
-        return importedURL != nil && !segments.isEmpty && alignerAvailable
+        return importedURL != nil && mediaProbeReady && selectedAudioTrack != nil && !isChangingAudioStream
+            && !segments.isEmpty && alignerAvailable
             && !isWorking && !isAligning && !isExporting && modelTasks.isIdle
+    }
+
+    var selectedAudioTrack: MediaAudioTrack? {
+        audioTracks.first { $0.index == selectedAudioStreamIndex }
+    }
+
+    var audioTrackSelectionRequired: Bool {
+        mediaAudioStreamCount > 0 && selectedAudioTrack == nil
+    }
+
+    var canChangeAudioStream: Bool {
+        mediaProbeReady && !isWorking && !isAligning && !isExporting && !isChangingAudioStream
+    }
+
+    @discardableResult
+    func selectAudioStream(_ index: Int?) -> Bool {
+        guard canChangeAudioStream else { return false }
+        guard index == nil || audioTracks.contains(where: { $0.index == index }) else {
+            errorMessage = "所选音轨不存在，请重新选择。"
+            return false
+        }
+        guard selectedAudioStreamIndex != index else { return true }
+        guard let url = importedURL, let backend else { return false }
+        let documentSnapshot = documentID
+        let importID = mediaImportRequestID
+        audioSelectionGeneration += 1
+        let generation = audioSelectionGeneration
+        isChangingAudioStream = true
+        autosaveTask?.cancel()
+        revisionTask?.cancel()
+        waveformTask?.cancel()
+        waveformInvocation?.cancel()
+        mediaImportInvocation?.cancel()
+        waveformRequestGeneration += 1
+        Task {
+            defer {
+                if generation == audioSelectionGeneration { isChangingAudioStream = false }
+            }
+            do {
+                if !segments.isEmpty, let store, let documentSnapshot {
+                    let before = try await projectStructureSnapshot()
+                    guard generation == audioSelectionGeneration, documentID == documentSnapshot,
+                          isCurrentMediaImport(url, requestID: importID) else { return }
+                    _ = try await store.createRevision(
+                        documentID: documentSnapshot,
+                        segments: segments,
+                        reason: "更换音轨前"
+                    )
+                    guard generation == audioSelectionGeneration, documentID == documentSnapshot,
+                          isCurrentMediaImport(url, requestID: importID) else { return }
+                    var invalidated = before
+                    invalidated.words = []
+                    for offset in invalidated.sentences.indices {
+                        invalidated.sentences[offset].boundary = .unresolved
+                    }
+                    for offset in invalidated.paragraphs.indices {
+                        invalidated.paragraphs[offset].boundary.state = .stale
+                    }
+                    try await store.replaceStructure(documentID: documentSnapshot, structure: invalidated)
+                    guard generation == audioSelectionGeneration, documentID == documentSnapshot,
+                          isCurrentMediaImport(url, requestID: importID) else { return }
+                    revisions = try await store.loadRevisions(documentID: documentSnapshot)
+                    guard generation == audioSelectionGeneration, documentID == documentSnapshot,
+                          isCurrentMediaImport(url, requestID: importID) else { return }
+                    sentenceBoundaries = Dictionary(uniqueKeysWithValues: invalidated.sentences.map { ($0.id, $0.boundary) })
+                } else {
+                    sentenceBoundaries = [:]
+                }
+                selectedAudioStreamIndex = index
+                requestedAudioStreamIndex = index
+                errorMessage = nil
+                clearTranscriptionModelReference()
+                words = []
+                for offset in segments.indices { segments[offset].timingState = .stale }
+                if !segments.isEmpty {
+                    hasUserEdits = true
+                    alignmentState = "音轨已更换，当前正文需重新对齐"
+                    audioStreamStatus = "音轨已更换，保留当前正文，原字词时间已清除。"
+                } else {
+                    audioStreamStatus = selectedAudioTrack?.label ?? "请选择音轨"
+                }
+                waveformSamples = []
+                overviewWaveformSamples = []
+                waveformPeakAmplitude = 0
+                overviewWaveformPeakAmplitude = 0
+                waveformRangeStart = 0
+                waveformRangeEnd = 0
+                waveformState = index == nil ? "请选择音轨" : "正在读取波形"
+                taskState = index == nil ? "请选择音轨" : "正在读取波形"
+                resetTranscriptUndoHistory()
+                await saveWorkingCopy()
+                guard generation == audioSelectionGeneration,
+                      isCurrentMediaImport(url, requestID: importID) else { return }
+                if index != nil {
+                    await loadWaveform(url, backend: backend, requestID: importID)
+                    guard generation == audioSelectionGeneration,
+                          isCurrentMediaImport(url, requestID: importID) else { return }
+                    taskState = "准备就绪"
+                }
+            } catch {
+                guard generation == audioSelectionGeneration,
+                      isCurrentMediaImport(url, requestID: importID) else { return }
+                errorMessage = "更换音轨失败：\(error.localizedDescription)"
+            }
+        }
+        return true
     }
 
     var fullTranscriptText: String {
@@ -939,6 +1147,23 @@ final class AppViewModel: ObservableObject {
                     mediaDurationSeconds = duration
                     mediaAudioStreamCount = file["audioStreamCount"]?.intValue ?? 0
                     mediaVideoStreamCount = file["videoStreamCount"]?.intValue ?? 0
+                    audioTracks = MediaAudioTrack.decode(message)
+                    if let requestedAudioStreamIndex,
+                       audioTracks.contains(where: { $0.index == requestedAudioStreamIndex }) {
+                        selectedAudioStreamIndex = requestedAudioStreamIndex
+                    } else if requestedAudioStreamIndex == nil, mediaAudioStreamCount == 1, audioTracks.count == 1 {
+                        selectedAudioStreamIndex = audioTracks[0].index
+                    } else {
+                        selectedAudioStreamIndex = nil
+                    }
+                    if requestedAudioStreamIndex != nil, selectedAudioStreamIndex == nil {
+                        audioStreamStatus = "工程中保存的音轨不存在，请重新选择音轨。"
+                        errorMessage = audioStreamStatus
+                    } else if mediaAudioStreamCount == 0 {
+                        audioStreamStatus = "此媒体不包含音轨，可查看视频画面。"
+                    } else {
+                        audioStreamStatus = selectedAudioTrack?.label ?? "此媒体包含多条音轨，请先选择。"
+                    }
                     selectionEnd = Self.formatTimestamp(duration)
                     if let store {
                         let stored = try await store.openDocument(url: url, durationSeconds: duration)
@@ -958,9 +1183,12 @@ final class AppViewModel: ObservableObject {
                     } else {
                         saveState = "保存不可用"
                     }
+                    mediaProbeReady = true
                     taskState = "正在读取波形"
                     probeSucceeded = true
                 } else if message.event.hasSuffix(".error") {
+                    mediaProbeReady = false
+                    probeSucceeded = false
                     taskState = "文件不可用"
                     saveState = "未保存"
                     errorMessage = message.errorMessage ?? "无法读取媒体文件。"
@@ -976,6 +1204,7 @@ final class AppViewModel: ObservableObject {
             }
         } catch {
             guard isCurrentMediaImport(url, requestID: requestID) else { return }
+            mediaProbeReady = false
             taskState = "文件不可用"
             saveState = "未保存"
             errorMessage = error.localizedDescription
@@ -984,15 +1213,38 @@ final class AppViewModel: ObservableObject {
 
     private func loadWaveform(_ url: URL, backend: BackendClient, requestID: UUID) async {
         guard isCurrentMediaImport(url, requestID: requestID) else { return }
+        guard let audioStreamIndex = selectedAudioStreamIndex else {
+            waveformState = mediaAudioStreamCount == 0 ? "此媒体没有音轨" : "请选择音轨"
+            taskState = waveformState
+            return
+        }
+        let waveformGeneration = waveformRequestGeneration
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         let sampleCount = Self.waveformSampleCount(forDuration: mediaDurationSeconds)
+        if let cached = waveformCache.entry(
+            for: url, start: 0, end: mediaDurationSeconds,
+            sampleCount: sampleCount, audioStreamIndex: audioStreamIndex
+        ) {
+            applyWaveformCacheEntry(cached)
+            overviewWaveformSamples = cached.samples
+            overviewWaveformPeakAmplitude = cached.peakAmplitude
+            return
+        }
         let invocation = backend.start(
-            arguments: ["waveform.extract", url.path, "--samples", String(sampleCount)]
+            arguments: ["waveform.extract", url.path, "--samples", String(sampleCount),
+                        "--audio-stream-index", String(audioStreamIndex)]
         )
-        mediaImportInvocation = invocation
+        if isChangingAudioStream {
+            waveformInvocation = invocation
+        } else {
+            mediaImportInvocation = invocation
+        }
         let overviewTimeout = min(120.0, max(30.0, mediaDurationSeconds / 360.0))
         let timeout = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(overviewTimeout))
             guard !Task.isCancelled, let self, isCurrentMediaImport(url, requestID: requestID),
+                  waveformGeneration == waveformRequestGeneration,
                   waveformState == "正在读取波形" else { return }
             waveformSamples = []
             waveformState = "波形读取超时"
@@ -1002,7 +1254,12 @@ final class AppViewModel: ObservableObject {
 
         do {
             for try await message in invocation.events {
-                guard isCurrentMediaImport(url, requestID: requestID) else { return }
+                guard isCurrentMediaImport(url, requestID: requestID),
+                      waveformGeneration == waveformRequestGeneration,
+                      selectedAudioStreamIndex == audioStreamIndex else {
+                    invocation.cancel()
+                    break
+                }
                 if message.event == "waveform.result" {
                     let samples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? []
                     let peak = message["peakAmplitude"]?.doubleValue ?? 0
@@ -1019,7 +1276,8 @@ final class AppViewModel: ObservableObject {
                         end: waveformRangeEnd,
                         sampleCount: waveformSamples.count,
                         peakAmplitude: peak,
-                        samples: samples
+                        samples: samples,
+                        audioStreamIndex: audioStreamIndex
                     )
                 } else if message.event == "waveform.error" {
                     waveformSamples = []
@@ -1027,13 +1285,18 @@ final class AppViewModel: ObservableObject {
                     errorMessage = message.errorMessage ?? "无法读取波形。"
                 }
             }
-            guard isCurrentMediaImport(url, requestID: requestID) else { return }
+            await invocation.waitUntilExit()
+            guard isCurrentMediaImport(url, requestID: requestID),
+                  waveformGeneration == waveformRequestGeneration else { return }
             if waveformState == "正在读取波形" {
                 waveformSamples = []
                 waveformState = "波形不可用"
             }
         } catch {
-            guard isCurrentMediaImport(url, requestID: requestID) else { return }
+            invocation.cancel()
+            await invocation.waitUntilExit()
+            guard isCurrentMediaImport(url, requestID: requestID),
+                  waveformGeneration == waveformRequestGeneration else { return }
             if waveformState == "正在读取波形" {
                 waveformSamples = []
                 waveformState = "波形不可用"
@@ -1048,6 +1311,8 @@ final class AppViewModel: ObservableObject {
         sampleCount: Int
     ) {
         guard let backend, let url = importedURL,
+              mediaProbeReady, let audioStreamIndex = selectedAudioStreamIndex,
+              startSeconds.isFinite, endSeconds.isFinite,
               endSeconds > startSeconds,
               waveformState != "正在读取波形" else { return }
         let safeSampleCount = min(32_768, max(160, sampleCount))
@@ -1064,7 +1329,8 @@ final class AppViewModel: ObservableObject {
             for: url,
             start: startSeconds,
             end: endSeconds,
-            sampleCount: safeSampleCount
+            sampleCount: safeSampleCount,
+            audioStreamIndex: audioStreamIndex
         ) {
             applyWaveformCacheEntry(cached)
             return
@@ -1078,21 +1344,22 @@ final class AppViewModel: ObservableObject {
         let requestStart = max(0, startSeconds - padding)
         let requestEnd = min(mediaDurationSeconds, endSeconds + padding)
         let requestScale = (requestEnd - requestStart) / desiredDuration
-        let requestedSamples = min(
-            32_768,
-            max(safeSampleCount, Int((Double(safeSampleCount) * requestScale).rounded(.up)))
-        )
+        let requestedDensity = Double(safeSampleCount) * requestScale
+        let boundedSamples = requestedDensity.isFinite
+            ? min(32_768.0, max(Double(safeSampleCount), requestedDensity)) : 32_768.0
+        let requestedSamples = Int(boundedSamples.rounded(.up))
 
         waveformTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(35))
             guard !Task.isCancelled, let self,
                   generation == waveformRequestGeneration,
-                  importedURL == url else { return }
+                  importedURL == url, selectedAudioStreamIndex == audioStreamIndex else { return }
             if let cached = waveformCache.entry(
                 for: url,
                 start: startSeconds,
                 end: endSeconds,
-                sampleCount: safeSampleCount
+                sampleCount: safeSampleCount,
+                audioStreamIndex: audioStreamIndex
             ) {
                 applyWaveformCacheEntry(cached)
                 return
@@ -1102,6 +1369,7 @@ final class AppViewModel: ObservableObject {
             let invocation = backend.start(
                 arguments: [
                     "waveform.extract", url.path,
+                    "--audio-stream-index", String(audioStreamIndex),
                     "--samples", String(requestedSamples),
                     "--start-seconds", String(requestStart),
                     "--end-seconds", String(requestEnd),
@@ -1123,7 +1391,8 @@ final class AppViewModel: ObservableObject {
             }
             do {
                 for try await message in invocation.events {
-                    guard generation == waveformRequestGeneration else { return }
+                    guard generation == waveformRequestGeneration,
+                          selectedAudioStreamIndex == audioStreamIndex else { return }
                     if message.event == "waveform.result" {
                         let samples = message["samples"]?.arrayValue?.compactMap(\.doubleValue) ?? waveformSamples
                         let peak = message["peakAmplitude"]?.doubleValue ?? waveformPeakAmplitude
@@ -1141,7 +1410,8 @@ final class AppViewModel: ObservableObject {
                             end: actualEnd,
                             sampleCount: actualCount,
                             peakAmplitude: peak,
-                            samples: samples
+                            samples: samples,
+                            audioStreamIndex: audioStreamIndex
                         )
                     } else if message.event == "waveform.error" {
                         errorMessage = message.errorMessage ?? "无法细化当前波形。"
@@ -1302,22 +1572,25 @@ final class AppViewModel: ObservableObject {
         precision: TimeDisplayPrecision = .milliseconds
     ) -> String {
         let scale = precision.rawValue
-        let units = max(0, Int((seconds * Double(scale)).rounded()))
+        guard seconds.isFinite,
+              let units = Int(exactly: (max(seconds, 0) * Double(scale)).rounded()) else { return "时间无效" }
         let hours = units / (3_600 * scale)
         let minutes = (units / (60 * scale)) % 60
         let wholeSeconds = (units / scale) % 60
         guard precision.fractionDigits > 0 else {
-            return String(format: "%02d:%02d:%02d", hours, minutes, wholeSeconds)
+            return String(format: "%02lld:%02lld:%02lld", Int64(hours), Int64(minutes), Int64(wholeSeconds))
         }
         let remainder = units % scale
         return String(
-            format: "%02d:%02d:%02d.%0*d",
-            hours, minutes, wholeSeconds, precision.fractionDigits, remainder
+            format: "%02lld:%02lld:%02lld.%0*d",
+            Int64(hours), Int64(minutes), Int64(wholeSeconds), precision.fractionDigits, remainder
         )
     }
 
     nonisolated static func waveformSampleCount(forDuration duration: Double) -> Int {
-        min(32_768, max(2_048, Int((max(duration, 0) * 1_000).rounded(.up))))
+        guard duration.isFinite else { return 2_048 }
+        let bounded = min(32_768.0, max(2_048.0, max(duration, 0) * 1_000))
+        return Int(bounded.rounded(.up))
     }
 
     nonisolated static func normalizeTimestampInput(_ value: String) -> String {
@@ -1362,9 +1635,12 @@ final class AppViewModel: ObservableObject {
               let hours = Double(parts[0]),
               let minutes = Double(parts[1]),
               let seconds = Double(parts[2]),
+              hours.isFinite, minutes.isFinite, seconds.isFinite,
               hours >= 0,
               minutes >= 0, minutes < 60,
               seconds >= 0, seconds < 60 else { return nil }
-        return hours * 3_600 + minutes * 60 + seconds
+        let total = hours * 3_600 + minutes * 60 + seconds
+        guard total.isFinite, Int(exactly: (total * 1_000).rounded()) != nil else { return nil }
+        return total
     }
 }

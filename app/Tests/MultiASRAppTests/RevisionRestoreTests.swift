@@ -9,7 +9,7 @@ final class RevisionRestoreTests: XCTestCase {
             .appending(path: "multi-asr-revision-restore-tests", directoryHint: .isDirectory)
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let store = try TranscriptStore(databaseURL: root.appending(path: "transcripts.sqlite3"))
-        let viewModel = AppViewModel(backend: emptyBackend(root: root), store: store)
+        let viewModel = AppViewModel(backend: try probeBackend(root: root), store: store)
         let source = root.appending(path: "source.wav")
         let sentence = ProjectSentence(
             id: "paragraph:0", paragraphID: "paragraph", text: "Hello world.", language: "en",
@@ -63,7 +63,7 @@ final class RevisionRestoreTests: XCTestCase {
             .appending(path: "multi-asr-text-revision-restore-tests", directoryHint: .isDirectory)
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let store = try TranscriptStore(databaseURL: root.appending(path: "transcripts.sqlite3"))
-        let viewModel = AppViewModel(backend: emptyBackend(root: root), store: store)
+        let viewModel = AppViewModel(backend: try probeBackend(root: root), store: store)
         let source = root.appending(path: "source.wav")
         let original = ProjectDocument(
             id: "project",
@@ -89,7 +89,21 @@ final class RevisionRestoreTests: XCTestCase {
         XCTAssertEqual(viewModel.saveState, "已保存")
     }
 
-    private func emptyBackend(root: URL) -> BackendClient {
-        BackendClient(configuration: BackendConfiguration(projectRoot: root, pythonURL: URL(fileURLWithPath: "/usr/bin/true"), pythonPath: ""))
+    private func probeBackend(root: URL) throws -> BackendClient {
+        let package = root.appending(path: "src/multi_asr_backend", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        try Data().write(to: package.appending(path: "__init__.py"))
+        let script = #"""
+        import json, sys
+        if sys.argv[1] == 'model.list':
+            print(json.dumps({'event': 'model.list.result', 'models': []}), flush=True)
+        elif sys.argv[1] == 'file.probe':
+            print(json.dumps({'event': 'file.probe.result', 'file': {'durationSeconds': 8, 'audioStreamCount': 1, 'videoStreamCount': 0}, 'streams': [{'index': 0, 'type': 'audio', 'codecName': 'pcm_s16le', 'channels': 1}]}), flush=True)
+        elif sys.argv[1] == 'waveform.extract':
+            print(json.dumps({'event': 'waveform.result', 'samples': [0.1], 'peakAmplitude': 0.1, 'startSeconds': 0, 'endSeconds': 8}), flush=True)
+        """#
+        try Data(script.utf8).write(to: package.appending(path: "__main__.py"))
+        let projectRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return BackendClient(configuration: BackendConfiguration(projectRoot: root, pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"), pythonPath: root.appending(path: "src").path))
     }
 }

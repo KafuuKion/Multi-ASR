@@ -16,7 +16,8 @@ struct TranscriptExportDocument: Encodable, Sendable {
     }
 
     let sourcePath: String
-    let modelID: String
+    let modelID: String?
+    let audioStreamIndex: Int?
     let text: String
     let selectionStartSeconds: Double
     let selectionEndSeconds: Double
@@ -25,7 +26,8 @@ struct TranscriptExportDocument: Encodable, Sendable {
 
     init(
         sourcePath: String,
-        modelID: String,
+        modelID: String?,
+        audioStreamIndex: Int? = nil,
         selectionStartSeconds: Double,
         selectionEndSeconds: Double,
         segments: [TranscriptSegment],
@@ -33,6 +35,7 @@ struct TranscriptExportDocument: Encodable, Sendable {
     ) {
         self.sourcePath = sourcePath
         self.modelID = modelID
+        self.audioStreamIndex = audioStreamIndex
         text = segments.map(\.text).joined(separator: "\n")
         self.selectionStartSeconds = selectionStartSeconds
         self.selectionEndSeconds = selectionEndSeconds

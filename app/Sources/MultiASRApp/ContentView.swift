@@ -48,7 +48,7 @@ struct ContentView: View {
     @ObservedObject private var memoryPressure: MemoryPressureMonitor
     @ObservedObject private var applicationShortcuts: ApplicationShortcutManager
     @ObservedObject private var preferences: AppPreferences
-    @StateObject private var playback = PlaybackController()
+    @StateObject private var playback: PlaybackController
     @State private var showingFileImporter = false
     @State private var currentProjectURL: URL?
     @State private var pendingImportURL: URL?
@@ -65,6 +65,9 @@ struct ContentView: View {
     @State private var editingWordID: String?
     @State private var lastAutoFollowTargetID: String?
     @State private var showingRetranscriptionConfirmation = false
+    @State private var showingModelConfirmation = false
+    @State private var pendingPreserveResults = true
+    @State private var pendingConfirmedModelID: String?
     @State private var waveformZoom = 1.0
     @State private var waveformCenterSeconds = 0.0
     @State private var waveformPixelWidth = 800.0
@@ -75,6 +78,7 @@ struct ContentView: View {
     @FocusState private var focusedTranscriptItemID: String?
 
     init(runtime: AppRuntime = .shared) {
+        _playback = StateObject(wrappedValue: PlaybackController(modelTasks: runtime.modelTasks))
         _runtime = ObservedObject(wrappedValue: runtime)
         _viewModel = ObservedObject(wrappedValue: runtime.fileViewModel)
         _realtime = ObservedObject(wrappedValue: runtime.realtimeViewModel)
@@ -156,15 +160,28 @@ struct ContentView: View {
             Button("保存并开始转录") {
                 saveProject(forceSaveAs: false) { saved in
                     guard saved else { return }
-                    viewModel.startTranscription(preserveCurrentResults: true)
+                    startWithModelCheck(preserveCurrentResults: true)
                 }
             }
             Button("不保存并开始转录", role: .destructive) {
-                viewModel.startTranscription(preserveCurrentResults: false)
+                startWithModelCheck(preserveCurrentResults: false)
             }
             Button("取消", role: .cancel) {}
         } message: {
             Text("保存会先写入 .asrproj；不保存会放弃当前工作区结果。")
+        }
+        .confirmationDialog("确认本次使用此模型？", isPresented: $showingModelConfirmation, titleVisibility: .visible) {
+            Button("确认并开始") {
+                viewModel.startTranscription(preserveCurrentResults: pendingPreserveResults, confirmedModelID: pendingConfirmedModelID)
+                pendingConfirmedModelID = nil
+            }
+            Button("取消", role: .cancel) { pendingConfirmedModelID = nil }
+        } message: {
+            Text(viewModel.modelSelection.reason ?? "此模型需要明确确认后才能开始。")
+        }
+        .task(id: playbackSelection) {
+            guard let request = playbackSelection else { playback.reset(); return }
+            playback.load(request.url, audioStreamIndex: request.streamIndex, audioTrackOrdinal: request.ordinal, expectedAudioTrackCount: request.count)
         }
         .onChange(of: playback.currentTimeSeconds) { _, seconds in
             viewModel.updateActiveSegment(at: seconds)
@@ -341,7 +358,8 @@ struct ContentView: View {
         RealtimeInspectorView(
             realtime: realtime,
             fileViewModel: viewModel,
-            memoryPressure: memoryPressure
+            memoryPressure: memoryPressure,
+            preferences: preferences
         )
     }
 
@@ -1241,7 +1259,7 @@ struct ContentView: View {
                 alignment: .trailing
             )
         }
-        .disabled(viewModel.importedURL == nil)
+        .disabled(!playback.canPlay)
     }
 
     private var inspector: some View {
@@ -1274,23 +1292,35 @@ struct ContentView: View {
                     "识别模型",
                     value: viewModel.selectedModel?.isAvailable == true ? "本地可用" : "不可用"
                 ) {
-                    Picker("模型", selection: $viewModel.selectedModelID) {
-                        if viewModel.models.isEmpty {
-                            Text("正在读取模型目录").tag(viewModel.selectedModelID)
-                        } else {
-                            ForEach(viewModel.models.filter { $0.id.contains("asr") }) { model in
-                                Text(model.isAvailable ? model.displayName : "\(model.displayName) · 未下载")
-                                    .tag(model.id)
-                            }
-                        }
-                    }
-                    .disabled(viewModel.isWorking || viewModel.isAligning || viewModel.isExporting)
+                    ModelSelectionControls(mode: $preferences.fileModelSelectionMode, manualModelID: $viewModel.selectedModelID, models: viewModel.models, usage: .file, pressure: memoryPressure.level, disabled: viewModel.isWorking || viewModel.isAligning || viewModel.isExporting)
                     Label(
                         "内存压力：\(memoryPressure.label)",
                         systemImage: memoryPressure.isElevated ? "memorychip.fill" : "memorychip"
                     )
                     .font(.caption2)
                     .foregroundStyle(memoryPressure.isElevated ? Color.orange : Color.secondary)
+                }
+                inspectorCard("播放与音轨", value: playback.playbackStatus) {
+                    if viewModel.audioTracks.count > 1 {
+                        Picker("音轨", selection: Binding(get: { viewModel.selectedAudioStreamIndex }, set: { _ = viewModel.selectAudioStream($0) })) {
+                            Text("请选择音轨").tag(Int?.none)
+                            ForEach(viewModel.audioTracks) { track in
+                                Text(track.label).tag(Optional(track.index))
+                            }
+                        }
+                        .disabled(!viewModel.canChangeAudioStream)
+                    } else if let track = viewModel.selectedAudioTrack {
+                        Text(track.label).font(.caption)
+                    }
+                    Text(viewModel.audioStreamStatus).font(.caption).foregroundStyle(.secondary)
+                    if viewModel.audioTrackSelectionRequired { Text("此媒体包含多条音轨，选择后才能播放和转录。").font(.caption).foregroundStyle(.orange) }
+                    if let notice = playback.fallbackNotice { Text(notice).font(.caption).foregroundStyle(.orange) }
+                    if let message = playback.errorMessage {
+                        Text(message).font(.caption).foregroundStyle(.orange)
+                        if let request = playbackSelection {
+                            Button("重试播放") { playback.load(request.url, audioStreamIndex: request.streamIndex, audioTrackOrdinal: request.ordinal, expectedAudioTrackCount: request.count) }
+                        }
+                    }
                 }
                 inspectorCard("时间戳", value: viewModel.alignmentState) {
                     Toggle("结果中显示", isOn: $showTimestamps)
@@ -1735,11 +1765,34 @@ struct ContentView: View {
         .tint(accent)
     }
 
+    private struct PlaybackSelection: Hashable {
+        let url: URL
+        let streamIndex: Int?
+        let ordinal: Int?
+        let count: Int
+    }
+
+    private var playbackSelection: PlaybackSelection? {
+        guard viewModel.mediaProbeReady, let url = viewModel.importedURL,
+              !viewModel.audioTrackSelectionRequired else { return nil }
+        return PlaybackSelection(url: url, streamIndex: viewModel.selectedAudioStreamIndex, ordinal: viewModel.selectedAudioTrack?.ordinal, count: viewModel.mediaAudioStreamCount)
+    }
+
+    private func startWithModelCheck(preserveCurrentResults: Bool) {
+        if viewModel.modelSelection.requiresConfirmation {
+            pendingPreserveResults = preserveCurrentResults
+            pendingConfirmedModelID = viewModel.modelSelection.modelID
+            showingModelConfirmation = true
+        } else {
+            viewModel.startTranscription(preserveCurrentResults: preserveCurrentResults)
+        }
+    }
+
     private func requestStartTranscription() {
         if viewModel.hasUserEdits, !viewModel.segments.isEmpty {
             showingRetranscriptionConfirmation = true
         } else {
-            viewModel.startTranscription(preserveCurrentResults: true)
+            startWithModelCheck(preserveCurrentResults: true)
         }
     }
 
@@ -1993,7 +2046,6 @@ struct ContentView: View {
     }
 
     private func loadProject(_ project: ProjectDocument, projectURL: URL, mediaURL: URL) {
-        playback.load(mediaURL)
         Task {
             do {
                 try await viewModel.importProjectDocument(project, mediaURL: mediaURL)
@@ -2121,7 +2173,6 @@ struct ContentView: View {
             let preserveUnattachedLyrics = preserveKaraoke
                 || (viewModel.importedURL == nil && !karaoke.project.lines.isEmpty)
             karaoke.prepareForMediaImport(preserveUnattachedLyrics: preserveUnattachedLyrics)
-            playback.load(url)
             viewModel.importFile(url)
             currentProjectURL = nil
             selectedItemID = nil

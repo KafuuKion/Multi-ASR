@@ -1,5 +1,4 @@
 import AppKit
-import AppKit
 import Combine
 import SwiftUI
 
@@ -50,6 +49,7 @@ final class AppRuntime: ObservableObject {
     private var openMainWindowAction: (() -> Void)?
     private var menuBarController: MenuBarController?
     private var servicesInstalled = false
+    private var subscriptions = Set<AnyCancellable>()
 
     private init() {
         let tasks = ModelTaskCoordinator()
@@ -73,6 +73,21 @@ final class AppRuntime: ObservableObject {
         shortcuts = GlobalShortcutManager()
         applicationShortcuts = ApplicationShortcutManager()
         commandShortcuts = ApplicationCommandShortcutManager()
+        files.$models.sink { [weak realtimeViewModel] models in
+            realtimeViewModel?.models = models
+        }.store(in: &subscriptions)
+        memoryPressure.$level.sink { [weak files, weak realtimeViewModel] level in
+            files?.modelMemoryPressure = level
+            realtimeViewModel?.modelMemoryPressure = level
+        }.store(in: &subscriptions)
+        tasks.objectWillChange.sink { [weak files, weak realtimeViewModel] in
+            files?.objectWillChange.send()
+            realtimeViewModel?.objectWillChange.send()
+        }.store(in: &subscriptions)
+        appPreferences.objectWillChange.sink { [weak files, weak realtimeViewModel] in
+            files?.objectWillChange.send()
+            realtimeViewModel?.objectWillChange.send()
+        }.store(in: &subscriptions)
     }
 
     func installApplicationServices() {
@@ -199,14 +214,6 @@ final class AppRuntime: ObservableObject {
         if realtimeViewModel.isSessionActive {
             realtimeViewModel.stop()
             return
-        }
-        if let selected = fileViewModel.selectedModel,
-           selected.isAvailable, selected.supportsStreaming {
-            realtimeViewModel.selectedModelID = selected.id
-        } else if let available = fileViewModel.models.first(where: {
-            $0.kind == "asr" && $0.isAvailable && $0.supportsStreaming
-        }) {
-            realtimeViewModel.selectedModelID = available.id
         }
         realtimeViewModel.start()
     }

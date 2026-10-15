@@ -15,7 +15,11 @@ final class TranscriptionLifecycleTests: XCTestCase {
         import json, pathlib, signal, sys, time
         command = sys.argv[1]
         if command == "model.list":
-            print(json.dumps({"protocolVersion": 1, "event": "model.list.result", "models": []}), flush=True)
+            print(json.dumps({"protocolVersion": 1, "event": "model.list.result", "models": [{"id": "qwen3-asr-0.6b-fp16", "displayName": "Qwen3-ASR-0.6B FP16", "kind": "asr", "downloadState": "available", "validationState": "smoke_passed", "expectedDownloadBytes": 1, "enabled": True, "supportsStreaming": True, "roles": ["file", "balanced"]}]}), flush=True)
+        elif command == "file.probe":
+            print(json.dumps({"event": "file.probe.result", "file": {"durationSeconds": 8, "audioStreamCount": 1, "videoStreamCount": 0}, "streams": [{"index": 0, "type": "audio", "codecName": "pcm_s16le", "channels": 1}]}), flush=True)
+        elif command == "waveform.extract":
+            print(json.dumps({"event": "waveform.result", "samples": [0.1], "peakAmplitude": 0.1, "startSeconds": 0, "endSeconds": 8}), flush=True)
         elif command == "transcription.start":
             source = pathlib.Path(sys.argv[2])
             def stop(*_):
@@ -49,6 +53,7 @@ final class TranscriptionLifecycleTests: XCTestCase {
             paragraphs: [], sentences: [], words: nil
         )
         try await viewModel.importProjectDocument(project, mediaURL: source)
+        await viewModel.refreshModels()
         viewModel.startTranscription()
         let started = root.appending(path: "backend-started")
         for _ in 0..<100 {

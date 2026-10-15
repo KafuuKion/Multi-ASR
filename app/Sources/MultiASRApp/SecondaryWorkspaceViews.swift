@@ -3,6 +3,8 @@ import SwiftUI
 struct RealtimeWorkspaceView: View {
     @ObservedObject var realtime: RealtimeViewModel
     let accent: Color
+    @State private var showingModelConfirmation = false
+    @State private var pendingModelID: String?
 
     var body: some View {
         VStack(spacing: 14) {
@@ -73,6 +75,10 @@ struct RealtimeWorkspaceView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .confirmationDialog("确认本次使用此模型？", isPresented: $showingModelConfirmation, titleVisibility: .visible) {
+            Button("确认并开始") { realtime.start(confirmedModelID: pendingModelID); pendingModelID = nil }
+            Button("取消", role: .cancel) { pendingModelID = nil }
+        } message: { Text(realtime.modelSelection.reason ?? "此模型需要明确确认。") }
         .alert(
             "实时转录无法继续",
             isPresented: Binding(
@@ -100,7 +106,12 @@ struct RealtimeWorkspaceView: View {
                 ProgressView().controlSize(.small)
                 Button("结束", systemImage: "stop.fill") { realtime.stop() }
             } else {
-                Button("开始", systemImage: "mic.fill") { realtime.start() }
+                Button("开始", systemImage: "mic.fill") {
+                    if realtime.modelSelection.requiresConfirmation {
+                        pendingModelID = realtime.modelSelection.modelID
+                        showingModelConfirmation = true
+                    } else { realtime.start() }
+                }
                     .buttonStyle(.borderedProminent)
                     .disabled(!realtime.canStart)
                 if !realtime.segments.isEmpty {
@@ -135,6 +146,7 @@ struct RealtimeInspectorView: View {
     @ObservedObject var realtime: RealtimeViewModel
     @ObservedObject var fileViewModel: AppViewModel
     @ObservedObject var memoryPressure: MemoryPressureMonitor
+    @ObservedObject var preferences: AppPreferences
 
     var body: some View {
         ScrollView {
@@ -149,13 +161,7 @@ struct RealtimeInspectorView: View {
                     .font(.caption)
                 }
                 inspectorCard("识别模型", value: selectedModel?.isAvailable == true ? "本地可用" : "不可用") {
-                    Picker("模型", selection: $realtime.selectedModelID) {
-                        ForEach(streamingModels) { model in
-                            Text(model.isAvailable ? model.displayName : "\(model.displayName) · 未下载")
-                                .tag(model.id)
-                        }
-                    }
-                    .disabled(realtime.isSessionActive)
+                    ModelSelectionControls(mode: $preferences.realtimeModelSelectionMode, manualModelID: $realtime.selectedModelID, models: fileViewModel.models, usage: .realtime, pressure: memoryPressure.level, disabled: realtime.isSessionActive)
                     Label(
                         "内存压力：\(memoryPressure.label)",
                         systemImage: memoryPressure.isElevated ? "memorychip.fill" : "memorychip"
@@ -180,7 +186,7 @@ struct RealtimeInspectorView: View {
     }
 
     private var selectedModel: ASRModel? {
-        streamingModels.first(where: { $0.id == realtime.selectedModelID })
+        streamingModels.first(where: { $0.id == realtime.modelSelection.modelID })
     }
 }
 

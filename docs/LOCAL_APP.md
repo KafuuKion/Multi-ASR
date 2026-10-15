@@ -1,6 +1,6 @@
 # Multi-ASR 本机 App 使用说明
 
-更新日期：2026-10-13
+更新日期：2026-10-15
 
 ## 构建
 
@@ -21,6 +21,12 @@
 - 首次运行前需完成后端初始化和 0.6B 模型下载。
 - 所有音频、数据库和导出均保留在本机。
 
+## 独立Python与CLI
+
+项目使用`backend/.runtime/`中的独立CPython3.12.15，来源和固定SHA256在`backend/python-runtime.json`，不依赖其他应用内部文件。`scripts/bootstrap_backend.sh --runtime-only --offline`只修复/核验解释器并保留已安装依赖，不下载模型；无本地运行时归档时会报错。去掉`--offline`可下载约24MB校验后的解释器；去掉`--runtime-only`会要求uv同步锁定依赖，这些操作应按资源条件决定。
+
+本轮已迁移本机解释器，旧配置/链接归档在`__deprecated/backend-runtime/`，该目录和运行时不进入Git。仅doctor成功不能证明模型权重存在或推理正常。当前ASR/对齐缺少权重文件，未重新下载或加载。CLI入口为`scripts/multi-asr`，使用见`docs/CLI.md`，不会自动安装或下载。
+
 ## 验证
 
 资源紧张时，运行不加载模型、不启动App的定向回归：
@@ -29,7 +35,7 @@
 backend/.venv/bin/python scripts/run_lightweight_checks.py
 ```
 
-该入口串行执行限定测试，Swift使用`--jobs 1`；每阶段写入`data/results/lightweight-check-YYYYMMDD-HHMMSS.json`及`lightweight-check-latest.json`。可用`--backend-only`或`--swift-only`接续。Swift首次增量构建仍会使用编译缓存；Codex受限沙盒若禁止写入缓存，需要按命令目的授权沙盒外执行。
+该入口串行执行限定测试，Swift使用`--jobs 1`；每阶段写入`data/results/lightweight-check-YYYYMMDD-HHMMSS.json`及`lightweight-check-latest.json`。可用`--backend-only`或`--swift-only`接续；`--swift-only --swift-group cli-interchange`只执行2项纯小文本CLI/Swift工程互读，30秒上限。Swift首次增量构建仍会使用编译缓存；Codex受限沙盒若禁止写入缓存，需要按命令目的授权沙盒外执行。
 
 资源允许时再运行完整MVP检查，该入口包含真实ASR、release打包和App启动：
 

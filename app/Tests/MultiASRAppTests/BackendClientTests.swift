@@ -306,7 +306,8 @@ final class AppViewModelIntegrationTests: XCTestCase {
             event = {
                 "protocolVersion": 1,
                 "event": "file.probe.result",
-                "file": {"durationSeconds": 4.0},
+                "file": {"durationSeconds": 4.0, "audioStreamCount": 1, "videoStreamCount": 0},
+                "streams": [{"index": 0, "type": "audio", "codecName": "pcm_s16le", "channels": 1}],
             }
         elif command == "waveform.extract":
             time.sleep(0.6)
@@ -521,7 +522,8 @@ final class AppViewModelIntegrationTests: XCTestCase {
         elif command == "file.probe":
             print(json.dumps({
                 "protocolVersion": 1, "event": "file.probe.result",
-                "file": {"durationSeconds": 4.0},
+                "file": {"durationSeconds": 4.0, "audioStreamCount": 1, "videoStreamCount": 0},
+                "streams": [{"index": 0, "type": "audio", "codecName": "pcm_s16le", "sampleRateHz": 16000, "channels": 1}],
             }), flush=True)
         elif command == "waveform.extract":
             print(json.dumps({

@@ -9,6 +9,7 @@ final class ModelTaskCoordinator: ObservableObject {
         case modelDownload
         case modelDelete
         case recordingConversion
+        case playbackPreparation
     }
 
     @Published private(set) var activeTask: TaskKind?

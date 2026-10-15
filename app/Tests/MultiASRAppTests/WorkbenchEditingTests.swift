@@ -11,7 +11,7 @@ final class WorkbenchEditingTests: XCTestCase {
         let store = try TranscriptStore(
             databaseURL: temporaryRoot.appending(path: "transcripts.sqlite3")
         )
-        let viewModel = AppViewModel(backend: try BackendClient(), store: store)
+        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store)
         viewModel.segments = [
             TranscriptSegment(
                 id: "first", startSeconds: 0, endSeconds: 5,
@@ -41,7 +41,7 @@ final class WorkbenchEditingTests: XCTestCase {
         let store = try TranscriptStore(
             databaseURL: temporaryRoot.appending(path: "transcripts.sqlite3")
         )
-        let viewModel = AppViewModel(backend: try BackendClient(), store: store)
+        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store)
         viewModel.segments = [
             TranscriptSegment(
                 id: "first", startSeconds: 0, endSeconds: 5,
@@ -68,7 +68,7 @@ final class WorkbenchEditingTests: XCTestCase {
         let store = try TranscriptStore(
             databaseURL: temporaryRoot.appending(path: "transcripts.sqlite3")
         )
-        let viewModel = AppViewModel(backend: try BackendClient(), store: store)
+        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store)
         let mediaURL = temporaryRoot.appending(path: "source.wav")
         let original = ProjectDocument(
             id: "project",
@@ -140,7 +140,7 @@ final class WorkbenchEditingTests: XCTestCase {
         )
         let undoManager = UndoManager()
         let viewModel = AppViewModel(
-            backend: try BackendClient(),
+            backend: try makeBackendFixture(at: temporaryRoot),
             store: store,
             undoManager: undoManager
         )
@@ -200,7 +200,7 @@ final class WorkbenchEditingTests: XCTestCase {
         )
         let undoManager = UndoManager()
         let viewModel = AppViewModel(
-            backend: try BackendClient(),
+            backend: try makeBackendFixture(at: temporaryRoot),
             store: store,
             undoManager: undoManager
         )
@@ -231,4 +231,31 @@ final class WorkbenchEditingTests: XCTestCase {
         XCTAssertEqual(viewModel.words[1].text, "world")
     }
 
+    private func makeBackendFixture(at root: URL) throws -> BackendClient {
+        let package = root.appending(path: "src/multi_asr_backend", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        try Data().write(to: package.appending(path: "__init__.py"))
+        let script = #"""
+        import json, sys
+        command = sys.argv[1]
+        if command == "model.list":
+            result = {"event":"model.list.result","models":[]}
+        elif command == "file.probe":
+            result = {"event":"file.probe.result","file":{"durationSeconds":10,"audioStreamCount":1,"videoStreamCount":0},"streams":[{"index":0,"type":"audio"}]}
+        elif command == "waveform.extract":
+            result = {"event":"waveform.result","samples":[0.1] * 160,"startSeconds":0,"endSeconds":10}
+        else:
+            raise SystemExit(2)
+        print(json.dumps({"protocolVersion":1,**result}), flush=True)
+        """#
+        try Data(script.utf8).write(to: package.appending(path: "__main__.py"))
+        let projectRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        return BackendClient(configuration: BackendConfiguration(
+            projectRoot: root,
+            pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"),
+            pythonPath: root.appending(path: "src").path
+        ))
+    }
 }

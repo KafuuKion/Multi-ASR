@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULT_DIRECTORY = ROOT / "data" / "results"
-SWIFT_FILTER = "BackendProcessLifecycleTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|RealtimeRecordingWriterTests|RealtimeRecordingStoreTests|RealtimeRecordingLifecycleTests|RevisionComparisonTests|RevisionPreviewStoreTests|BackendNumericValidationTests|AppPreferencesTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
+SWIFT_FILTER = "ModelSelectionPolicyTests|ModelStartupPolicyTests|PlaybackPreparationTests|AudioStreamSelectionTests|CLIProjectInterchangeTests|ProjectDocumentTests|WorkbenchEditingTests|BackendProcessLifecycleTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|RealtimeRecordingWriterTests|RealtimeRecordingStoreTests|RealtimeRecordingLifecycleTests|RevisionComparisonTests|RevisionPreviewStoreTests|BackendNumericValidationTests|AppPreferencesTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
 
 
 def run_check(name: str, command: list[str], timeout: int, environment: dict[str, str]) -> dict:
@@ -62,6 +62,7 @@ def main() -> int:
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--backend-only", action="store_true")
     modes.add_argument("--swift-only", action="store_true")
+    parser.add_argument("--swift-group", choices=("all", "cli-interchange"), default="all", help="Use a fixed model-free Swift subset; cli-interchange has a 30-second deadline")
     options = parser.parse_args()
     timestamp = datetime.datetime.now(ZoneInfo("Asia/Singapore"))
     report_path = RESULT_DIRECTORY / f"lightweight-check-{timestamp:%Y%m%d-%H%M%S}.json"
@@ -86,6 +87,7 @@ def main() -> int:
             str(ROOT / "backend/.venv/bin/python"), "-m", "unittest", "-v",
             "test_transcription_cancel", "test_karaoke.KaraokeOutputTransactionTests",
             "test_recording", "test_finite_inputs", "test_exporters",
+            "test_audio_streams", "test_playback", "test_cli", "test_backend_runtime", "test_waveform_cancel",
             "test_karaoke.KaraokeFiniteInputTests",
             "test_karaoke.KaraokeExportTests.test_ass_contains_singer_style_ruby_and_karaoke_tags",
             "test_karaoke.KaraokeExportTests.test_enhanced_lrc_contains_line_and_unit_timestamps",
@@ -94,11 +96,13 @@ def main() -> int:
             "test_karaoke.KaraokeExportTests.test_ass_flattens_advanced_singer_style_to_representative_colours",
         ], 30))
     if not options.backend_only:
-        plans.append(("swift-model-free-regressions", [
+        swift_filter = "CLIProjectInterchangeTests" if options.swift_group == "cli-interchange" else SWIFT_FILTER
+        swift_deadline = 30 if options.swift_group == "cli-interchange" else 120
+        plans.append(("swift-cli-interchange-regressions" if options.swift_group == "cli-interchange" else "swift-model-free-regressions", [
             "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift",
             "test", "--package-path", str(ROOT / "app"), "--disable-sandbox",
-            "--jobs", "1", "--filter", SWIFT_FILTER,
-        ], 120))
+            "--jobs", "1", "--filter", swift_filter,
+        ], swift_deadline))
 
     def save_report() -> None:
         RESULT_DIRECTORY.mkdir(parents=True, exist_ok=True)

@@ -51,6 +51,8 @@ struct MenuBarPanelView: View {
     @ObservedObject var memoryPressure: MemoryPressureMonitor
     @ObservedObject var preferences: AppPreferences
     let openMainWindow: () -> Void
+    @State private var showingModelConfirmation = false
+    @State private var pendingModelID: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -70,8 +72,8 @@ struct MenuBarPanelView: View {
                     LabeledContent("语言", value: realtime.detectedLanguage)
                     LabeledContent(
                         "模型",
-                        value: fileViewModel.models.first(where: { $0.id == realtime.selectedModelID })?.displayName
-                            ?? realtime.selectedModelID
+                        value: fileViewModel.models.first(where: { $0.id == realtime.modelSelection.modelID })?.displayName
+                            ?? "当前档位不可用"
                     )
                     LabeledContent("内存压力", value: memoryPressure.label)
                 }
@@ -79,6 +81,13 @@ struct MenuBarPanelView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            if let reason = realtime.modelSelection.reason {
+                Text(reason).font(.caption).foregroundStyle(.secondary)
+            }
+            if let message = realtime.errorMessage {
+                Text(message).font(.caption).foregroundStyle(.orange)
+                Button("关闭提示") { realtime.dismissError() }
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text("最近转录").font(.caption.bold())
                 Text(realtime.latestText.isEmpty ? "尚无实时转录文字" : realtime.latestText)
@@ -100,7 +109,12 @@ struct MenuBarPanelView: View {
                 } else if realtime.isSessionActive {
                     Button("停止", systemImage: "stop.fill") { realtime.stop() }
                 } else {
-                    Button("开始实时转录", systemImage: "mic.fill") { realtime.start() }
+                    Button("开始实时转录", systemImage: "mic.fill") {
+                        if realtime.modelSelection.requiresConfirmation {
+                            pendingModelID = realtime.modelSelection.modelID
+                            showingModelConfirmation = true
+                        } else { realtime.start() }
+                    }
                         .buttonStyle(.borderedProminent)
                         .tint(preferences.controlTint)
                         .disabled(!realtime.canStart)
@@ -115,5 +129,9 @@ struct MenuBarPanelView: View {
         .padding(16)
         .frame(width: 340)
         .tint(preferences.controlTint)
+        .confirmationDialog("确认本次使用此模型？", isPresented: $showingModelConfirmation, titleVisibility: .visible) {
+            Button("确认并开始") { realtime.start(confirmedModelID: pendingModelID); pendingModelID = nil }
+            Button("取消", role: .cancel) { pendingModelID = nil }
+        } message: { Text(realtime.modelSelection.reason ?? "此模型需要明确确认。") }
     }
 }

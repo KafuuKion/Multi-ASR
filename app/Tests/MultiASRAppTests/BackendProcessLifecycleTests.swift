@@ -175,6 +175,7 @@ final class RealtimeLifecycleTests: XCTestCase {
             modelTasks: coordinator,
             requestMicrophonePermission: { true }
         )
+        viewModel.models = [verifiedPolicyTestModel()]
         viewModel.start()
         let deadline = Date().addingTimeInterval(2)
         while viewModel.state != .loading || viewModel.sessionID == nil {
@@ -221,6 +222,7 @@ final class RealtimeLifecycleTests: XCTestCase {
             modelTasks: coordinator,
             requestMicrophonePermission: { true }
         )
+        viewModel.models = [verifiedPolicyTestModel()]
         viewModel.start()
         let deadline = Date().addingTimeInterval(3)
         while viewModel.state != .failed {

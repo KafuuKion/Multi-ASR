@@ -43,6 +43,9 @@ final class RealtimeViewModel: ObservableObject {
     @Published private(set) var sessionID: String?
     @Published private(set) var errorMessage: String?
     @Published var selectedModelID = "qwen3-asr-0.6b-fp16"
+    @Published var models: [ASRModel] = []
+    @Published var modelMemoryPressure = ModelMemoryPressureLevel.unknown
+    private var activeModelID = "qwen3-asr-0.6b-fp16"
     @Published private(set) var history: [RealtimeSessionSummary] = []
     @Published private(set) var selectedHistoryID: String?
     @Published private(set) var recordingMetadata: RealtimeRecordingMetadata?
@@ -91,8 +94,12 @@ final class RealtimeViewModel: ObservableObject {
         Task { await refreshHistory() }
     }
 
+    var modelSelection: ModelSelectionPolicy.SelectionResult {
+        ModelSelectionPolicy.resolve(mode: preferences.realtimeModelSelectionMode, models: models, usage: .realtime, pressure: modelMemoryPressure, manualModelID: selectedModelID)
+    }
+
     var canStart: Bool {
-        (state == .idle || state == .stopped || state == .failed) && modelTasks.isIdle && recordingConversionTask == nil
+        (modelSelection.canStart || modelSelection.requiresConfirmation) && (state == .idle || state == .stopped || state == .failed) && modelTasks.isIdle && recordingConversionTask == nil
     }
 
     var isSessionActive: Bool {
@@ -109,8 +116,15 @@ final class RealtimeViewModel: ObservableObject {
         return segments.last?.text ?? ""
     }
 
-    func start() {
+    func start(confirmedModelID: String? = nil) {
+        let selection = modelSelection
+        guard let taskModelID = selection.modelID,
+              selection.canStart || (selection.requiresConfirmation && confirmedModelID == taskModelID) else {
+            errorMessage = selection.reason ?? "当前模型不可用。"
+            return
+        }
         guard canStart else { return }
+        activeModelID = taskModelID
         guard let backend else {
             state = .failed
             errorMessage = "找不到本地转录后端。"
@@ -174,9 +188,13 @@ final class RealtimeViewModel: ObservableObject {
             return
         }
 
+        if let reason = ModelSelectionPolicy.launchBlockReason(modelID: activeModelID, models: models, pressure: modelMemoryPressure) {
+            failMessage(reason)
+            return
+        }
         state = .loading
         let currentInvocation = backend.startInteractive(
-            arguments: ["realtime.start", "--model-id", selectedModelID]
+            arguments: ["realtime.start", "--model-id", activeModelID]
         )
         invocation = currentInvocation
         capture.onPCM16 = { data in
@@ -422,7 +440,7 @@ final class RealtimeViewModel: ObservableObject {
         let archiveID = sessionID ?? UUID().uuidString
         sessionID = archiveID
         do {
-            try await store.saveRealtimeSession(id: archiveID, modelID: selectedModelID, durationSeconds: elapsedSeconds, segments: segments, recording: recordingMetadata)
+            try await store.saveRealtimeSession(id: archiveID, modelID: activeModelID, durationSeconds: elapsedSeconds, segments: segments, recording: recordingMetadata)
             await refreshHistory()
             return archiveID
         } catch {

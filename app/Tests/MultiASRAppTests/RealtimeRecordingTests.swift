@@ -144,6 +144,7 @@ final class RealtimeRecordingLifecycleTests: XCTestCase {
         let coordinator = ModelTaskCoordinator()
         let store = try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3"))
         let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: capture, modelTasks: coordinator, recordingDirectory: fixture.root.appending(path: "Recordings"))
+        viewModel.models = [verifiedPolicyTestModel()]
         viewModel.start()
         try await waitForRecording { viewModel.state == .listening }
         viewModel.pause()
@@ -163,6 +164,7 @@ final class RealtimeRecordingLifecycleTests: XCTestCase {
         let coordinator = ModelTaskCoordinator()
         let store = try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3"))
         let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: capture, modelTasks: coordinator, recordingDirectory: fixture.root.appending(path: "Recordings"))
+        viewModel.models = [verifiedPolicyTestModel()]
         viewModel.start()
         try await waitForRecording { viewModel.state == .listening }
         viewModel.pause()
@@ -183,6 +185,7 @@ final class RealtimeRecordingLifecycleTests: XCTestCase {
         let preferences = AppPreferences(defaults: defaults)
         preferences.realtimeRecordingFormat = "m4a"
         let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: SyntheticMicrophoneCapture(), modelTasks: coordinator, preferences: preferences, recordingDirectory: fixture.root.appending(path: "Recordings"))
+        viewModel.models = [verifiedPolicyTestModel()]
         viewModel.start()
         try await waitForRecording { viewModel.state == .listening }
         viewModel.cancel()
@@ -204,6 +207,7 @@ final class RealtimeRecordingLifecycleTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "multi-asr-recording-\(UUID().uuidString)"))
         let preferences = AppPreferences(defaults: defaults)
         let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: capture, modelTasks: coordinator, preferences: preferences, recordingDirectory: fixture.root.appending(path: "Recordings"))
+        viewModel.models = [verifiedPolicyTestModel()]
         viewModel.start()
         try await waitForRecording { viewModel.state == .listening }
         preferences.realtimeRecordingFormat = "m4a"

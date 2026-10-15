@@ -35,6 +35,12 @@ final class AppPreferences: ObservableObject {
     @Published var realtimeKeepRecordingMaster: Bool {
         didSet { defaults.set(realtimeKeepRecordingMaster, forKey: Key.realtimeKeepRecordingMaster) }
     }
+    @Published var fileModelSelectionMode: ModelSelectionMode {
+        didSet { defaults.set(fileModelSelectionMode.rawValue, forKey: Key.fileModelSelectionMode) }
+    }
+    @Published var realtimeModelSelectionMode: ModelSelectionMode {
+        didSet { defaults.set(realtimeModelSelectionMode.rawValue, forKey: Key.realtimeModelSelectionMode) }
+    }
     @Published var waveformMemoryCacheMegabytes: Int {
         didSet {
             defaults.set(waveformMemoryCacheMegabytes, forKey: Key.waveformMemoryCacheMegabytes)
@@ -80,6 +86,8 @@ final class AppPreferences: ObservableObject {
         let recordingFormat = defaults.string(forKey: Key.realtimeRecordingFormat) ?? "wav"
         realtimeRecordingFormat = Self.supportedRealtimeRecordingFormats.contains(recordingFormat) ? recordingFormat : "wav"
         realtimeKeepRecordingMaster = defaults.object(forKey: Key.realtimeKeepRecordingMaster) as? Bool ?? true
+        fileModelSelectionMode = ModelSelectionMode(rawValue: defaults.string(forKey: Key.fileModelSelectionMode) ?? "") ?? .automatic
+        realtimeModelSelectionMode = ModelSelectionMode(rawValue: defaults.string(forKey: Key.realtimeModelSelectionMode) ?? "") ?? .automatic
         waveformMemoryCacheMegabytes = defaults.object(forKey: Key.waveformMemoryCacheMegabytes) as? Int ?? 256
         waveformDiskCacheEnabled = defaults.object(forKey: Key.waveformDiskCacheEnabled) as? Bool ?? true
         waveformDiskCacheRetentionDays = defaults.object(forKey: Key.waveformDiskCacheRetentionDays) as? Int ?? 30
@@ -135,6 +143,8 @@ final class AppPreferences: ObservableObject {
         static let autoGenerateWordTimings = "preferences.autoGenerateWordTimings"
         static let realtimeRecordingFormat = "preferences.realtimeRecordingFormat"
         static let realtimeKeepRecordingMaster = "preferences.realtimeKeepRecordingMaster"
+        static let fileModelSelectionMode = "preferences.fileModelSelectionMode"
+        static let realtimeModelSelectionMode = "preferences.realtimeModelSelectionMode"
         static let waveformMemoryCacheMegabytes = "preferences.waveformMemoryCacheMegabytes"
         static let waveformDiskCacheEnabled = "preferences.waveformDiskCacheEnabled"
         static let waveformDiskCacheRetentionDays = "preferences.waveformDiskCacheRetentionDays"

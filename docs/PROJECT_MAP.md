@@ -1,6 +1,6 @@
 # Multi-ASR 项目地图
 
-更新日期：2026-10-13
+更新日期：2026-10-15
 
 ## 协作入口
 
@@ -16,7 +16,7 @@
 8. 处理歌词或ニコカラ范围时阅读 `docs/KARAOKE_AUTHORING_ASSESSMENT.md`
 9. 本文件
 10. 最新稳定性与兼容性工作阅读`docs/OPTIMIZATION_REVIEW.md`，验证证据在`data/results/lightweight-check-*.json`。
-11. 功能补齐进展与中断恢复阅读`docs/IMPLEMENTATION_PROGRESS.md`，本轮汇总证据为`data/results/feature-implementation-20261013.json`。
+11. 功能补齐进展与中断恢复阅读`docs/IMPLEMENTATION_PROGRESS.md`，最新汇总证据为`data/results/feature-implementation-20261015.json`。
 
 ## 目录规划
 
@@ -41,6 +41,11 @@
 | `backend/src/multi_asr_backend/` | JSONL 子进程入口、运行环境诊断、媒体探测、模型状态及歌词输出 | 已建立 |
 | `backend/src/multi_asr_backend/karaoke.py` | ASS/LRC/JSON 导出与 FFmpeg/libass、SVG/qtrle 回退视频成片 | 已接入，轻量真实成片通过，待用户素材验收 |
 | `backend/src/multi_asr_backend/recording.py` | 无模型录音转换、保留母版、原子发布、取消和结构化错误 | 模拟回归通过，未执行实际编码 |
+| `backend/src/multi_asr_backend/cli.py` | 公开CLI别名、JSONL、退出码、取消和计划检查 | 不自动安装或下载 |
+| `backend/src/multi_asr_backend/project_commands.py` | 无模型的版本化工程、文本导入、JSON Patch和原子输出 | 轻量夹具验证 |
+| `app/Sources/MultiASRApp/PlaybackPreparation.swift` | 可取消的兼容PCM准备与元数据缓存 | 不读取整段源文件计算哈希 |
+| `app/Sources/MultiASRApp/ModelSelectionPolicy.swift` | 档位、本地可用与验证状态、压力和明确确认 | 不虚构模型资源或质量 |
+| `docs/CLI.md` | 用户CLI命令、工程编辑和运行边界 | 已建立 |
 | `docs/` | 项目章程、决策、状态和功能规格 | 已建立 |
 | `docs/OPTIMIZATION_REVIEW.md` | 当前实现与预期差异、稳定性修复、验证范围和中断恢复入口 | 2026-10-13审查与轻量回归 |
 | `docs/IMPLEMENTATION_PROGRESS.md` | 完整形态功能补齐设计、责任边界、验证与恢复入口 | 实时录音、历史预览与输入校验已留档 |
@@ -58,12 +63,15 @@
 | `docs/mockups/selected-b-file-first.html` | 当前文件优先方案 B 视觉规格 | 已建立 |
 | `docs/mockups/` | 原始方案比较与较早视觉迭代 | 已建立 |
 | `scripts/` | 环境检查、模型准备、打包和统一测试 | 已建立后端初始化、烟雾音频、MVP 硬超时检查和本机 App 打包 |
+| `backend/python-runtime.json` | 独立CPython固定来源和SHA256 | 本机迁移完成，运行时不进入Git |
+| `scripts/bootstrap_runtime.py` | 校验/安全解包、自有解释器关联、小文件归档与回滚 | 保留依赖，不下载模型 |
+| `scripts/summarize_lightweight_checks.py` | 从明确通过的报告生成测试数及源码哈希快照 | 不执行检查或加载模型 |
 | `scripts/run_lightweight_checks.py` | 无模型、无App启动的定向串行回归，含硬超时和逐阶段报告 | 资源紧张时的验证入口 |
 | `tests/` | 后端、协议、导出、数据层与应用测试 | 后端诊断、媒体、模型、转录、对齐和导出测试已建立 |
 | `data/` | 测试媒体说明、格式矩阵、测试结果与可追溯数据 | 准备说明和首次真实转录、对齐、导出结果已建立 |
 | `data/private/` | 用户本机私有测试音频与视频，不进入 Git | 待用户按需放入 |
 | `outputs/` | 本机生成的转录与导出结果，不进入 Git | 运行时创建 |
-| `models/` | 本机模型权重，不进入 Git | 0.6B ASR 与 ForcedAligner 已下载并烟雾通过；1.7B 未下载 |
+| `models/` | 本机模型权重，不进入Git | 当前状态以models list为准；历史下载及烟雾记录不证明现存权重 |
 | `__deprecated/` | 废弃但不直接删除的项目文件 | 需要时创建 |
 
 ## 预期组件

@@ -11,6 +11,7 @@ struct WaveformCacheEntry: Codable, Sendable {
     let peakAmplitude: Double
     let samples: [Double]
     let createdAt: Date
+    var audioStreamIndex: Int? = nil
 
     var bytesInMemory: Int { samples.count * MemoryLayout<Double>.stride + 256 }
 
@@ -34,11 +35,13 @@ final class WaveformCache {
     }
 
     private unowned let preferences: AppPreferences
+    private let cacheDirectory: URL
     private var memoryEntries: [String: WaveformCacheEntry] = [:]
     private var recency: [String] = []
 
-    init(preferences: AppPreferences) {
+    init(preferences: AppPreferences, cacheDirectory: URL? = nil) {
         self.preferences = preferences
+        self.cacheDirectory = cacheDirectory ?? AppPreferences.waveformCacheDirectory
         removeExpiredDiskEntries()
     }
 
@@ -46,11 +49,12 @@ final class WaveformCache {
         for sourceURL: URL,
         start: Double,
         end: Double,
-        sampleCount: Int
+        sampleCount: Int,
+        audioStreamIndex: Int? = nil
     ) -> WaveformCacheEntry? {
         guard let identity = sourceIdentity(for: sourceURL) else { return nil }
         if let cached = bestEntry(
-            in: Array(memoryEntries.values),
+            in: Array(memoryEntries.values).filter { $0.audioStreamIndex == audioStreamIndex },
             identity: identity,
             start: start,
             end: end,
@@ -64,7 +68,8 @@ final class WaveformCache {
                 identity: identity,
                 start: start,
                 end: end,
-                sampleCount: sampleCount
+                sampleCount: sampleCount,
+                audioStreamIndex: audioStreamIndex
               ) else { return nil }
         insertIntoMemory(cached)
         return cached
@@ -76,11 +81,12 @@ final class WaveformCache {
         end: Double,
         sampleCount: Int,
         peakAmplitude: Double,
-        samples: [Double]
+        samples: [Double],
+        audioStreamIndex: Int? = nil
     ) {
         guard !samples.isEmpty,
               let identity = sourceIdentity(for: sourceURL) else { return }
-        let entry = WaveformCacheEntry(
+        var entry = WaveformCacheEntry(
             id: UUID().uuidString,
             sourcePath: identity.path,
             fileSize: identity.fileSize,
@@ -92,10 +98,13 @@ final class WaveformCache {
             samples: samples,
             createdAt: Date()
         )
+        entry.audioStreamIndex = audioStreamIndex
         insertIntoMemory(entry)
         guard preferences.waveformDiskCacheEnabled else { return }
         do {
-            let directory = AppPreferences.waveformCacheDirectory
+            let directory = cacheDirectory
+            guard let startMilliseconds = Int(exactly: (start * 1_000).rounded()),
+                  let endMilliseconds = Int(exactly: (end * 1_000).rounded()) else { return }
             try FileManager.default.createDirectory(
                 at: directory,
                 withIntermediateDirectories: true
@@ -104,8 +113,8 @@ final class WaveformCache {
                 "w",
                 String(identity.fileSize),
                 String(identity.modificationMilliseconds),
-                String(Int((start * 1_000).rounded())),
-                String(Int((end * 1_000).rounded())),
+                String(startMilliseconds),
+                String(endMilliseconds),
                 String(sampleCount),
                 entry.id,
             ].joined(separator: "-") + ".json"
@@ -153,9 +162,10 @@ final class WaveformCache {
         identity: SourceIdentity,
         start: Double,
         end: Double,
-        sampleCount: Int
+        sampleCount: Int,
+        audioStreamIndex: Int?
     ) -> WaveformCacheEntry? {
-        let directory = AppPreferences.waveformCacheDirectory
+        let directory = cacheDirectory
         guard let urls = try? FileManager.default.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: [.contentModificationDateKey],
@@ -167,6 +177,7 @@ final class WaveformCache {
             guard let data = try? Data(contentsOf: url),
                   let entry = try? JSONDecoder().decode(WaveformCacheEntry.self, from: data),
                   entry.sourcePath == identity.path,
+                  entry.audioStreamIndex == audioStreamIndex,
                   entry.covers(start: start, end: end, sampleCount: sampleCount) else { continue }
             return entry
         }
@@ -193,7 +204,7 @@ final class WaveformCache {
         let days = preferences.waveformDiskCacheRetentionDays
         guard days > 0 else { return }
         let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
-        let directory = AppPreferences.waveformCacheDirectory
+        let directory = cacheDirectory
         guard let urls = try? FileManager.default.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: [.contentModificationDateKey],

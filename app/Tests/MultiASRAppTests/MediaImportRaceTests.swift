@@ -35,7 +35,7 @@ final class MediaImportRaceTests: XCTestCase {
                 time.sleep(0.25)
             duration = 100 if source.name.startswith("slow-") else 20
             if command == "file.probe":
-                event = {"protocolVersion": 1, "event": "file.probe.result", "file": {"durationSeconds": duration, "audioStreamCount": 1, "videoStreamCount": 0}}
+                event = {"protocolVersion": 1, "event": "file.probe.result", "file": {"durationSeconds": duration, "audioStreamCount": 1, "videoStreamCount": 0}, "streams": [{"index": 0, "type": "audio", "codecName": "pcm_s16le", "sampleRateHz": 16000, "channels": 1}]}
             else:
                 event = {"protocolVersion": 1, "event": "waveform.result", "samples": [0.1 if duration == 100 else 0.8], "peakAmplitude": 0.5, "startSeconds": 0, "endSeconds": duration}
             print(json.dumps(event), flush=True)

@@ -1,0 +1,34 @@
+scripts/run_media_acceptance.py
+  s_ac3ce0cb4aa87b::t_74cda1245ba574 1-20,22-74,77,82-83,87-90,93-101,103-104,106-107,110-131,138-194,207,212,223,236-237,257-277,279-280,283-406,408-410,412-417,419-421,423,430-432,434-443,446,449,454,464-465,474-479
+  s_ac3ce0cb4aa87b::t_e705c6211cb8e0 21,75-76,78-81,84-86,102,105,108-109,132-137,195-206,208-210,213-222,224-235,238-256,281-282,411,424-428,444-445,447-448,450-453,455-463,466-473
+  s_ac3ce0cb4aa87b::t_464ab8d5ea3aba 91-92
+  s_ac3ce0cb4aa87b::t_fb15ab4f74d8c5 211,278,407,418,422,429,433
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_02e35710a3d0eb 3,7-14,17,19,89-90,121,137
+tests/backend/test_diagnostics.py
+  s_ac3ce0cb4aa87b::t_a498672f716353 3,6,10,12-13,55-131
+data/results/backend-isolation-check-20261023.json
+  s_ac3ce0cb4aa87b::t_ff7abe09433713 1-42
+backend/src/multi_asr_backend/__main__.py
+  s_ac3ce0cb4aa87b::t_4dc10b66a127ef 18,301-307,323-333,349-361,383,387-390,401-402
+app/Tests/MultiASRAppTests/PlaybackPreparationTests.swift
+  s_ac3ce0cb4aa87b::t_b46a6265c4f565 299
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_02e35710a3d0eb 24,27,31-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "116771e3afae6a4ffa2304084660662561196e25",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

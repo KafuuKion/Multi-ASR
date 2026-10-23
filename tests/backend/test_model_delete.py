@@ -115,6 +115,9 @@ class ModelDeleteTests(unittest.TestCase):
     def test_forced_aligner_can_be_downloaded_again_after_deletion(self) -> None:
         catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
         aligner = next(model for model in catalog["models"] if model["kind"] == "aligner")
+        # This lifecycle fixture intentionally exercises the legacy catalog path;
+        # pinned size/hash verification has dedicated small-file regressions.
+        aligner.pop("fileMetadata", None)
         calls: list[dict[str, Any]] = []
 
         def fake_downloader(**kwargs: Any) -> str:
@@ -127,6 +130,8 @@ class ModelDeleteTests(unittest.TestCase):
             return str(local_path)
 
         with tempfile.TemporaryDirectory() as directory:
+            catalog_path = Path(directory) / "catalog.json"
+            catalog_path.write_text(json.dumps(catalog), encoding="utf-8")
             models_root = Path(directory) / "models"
             model_path = models_root / aligner["localDirectory"]
             for relative_path in aligner["requiredFiles"]:
@@ -136,12 +141,12 @@ class ModelDeleteTests(unittest.TestCase):
 
             delete_model(
                 aligner["id"],
-                catalog_path=CATALOG_PATH,
+                catalog_path=catalog_path,
                 models_root=models_root,
             )
             result = download_model(
                 aligner["id"],
-                catalog_path=CATALOG_PATH,
+                catalog_path=catalog_path,
                 models_root=models_root,
                 downloader=fake_downloader,
             )

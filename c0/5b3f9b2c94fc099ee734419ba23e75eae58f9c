@@ -1,0 +1,41 @@
+data/results/native-startup-sample-20261023.txt
+  s_ac3ce0cb4aa87b::t_0faada559fa9ac 1-43
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_d656440886152c 34-36,40-45,146-153
+  s_ac3ce0cb4aa87b::t_940d1b418417b8 139-145
+data/results/native-selection-json-fixture-20261023.json
+  s_ac3ce0cb4aa87b::t_066447d6fc5980 1-30
+docs/CLI.md
+  s_ac3ce0cb4aa87b::t_a3bc606247ae47 3,5,66
+data/results/native-selection-json-fixture-verified-20261023.json
+  s_ac3ce0cb4aa87b::t_14b2131d97c611 1-30
+docs/DISK_USAGE_AUDIT.md
+  s_ac3ce0cb4aa87b::t_fa7ec4b30b80cc 5-54,62,78,91,101,109
+data/results/disk-usage-audit-final-20261023.json
+  s_ac3ce0cb4aa87b::t_2f2d04f2ab98b0 12705-12731
+  s_ac3ce0cb4aa87b::t_aa21442e81a52a 12116-12704,12732
+  s_ac3ce0cb4aa87b::t_b935ed48923299 1-12115,12733
+data/results/native-startup-block-20261024.json
+  s_ac3ce0cb4aa87b::t_c50f27a6126207 11,78-81,83-98
+  s_ac3ce0cb4aa87b::t_ec9a1ba2fa1700 17-18,54-77,99-100
+  s_ac3ce0cb4aa87b::t_0faada559fa9ac 1-10,12-16,19-53,101-105
+  s_ac3ce0cb4aa87b::t_51e6d65965afec 82
+data/results/native-acceptance-20261023.json
+  s_ac3ce0cb4aa87b::t_d656440886152c 5,104-107,110,159-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "c05b3f9b2c94fc099ee734419ba23e75eae58f9c",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

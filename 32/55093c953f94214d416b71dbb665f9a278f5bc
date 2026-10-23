@@ -1,0 +1,63 @@
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_b2e0d4263505a2 89
+  s_ac3ce0cb4aa87b::t_fb637adddb446d 9
+data/results/lightweight-check-20261023-225900.json
+  s_ac3ce0cb4aa87b::t_a5b3d904e469a0 1-110
+data/results/model-acceptance-20261023-225322-502316-6c5f606e-cancel-low-memory.json
+  s_ac3ce0cb4aa87b::t_2772357e9836cc 1-792
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_d1a91287c99a0b 493-500
+  s_ac3ce0cb4aa87b::t_3f24d89f8a0491 479-480,482
+docs/MANUAL_ACCEPTANCE.md
+  s_ac3ce0cb4aa87b::t_9720ee4a6d565c 202
+app/Tests/MultiASRAppTests/ModelSelectionPolicyTests.swift
+  s_ac3ce0cb4aa87b::t_4828b6ce3f0601 49
+data/results/model-acceptance-20261023-224826-470823-8b716209-download-high-accuracy.json
+  s_ac3ce0cb4aa87b::t_bed3084cec746c 1-5,7-155,157-159,161,176-180,202,305-307
+  s_ac3ce0cb4aa87b::t_c7835e8dac5554 6,156,160,162-175,181-201,203-304
+data/results/model-acceptance-20261023-224826-470823-8b716209/backend.stderr.txt
+  s_ac3ce0cb4aa87b::t_c7835e8dac5554 2-19
+tests/backend/test_model_catalog.py
+  s_ac3ce0cb4aa87b::t_05c70e9683f995 50,118,128
+app/Sources/MultiASRApp/ContentView.swift
+  s_ac3ce0cb4aa87b::t_ae6a6ba7550c5c 71,183,185,1389,1403
+  s_ac3ce0cb4aa87b::t_a6c0bc658cb8f5 184,227-248
+data/results/lightweight-check-latest.json
+  s_ac3ce0cb4aa87b::t_a5b3d904e469a0 2,27-28,31-84,94-96,98,100-101,103-105,107
+app/Sources/MultiASRApp/RevisionHistoryView.swift
+  s_ac3ce0cb4aa87b::t_ae6a6ba7550c5c 20-31
+app/Sources/MultiASRApp/ModelSelectionPolicy.swift
+  s_ac3ce0cb4aa87b::t_f4bbe183226362 112-113
+  s_ac3ce0cb4aa87b::t_b72fe8be6d5b08 89,91
+data/results/model-acceptance-20261023-224826-470823-8b716209/backend.stdout.jsonl
+  s_ac3ce0cb4aa87b::t_c7835e8dac5554 1
+data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stdout.jsonl
+  s_ac3ce0cb4aa87b::t_2772357e9836cc 1-4
+backend/model_catalog.json
+  s_ac3ce0cb4aa87b::t_05c70e9683f995 279,346
+docs/MODEL_RESOURCE_PLAN.md
+  s_ac3ce0cb4aa87b::t_ae0862b76d4f3c 35,67-84
+app/Sources/MultiASRApp/ModelSelectionControls.swift
+  s_ac3ce0cb4aa87b::t_f4bbe183226362 50-57
+docs/PROJECT_MAP.md
+  s_ac3ce0cb4aa87b::t_d1a91287c99a0b 133-134
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_fb637adddb446d 126
+  s_ac3ce0cb4aa87b::t_3fccefa05896cb 119-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "3255093c953f94214d416b71dbb665f9a278f5bc",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

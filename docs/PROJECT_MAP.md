@@ -130,4 +130,6 @@
 - 目录/Git大文件审计与净节省边界：docs/DISK_USAGE_AUDIT.md；复现脚本scripts/audit_disk_usage.py。
 - 固定模型来源、精确大小与验证边界：docs/MODEL_RESOURCE_PLAN.md。
 - 模型分阶段真实流程：scripts/run_model_acceptance.py；短媒体真实解码/成片：scripts/run_media_acceptance.py。
+- 本地流式收尾适配：backend/src/multi_asr_backend/local_streaming_session.py；固定运行时升级边界见docs/DECISIONS.md的D-065。
+- 只读验收总表：scripts/summarize_current_acceptance.py，生成data/results/acceptance-summary-20261023.json；按最新尝试展示失败/待验，不挑选历史成功覆盖新失败。
 - 完成/失败/超时的唯一原始报告及JSONL：data/results/，模型与可再生媒体本体分别在已忽略的models/、outputs/。

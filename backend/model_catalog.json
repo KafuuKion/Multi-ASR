@@ -276,7 +276,7 @@
           "size": 2776833
         }
       },
-      "validationState": "unverified",
+      "validationState": "smoke_passed",
       "enabled": false
     },
     {
@@ -343,7 +343,7 @@
           "size": 2776833
         }
       },
-      "validationState": "unverified",
+      "validationState": "smoke_passed",
       "enabled": false
     }
   ]

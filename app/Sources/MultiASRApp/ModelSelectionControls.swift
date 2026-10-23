@@ -47,6 +47,14 @@ struct ModelSelectionControls: View {
                     .foregroundStyle(result.availability == .available ? Color.secondary : Color.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let modelID = result.modelID,
+               let model = models.first(where: { $0.id == modelID }),
+               model.validationState == "smoke_passed" {
+                Text("已通过短样本流程验证；目标语言准确率待验收。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "kind": "model-process-smoke",
+  "runID": "20261023-224826-470823-8b716209",
+  "startedAt": "2026-10-23T22:48:26.472734+08:00",
+  "status": "passed",
+  "stage": "download-high-accuracy",
+  "modelID": "qwen3-asr-1.7b-8bit",
+  "source": {
+    "revision": "635f783510c97bb0c4d65c91dd63b96d4e230dfd",
+    "shortRevision": "635f783510c9",
+    "headRevision": "635f783510c97bb0c4d65c91dd63b96d4e230dfd",
+    "dirty": true,
+    "fingerprint": "5e96b535465b9958907049564febee29363b5b311720b2116f6e5f58779ae387"
+  },
+  "runtimeEntry": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+  "catalogSHA256": "e2ca4e5eac78a1ec6008d2101b340fbf9e65d489a58581ebcb49f029cf2484a3",
+  "catalogModel": {
+    "id": "qwen3-asr-1.7b-8bit",
+    "displayName": "Qwen3-ASR-1.7B · 8-bit解码器 / BF16编码器",
+    "family": "Qwen3-ASR",
+    "kind": "asr",
+    "source": {
+      "provider": "huggingface",
+      "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+      "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+    },
+    "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+    "precision": "8-bit decoder / BF16 encoder",
+    "runtime": {
+      "name": "mlx-qwen3-asr",
+      "version": "0.3.5"
+    },
+    "roles": [
+      "file",
+      "high-accuracy"
+    ],
+    "languages": [
+      "Chinese",
+      "Wu Chinese",
+      "English",
+      "Japanese",
+      "Korean"
+    ],
+    "supportsStreaming": true,
+    "supportsTimestamps": false,
+    "expectedDownloadBytes": 2467776374,
+    "localDirectory": "qwen3-asr-1.7b-8bit",
+    "requiredFiles": [
+      "config.json",
+      "generation_config.json",
+      "merges.txt",
+      "model.safetensors",
+      "preprocessor_config.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "fileMetadata": {
+      "config.json": {
+        "size": 7188
+      },
+      "generation_config.json": {
+        "size": 142
+      },
+      "merges.txt": {
+        "size": 1671853
+      },
+      "model.safetensors": {
+        "size": 2463307541,
+        "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+      },
+      "preprocessor_config.json": {
+        "size": 330
+      },
+      "tokenizer_config.json": {
+        "size": 12487
+      },
+      "vocab.json": {
+        "size": 2776833
+      }
+    },
+    "validationState": "unverified",
+    "enabled": false
+  },
+  "reportPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224826-470823-8b716209-download-high-accuracy.json",
+  "rawEvidenceDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224826-470823-8b716209",
+  "outputDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-224826-470823-8b716209",
+  "modelFilesBefore": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-8bit",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": false,
+        "bytes": null
+      },
+      {
+        "name": "generation_config.json",
+        "present": false,
+        "bytes": null
+      },
+      {
+        "name": "merges.txt",
+        "present": false,
+        "bytes": null
+      },
+      {
+        "name": "model.safetensors",
+        "present": false,
+        "bytes": null
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": false,
+        "bytes": null
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": false,
+        "bytes": null
+      },
+      {
+        "name": "vocab.json",
+        "present": false,
+        "bytes": null
+      }
+    ],
+    "weightsContentReadByRunner": false
+  },
+  "scope": {
+    "realModelExecutionRequested": false,
+    "downloadOnly": true,
+    "qualityClaim": "process smoke only; no real accuracy, language coverage, long-file, or microphone acceptance",
+    "singleModelCommandAtATime": true,
+    "offlineInference": false,
+    "implicitModelDownloads": false,
+    "modelActivationOrCatalogEdits": false,
+    "downloadTimeoutSeconds": 900,
+    "inferenceTimeoutSeconds": 180,
+    "maxSampleSeconds": 20,
+    "threadEnvironmentLimit": 1,
+    "RSSMeasurement": "macOS /usr/bin/time -l for the supervised command and waited children; not total machine memory or a dedicated GPU-memory measurement"
+  },
+  "commands": [
+    {
+      "name": "single model command",
+      "command": [
+        "/usr/bin/time",
+        "-l",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "model.download",
+        "qwen3-asr-1.7b-8bit"
+      ],
+      "timeoutSeconds": 900,
+      "status": "passed",
+      "stdoutPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224826-470823-8b716209/backend.stdout.jsonl",
+      "stderrPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224826-470823-8b716209/backend.stderr.txt",
+      "stdinPath": null,
+      "elapsedSeconds": 276.004,
+      "stdoutBytes": 0,
+      "stderrBytes": 138,
+      "exitCode": 0,
+      "cleanup": {
+        "recordedPIDs": [
+          4665,
+          4667
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "maximumResidentSetSizeBytes": 349978624,
+      "stdoutSHA256": "8e5eb4c22146e68382a7fc22fb4b50f05f2f1c344f37a4d1bae5accb63c11746",
+      "stderrSHA256": "f3e636a1854cb9e5306f0ffd34ec45cab07483dfce0ed4fd030776b481166f4e"
+    }
+  ],
+  "checks": [
+    {
+      "name": "project Python runtime is executable",
+      "status": "passed"
+    },
+    {
+      "name": "model command exited successfully and was drained",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "name": "macOS peak RSS available",
+      "status": "passed",
+      "maximumResidentSetSizeBytes": 349978624
+    },
+    {
+      "name": "backend did not report an error or cancellation",
+      "status": "passed",
+      "events": [
+        "model.download.result"
+      ]
+    },
+    {
+      "name": "one model.download.result event",
+      "status": "passed"
+    },
+    {
+      "name": "download result identifies available pinned model without loading",
+      "status": "passed"
+    }
+  ],
+  "modelCommandElapsedSeconds": 276.004,
+  "maximumResidentSetSizeBytes": 349978624,
+  "eventNames": [
+    "model.download.result"
+  ],
+  "downloadResult": {
+    "protocolVersion": 1,
+    "event": "model.download.result",
+    "modelId": "qwen3-asr-1.7b-8bit",
+    "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+    "localPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-8bit",
+    "downloadState": "available",
+    "downloadedBytes": 2467779009,
+    "expectedDownloadBytes": 2467776374,
+    "alreadyAvailable": false,
+    "downloadedFiles": [
+      "config.json",
+      "generation_config.json",
+      "merges.txt",
+      "model.safetensors",
+      "preprocessor_config.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "additionalBytesRequired": 2467776374,
+    "checksumVerifiedFiles": [
+      "model.safetensors"
+    ],
+    "modelLoaded": false
+  },
+  "modelFilesAfter": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-8bit",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 7188
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 142
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": true,
+        "bytes": 2463307541
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12487
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false,
+    "productionIntegrityRecordSHA256": "f6ff72d912b7fca4291bf6c2aa2e8982253f767e83c1c6d31e8b5def7144aaa5",
+    "productionIntegrityRecord": {
+      "version": 1,
+      "modelId": "qwen3-asr-1.7b-8bit",
+      "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+      "files": {
+        "model.safetensors": {
+          "size": 2463307541,
+          "mtimeNs": 1792767163061211579,
+          "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c",
+          "verified": true
+        }
+      }
+    }
+  },
+  "finishedAt": "2026-10-23T22:53:02.728692+08:00",
+  "evidenceFiles": [
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224826-470823-8b716209/backend.stderr.txt",
+      "bytes": 915,
+      "sha256": "f3e636a1854cb9e5306f0ffd34ec45cab07483dfce0ed4fd030776b481166f4e"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224826-470823-8b716209/backend.stdout.jsonl",
+      "bytes": 596,
+      "sha256": "8e5eb4c22146e68382a7fc22fb4b50f05f2f1c344f37a4d1bae5accb63c11746"
+    }
+  ]
+}

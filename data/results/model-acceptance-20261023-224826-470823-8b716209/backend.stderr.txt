@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+      275.58 real         6.19 user         3.75 sys
+           349978624  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              179658  page reclaims
+                 689  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  31  messages sent
+              312520  messages received
+                   0  signals received
+                3988  voluntary context switches
+               64208  involuntary context switches
+         49484848630  instructions retired
+         25688435298  cycles elapsed
+           748012720  peak memory footprint

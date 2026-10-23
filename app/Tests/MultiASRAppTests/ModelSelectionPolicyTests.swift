@@ -46,7 +46,7 @@ final class ModelSelectionPolicyTests: XCTestCase {
         let missing = ModelSelectionPolicy.resolve(mode: .lowMemory, models: [model()], usage: .file, pressure: .normal)
         XCTAssertNil(missing.modelID)
         XCTAssertEqual(missing.availability, .unavailable)
-        XCTAssertTrue(missing.reason?.contains("8-bit") == true)
+        XCTAssertTrue(missing.reason?.contains("手动模式") == true)
 
         let future = model(id: "future-low-memory", roles: ["low-memory"])
         let available = ModelSelectionPolicy.resolve(mode: .lowMemory, models: [model(), future], usage: .file, pressure: .warning)

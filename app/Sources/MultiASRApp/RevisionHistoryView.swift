@@ -17,6 +17,18 @@ struct RevisionHistoryView: View {
     @State private var previewRequestID = UUID()
     @State private var noteOperationID = UUID()
 
+    init(
+        viewModel: AppViewModel,
+        openFile: @escaping () -> Void,
+        accent: Color,
+        initialRevisionID: String? = nil
+    ) {
+        _viewModel = ObservedObject(wrappedValue: viewModel)
+        self.openFile = openFile
+        self.accent = accent
+        _selectedRevisionID = State(initialValue: initialRevisionID)
+    }
+
     private struct PreviewRequest: Hashable {
         let documentID: String?
         let revisionID: String?

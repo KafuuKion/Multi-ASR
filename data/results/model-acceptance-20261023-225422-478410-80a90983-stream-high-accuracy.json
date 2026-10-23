@@ -1,0 +1,530 @@
+{
+  "schemaVersion": 1,
+  "kind": "model-process-smoke",
+  "runID": "20261023-225422-478410-80a90983",
+  "startedAt": "2026-10-23T22:54:22.479844+08:00",
+  "status": "passed",
+  "stage": "stream-high-accuracy",
+  "modelID": "qwen3-asr-1.7b-8bit",
+  "source": {
+    "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+    "shortRevision": "0d2b54e5f74e",
+    "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+    "dirty": true,
+    "fingerprint": "5ab98c31bd64640dd83cc36b44251bad446207646745389ebd8df65fbb2882f4"
+  },
+  "runtimeEntry": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+  "catalogSHA256": "e2ca4e5eac78a1ec6008d2101b340fbf9e65d489a58581ebcb49f029cf2484a3",
+  "catalogModel": {
+    "id": "qwen3-asr-1.7b-8bit",
+    "displayName": "Qwen3-ASR-1.7B · 8-bit解码器 / BF16编码器",
+    "family": "Qwen3-ASR",
+    "kind": "asr",
+    "source": {
+      "provider": "huggingface",
+      "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+      "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+    },
+    "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+    "precision": "8-bit decoder / BF16 encoder",
+    "runtime": {
+      "name": "mlx-qwen3-asr",
+      "version": "0.3.5"
+    },
+    "roles": [
+      "file",
+      "high-accuracy"
+    ],
+    "languages": [
+      "Chinese",
+      "Wu Chinese",
+      "English",
+      "Japanese",
+      "Korean"
+    ],
+    "supportsStreaming": true,
+    "supportsTimestamps": false,
+    "expectedDownloadBytes": 2467776374,
+    "localDirectory": "qwen3-asr-1.7b-8bit",
+    "requiredFiles": [
+      "config.json",
+      "generation_config.json",
+      "merges.txt",
+      "model.safetensors",
+      "preprocessor_config.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "fileMetadata": {
+      "config.json": {
+        "size": 7188
+      },
+      "generation_config.json": {
+        "size": 142
+      },
+      "merges.txt": {
+        "size": 1671853
+      },
+      "model.safetensors": {
+        "size": 2463307541,
+        "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+      },
+      "preprocessor_config.json": {
+        "size": 330
+      },
+      "tokenizer_config.json": {
+        "size": 12487
+      },
+      "vocab.json": {
+        "size": 2776833
+      }
+    },
+    "validationState": "unverified",
+    "enabled": false
+  },
+  "reportPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225422-478410-80a90983-stream-high-accuracy.json",
+  "rawEvidenceDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225422-478410-80a90983",
+  "outputDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983",
+  "modelFilesBefore": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-8bit",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 7188
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 142
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": true,
+        "bytes": 2463307541
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12487
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false,
+    "productionIntegrityRecordSHA256": "f6ff72d912b7fca4291bf6c2aa2e8982253f767e83c1c6d31e8b5def7144aaa5",
+    "productionIntegrityRecord": {
+      "version": 1,
+      "modelId": "qwen3-asr-1.7b-8bit",
+      "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+      "files": {
+        "model.safetensors": {
+          "size": 2463307541,
+          "mtimeNs": 1792767163061211579,
+          "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c",
+          "verified": true
+        }
+      }
+    }
+  },
+  "scope": {
+    "realModelExecutionRequested": true,
+    "downloadOnly": false,
+    "qualityClaim": "process smoke only; no real accuracy, language coverage, long-file, or microphone acceptance",
+    "singleModelCommandAtATime": true,
+    "offlineInference": true,
+    "implicitModelDownloads": false,
+    "modelActivationOrCatalogEdits": false,
+    "downloadTimeoutSeconds": 900,
+    "inferenceTimeoutSeconds": 180,
+    "maxSampleSeconds": 20,
+    "threadEnvironmentLimit": 1,
+    "RSSMeasurement": "macOS /usr/bin/time -l for the supervised command and waited children; not total machine memory or a dedicated GPU-memory measurement"
+  },
+  "commands": [
+    {
+      "command": [
+        "/opt/homebrew/bin/ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration:stream=index,codec_type,sample_rate,channels",
+        "-of",
+        "json",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 2,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.319,
+      "output": "{\n    \"programs\": [\n\n    ],\n    \"stream_groups\": [\n\n    ],\n    \"streams\": [\n        {\n            \"index\": 0,\n            \"codec_type\": \"audio\",\n            \"sample_rate\": \"22050\",\n            \"channels\": 1\n        }\n    ],\n    \"format\": {\n        \"duration\": \"4.773061\"\n    }\n}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          26134
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "probe short sample"
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+        "-map",
+        "0:a:0",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        "-t",
+        "4.773061000",
+        "-c:a",
+        "pcm_s16le",
+        "-threads",
+        "1",
+        "-f",
+        "s16le",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983/sample-16k-mono.s16"
+      ],
+      "timeoutSeconds": 15,
+      "terminationGraceSeconds": 2,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.313,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          26162
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode short sample for protocol input"
+    },
+    {
+      "name": "single model command",
+      "command": [
+        "/usr/bin/time",
+        "-l",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "realtime.start",
+        "--model-id",
+        "qwen3-asr-1.7b-8bit",
+        "--language",
+        "English",
+        "--chunk-seconds",
+        "2",
+        "--max-context-seconds",
+        "20"
+      ],
+      "timeoutSeconds": 180,
+      "status": "passed",
+      "stdoutPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225422-478410-80a90983/backend.stdout.jsonl",
+      "stderrPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225422-478410-80a90983/backend.stderr.txt",
+      "stdinPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983/realtime.stdin.jsonl",
+      "elapsedSeconds": 5.978,
+      "stdoutBytes": 799,
+      "stderrBytes": 0,
+      "exitCode": 0,
+      "cleanup": {
+        "recordedPIDs": [
+          26172,
+          26174,
+          26175
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "maximumResidentSetSizeBytes": 933249024,
+      "stdoutSHA256": "3013fbbf4fbb2646604cf9f2e9ffd00e56e90900a436aaa6f656c22781314c09",
+      "stderrSHA256": "9d546c206611c18293d897e68b26e48b9ff2e002f0c3d0c76b7597390b903819"
+    }
+  ],
+  "checks": [
+    {
+      "name": "project Python runtime is executable",
+      "status": "passed"
+    },
+    {
+      "name": "existing scripted sample is small and present",
+      "status": "passed"
+    },
+    {
+      "name": "reference text found in generation script",
+      "status": "passed"
+    },
+    {
+      "name": "ffprobe is already installed",
+      "status": "passed"
+    },
+    {
+      "name": "probe short sample",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "name": "sample is bounded to 20 seconds",
+      "status": "passed",
+      "durationSeconds": 4.773061
+    },
+    {
+      "name": "required local model files are present; no implicit download",
+      "status": "passed"
+    },
+    {
+      "name": "ffmpeg is already installed",
+      "status": "passed"
+    },
+    {
+      "name": "decode short sample for protocol input",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "name": "decoded PCM is a bounded nonempty short sample",
+      "status": "passed"
+    },
+    {
+      "name": "model command exited successfully and was drained",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "name": "macOS peak RSS available",
+      "status": "passed",
+      "maximumResidentSetSizeBytes": 933249024
+    },
+    {
+      "name": "backend did not report an error or cancellation",
+      "status": "passed",
+      "events": [
+        "realtime.loading",
+        "realtime.started",
+        "realtime.partial",
+        "realtime.partial",
+        "realtime.segment",
+        "realtime.complete"
+      ]
+    },
+    {
+      "name": "one realtime.started event",
+      "status": "passed"
+    },
+    {
+      "name": "one realtime.complete event",
+      "status": "passed"
+    },
+    {
+      "name": "stream start and completion identify one model session",
+      "status": "passed"
+    },
+    {
+      "name": "stop drains all supplied PCM and final text",
+      "status": "passed",
+      "audioSeconds": 4.7730625
+    },
+    {
+      "name": "nonempty text produced",
+      "status": "passed"
+    }
+  ],
+  "sample": {
+    "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+    "bytes": 214588,
+    "sha256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+    "durationSeconds": 4.773061,
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "index": 0,
+          "codec_type": "audio",
+          "sample_rate": "22050",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "4.773061"
+      }
+    },
+    "referenceText": "Multi A S R can transcribe this short English test.",
+    "referenceSource": "/Users/kion_ct/Documents/Dev/Multi-ASR/scripts/generate_smoke_audio.sh",
+    "referenceSourceSHA256": "d111e438233223c54f329840e4a53bc0cb535e5c4ecabe034c4252730c5f8c09",
+    "referenceProvenance": "Expected text from generation script; not an independently transcribed accuracy corpus"
+  },
+  "streamInput": {
+    "pcmPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983/sample-16k-mono.s16",
+    "pcmSHA256": "b60c21f3ca0dee55e656e56a8259bbdd76c3d61f4de9019576b2542f9f91084a",
+    "pcmBytes": 152738,
+    "audioSeconds": 4.7730625,
+    "stdinPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983/realtime.stdin.jsonl",
+    "stdinSHA256": "e75db89ec77dc9f5606efb461f729d625aa246b6e0c59f4145c2a277e470070c",
+    "audioAppendCount": 48,
+    "chunkSeconds": 0.1,
+    "stopCommandCount": 1,
+    "feeding": "Ordered unpaced 100ms JSONL chunks through stdin, followed by stop; no microphone or real-time latency claim"
+  },
+  "modelCommandElapsedSeconds": 5.978,
+  "maximumResidentSetSizeBytes": 933249024,
+  "eventNames": [
+    "realtime.loading",
+    "realtime.started",
+    "realtime.partial",
+    "realtime.partial",
+    "realtime.segment",
+    "realtime.complete"
+  ],
+  "completion": {
+    "protocolVersion": 1,
+    "event": "realtime.complete",
+    "sessionId": "e710e26c-5154-41fd-b430-3cda822952e2",
+    "modelId": "qwen3-asr-1.7b-8bit",
+    "segmentCount": 1,
+    "audioSeconds": 4.7730625,
+    "elapsedSeconds": 4.832912083002157,
+    "text": "M O T A S R. Masquerade. Mascara on the short Englishess.",
+    "runtimeResources": {
+      "mlxPeakAllocatedBytes": 3320001816,
+      "mlxActiveAllocatedBytes": 2469429712,
+      "mlxCacheAllocatedBytes": 29360132,
+      "measurementScope": "currentProcessMLXAllocator",
+      "peakWindow": "processStartOrLastReset"
+    }
+  },
+  "streamSegments": [
+    {
+      "protocolVersion": 1,
+      "event": "realtime.segment",
+      "sessionId": "e710e26c-5154-41fd-b430-3cda822952e2",
+      "segmentIndex": 0,
+      "startSeconds": 0.04,
+      "endSeconds": 4.64,
+      "text": "M O T A S R. Masquerade. Mascara on the short Englishess.",
+      "language": "English",
+      "reason": "stop",
+      "audioSeconds": 4.7730625
+    }
+  ],
+  "actualText": "M O T A S R. Masquerade. Mascara on the short Englishess.",
+  "referenceComparison": {
+    "referenceText": "Multi A S R can transcribe this short English test.",
+    "actualText": "M O T A S R. Masquerade. Mascara on the short Englishess.",
+    "normalizedExactMatch": false,
+    "normalization": "NFKC, alphanumeric characters and case folding; diagnostic only",
+    "accuracyScore": null,
+    "claim": "Single scripted English process smoke; not real accuracy"
+  },
+  "modelFilesAfter": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-8bit",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 7188
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 142
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": true,
+        "bytes": 2463307541
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12487
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false,
+    "productionIntegrityRecordSHA256": "f6ff72d912b7fca4291bf6c2aa2e8982253f767e83c1c6d31e8b5def7144aaa5",
+    "productionIntegrityRecord": {
+      "version": 1,
+      "modelId": "qwen3-asr-1.7b-8bit",
+      "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+      "files": {
+        "model.safetensors": {
+          "size": 2463307541,
+          "mtimeNs": 1792767163061211579,
+          "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c",
+          "verified": true
+        }
+      }
+    }
+  },
+  "finishedAt": "2026-10-23T22:54:29.348621+08:00",
+  "evidenceFiles": [
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225422-478410-80a90983/backend.stderr.txt",
+      "bytes": 777,
+      "sha256": "9d546c206611c18293d897e68b26e48b9ff2e002f0c3d0c76b7597390b903819"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225422-478410-80a90983/backend.stdout.jsonl",
+      "bytes": 1574,
+      "sha256": "3013fbbf4fbb2646604cf9f2e9ffd00e56e90900a436aaa6f656c22781314c09"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983/realtime.stdin.jsonl",
+      "bytes": 206480,
+      "sha256": "e75db89ec77dc9f5606efb461f729d625aa246b6e0c59f4145c2a277e470070c"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983/sample-16k-mono.s16",
+      "bytes": 152738,
+      "sha256": "b60c21f3ca0dee55e656e56a8259bbdd76c3d61f4de9019576b2542f9f91084a"
+    }
+  ]
+}

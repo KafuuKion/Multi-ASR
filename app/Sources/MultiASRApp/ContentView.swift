@@ -68,6 +68,7 @@ struct ContentView: View {
     @State private var showingModelConfirmation = false
     @State private var pendingPreserveResults = true
     @State private var pendingConfirmedModelID: String?
+    @State private var revisionToPreview: RevisionSummary?
     @State private var waveformZoom = 1.0
     @State private var waveformCenterSeconds = 0.0
     @State private var waveformPixelWidth = 800.0
@@ -179,6 +180,9 @@ struct ContentView: View {
         } message: {
             Text(viewModel.modelSelection.reason ?? "此模型需要明确确认后才能开始。")
         }
+        .sheet(item: $revisionToPreview) { revision in
+            revisionPreviewSheet(revision)
+        }
         .task(id: playbackSelection) {
             guard let request = playbackSelection else { playback.reset(); return }
             playback.load(request.url, audioStreamIndex: request.streamIndex, audioTrackOrdinal: request.ordinal, expectedAudioTrackCount: request.count)
@@ -218,6 +222,30 @@ struct ContentView: View {
         } message: {
             Text(viewModel.errorMessage ?? "未知错误")
         }
+    }
+
+    private func revisionPreviewSheet(_ revision: RevisionSummary) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("版本预览").font(.headline)
+                Spacer()
+                Button("关闭") { revisionToPreview = nil }
+                    .keyboardShortcut(.cancelAction)
+            }
+            ScrollView {
+                RevisionHistoryView(
+                    viewModel: viewModel,
+                    openFile: {
+                        revisionToPreview = nil
+                        runtime.selectedSection = .fileTranscription
+                    },
+                    accent: accent,
+                    initialRevisionID: revision.id
+                )
+            }
+        }
+        .padding(18)
+        .frame(minWidth: 360, idealWidth: 760, minHeight: 500, idealHeight: 760)
     }
 
     private var regularMainNavigation: some View {
@@ -1358,7 +1386,7 @@ struct ContentView: View {
                     } else {
                         ForEach(viewModel.revisions.prefix(5)) { revision in
                             Button {
-                                viewModel.restoreRevision(revision)
+                                revisionToPreview = revision
                             } label: {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
@@ -1372,7 +1400,7 @@ struct ContentView: View {
                                 }
                             }
                             .buttonStyle(.plain)
-                            .help("恢复此版本并保留现有历史")
+                            .help("预览此版本，再决定是否恢复")
                         }
                     }
                 }

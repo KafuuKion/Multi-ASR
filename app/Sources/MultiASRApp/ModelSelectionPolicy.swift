@@ -86,9 +86,9 @@ enum ModelSelectionPolicy {
         guard let model = available.first else {
             switch mode {
             case .lowMemory:
-                return unavailable("低内存档尚无本地可用且已验证的模型。0.6B 8-bit的权重来源、质量和内存仍待验证；暂可使用平衡档。")
+                return unavailable("低内存档尚无本地可用且已启用的模型。请检查下载与验证状态，或在手动模式确认使用候选模型。")
             case .highAccuracy:
-                return unavailable("高精度档尚无本地可用且已验证的模型。1.7B仍未验证；下载后可手动选择并确认使用风险。")
+                return unavailable("高精度档尚无本地可用且已启用的模型。请检查下载与验证状态，或在手动模式确认使用候选模型。")
             case .automatic, .balanced:
                 if let candidate = candidates.first, candidate.isAvailable,
                    usage == .realtime, !candidate.supportsStreaming {
@@ -109,8 +109,8 @@ enum ModelSelectionPolicy {
         let reason: String?
         if mode == .automatic {
             reason = pressure.isElevated
-                ? "系统报告内存压力偏高，自动保留已验证的0.6B FP16，不升级模型。"
-                : "自动使用已验证的0.6B FP16；取得本机内存实测前不自动升级。"
+                ? "系统报告内存压力偏高，自动仍固定使用基础档0.6B FP16。"
+                : "自动固定使用基础档0.6B FP16。"
         } else {
             reason = nil
         }

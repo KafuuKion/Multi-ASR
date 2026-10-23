@@ -1,0 +1,792 @@
+{
+  "schemaVersion": 1,
+  "kind": "model-process-smoke",
+  "runID": "20261023-225322-502316-6c5f606e",
+  "startedAt": "2026-10-23T22:53:22.504141+08:00",
+  "status": "passed",
+  "stage": "cancel-low-memory",
+  "modelID": "qwen3-asr-0.6b-8bit",
+  "source": {
+    "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+    "shortRevision": "0d2b54e5f74e",
+    "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+    "dirty": true,
+    "fingerprint": "5ab98c31bd64640dd83cc36b44251bad446207646745389ebd8df65fbb2882f4"
+  },
+  "runtimeEntry": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+  "catalogSHA256": "e2ca4e5eac78a1ec6008d2101b340fbf9e65d489a58581ebcb49f029cf2484a3",
+  "catalogModel": {
+    "id": "qwen3-asr-0.6b-8bit",
+    "displayName": "Qwen3-ASR-0.6B · 8-bit解码器 / BF16编码器",
+    "family": "Qwen3-ASR",
+    "kind": "asr",
+    "source": {
+      "provider": "huggingface",
+      "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+      "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+    },
+    "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+    "precision": "8-bit decoder / BF16 encoder",
+    "runtime": {
+      "name": "mlx-qwen3-asr",
+      "version": "0.3.5"
+    },
+    "roles": [
+      "file",
+      "low-memory"
+    ],
+    "languages": [
+      "Chinese",
+      "Wu Chinese",
+      "English",
+      "Japanese",
+      "Korean"
+    ],
+    "supportsStreaming": true,
+    "supportsTimestamps": false,
+    "expectedDownloadBytes": 1010698258,
+    "localDirectory": "qwen3-asr-0.6b-8bit",
+    "requiredFiles": [
+      "config.json",
+      "generation_config.json",
+      "merges.txt",
+      "model.safetensors",
+      "preprocessor_config.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "fileMetadata": {
+      "config.json": {
+        "size": 7187
+      },
+      "generation_config.json": {
+        "size": 142
+      },
+      "merges.txt": {
+        "size": 1671853
+      },
+      "model.safetensors": {
+        "size": 1006229426,
+        "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+      },
+      "preprocessor_config.json": {
+        "size": 330
+      },
+      "tokenizer_config.json": {
+        "size": 12487
+      },
+      "vocab.json": {
+        "size": 2776833
+      }
+    },
+    "validationState": "unverified",
+    "enabled": false
+  },
+  "reportPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e-cancel-low-memory.json",
+  "rawEvidenceDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e",
+  "outputDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225322-502316-6c5f606e",
+  "modelFilesBefore": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-8bit",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 7187
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 142
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": true,
+        "bytes": 1006229426
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12487
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false,
+    "productionIntegrityRecordSHA256": "ad05b5d56cca89391893814316f3dd0cf800bbe4d8caca6db9964f55f374aa8e",
+    "productionIntegrityRecord": {
+      "version": 1,
+      "modelId": "qwen3-asr-0.6b-8bit",
+      "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+      "files": {
+        "model.safetensors": {
+          "size": 1006229426,
+          "mtimeNs": 1792765822595750729,
+          "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8",
+          "verified": true
+        }
+      }
+    }
+  },
+  "scope": {
+    "realModelExecutionRequested": true,
+    "downloadOnly": false,
+    "qualityClaim": "process smoke only; no real accuracy, language coverage, long-file, or microphone acceptance",
+    "singleModelCommandAtATime": true,
+    "offlineInference": true,
+    "implicitModelDownloads": false,
+    "modelActivationOrCatalogEdits": false,
+    "downloadTimeoutSeconds": 900,
+    "inferenceTimeoutSeconds": 30,
+    "maxSampleSeconds": 20,
+    "threadEnvironmentLimit": 1,
+    "RSSMeasurement": "Not collected for cancellation: the command directly owns the backend supervisor, without a time wrapper.",
+    "cancellationStageTimeoutSeconds": 30
+  },
+  "commands": [
+    {
+      "command": [
+        "/opt/homebrew/bin/ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration:stream=index,codec_type,sample_rate,channels",
+        "-of",
+        "json",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 2,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.309,
+      "output": "{\n    \"programs\": [\n\n    ],\n    \"stream_groups\": [\n\n    ],\n    \"streams\": [\n        {\n            \"index\": 0,\n            \"codec_type\": \"audio\",\n            \"sample_rate\": \"22050\",\n            \"channels\": 1\n        }\n    ],\n    \"format\": {\n        \"duration\": \"4.773061\"\n    }\n}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          23513
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "probe short sample"
+    },
+    {
+      "name": "cancel actual backend supervisor",
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "transcription.start",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+        "--model-id",
+        "qwen3-asr-0.6b-8bit",
+        "--language",
+        "English",
+        "--chunk-seconds",
+        "20"
+      ],
+      "timeoutSeconds": 30,
+      "status": "passed",
+      "stdoutPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stdout.jsonl",
+      "stderrPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stderr.txt",
+      "rawEvents": [
+        {
+          "protocolVersion": 1,
+          "event": "transcription.started",
+          "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+          "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+          "audioStreamIndex": 0,
+          "modelId": "qwen3-asr-0.6b-8bit",
+          "startSeconds": 0.0,
+          "endSeconds": 4.773061,
+          "language": "English",
+          "chunkSeconds": 20.0,
+          "totalChunks": 1
+        },
+        {
+          "protocolVersion": 1,
+          "event": "transcription.progress",
+          "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+          "stage": "chunks_prepared",
+          "progress": 0.0,
+          "chunkIndex": 0,
+          "totalChunks": 1,
+          "processedAudioSeconds": 0.0,
+          "audioDurationSeconds": 4.773061
+        },
+        {
+          "protocolVersion": 1,
+          "event": "transcription.progress",
+          "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+          "stage": "chunk_started",
+          "progress": 0.0,
+          "chunkIndex": 0,
+          "totalChunks": 1,
+          "processedAudioSeconds": 0.0,
+          "audioDurationSeconds": 4.773061
+        },
+        {
+          "protocolVersion": 1,
+          "event": "transcription.canceled",
+          "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+          "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+          "reason": "user"
+        }
+      ],
+      "eventObservations": [
+        {
+          "index": 0,
+          "observedAt": "2026-10-23T22:53:23.429587+08:00",
+          "elapsedSeconds": 0.927
+        },
+        {
+          "index": 1,
+          "observedAt": "2026-10-23T22:53:24.584105+08:00",
+          "elapsedSeconds": 2.081
+        },
+        {
+          "index": 2,
+          "observedAt": "2026-10-23T22:53:24.584212+08:00",
+          "elapsedSeconds": 2.081
+        },
+        {
+          "index": 3,
+          "observedAt": "2026-10-23T22:53:24.778345+08:00",
+          "elapsedSeconds": 2.275
+        }
+      ],
+      "triggerCondition": "transcription.started for the selected model, followed by the same task's transcription.progress stage=chunk_started, with a live recorded worker",
+      "triggerMeaning": "Model loading and chunk preparation completed; chunk processing has started. This does not establish first-token generation.",
+      "startedAt": "2026-10-23T22:53:23.009411+08:00",
+      "stageElapsedBeforeCommandSeconds": 0.506,
+      "supervisorPID": 23523,
+      "cancelSignal": {
+        "signal": "SIGTERM",
+        "target": "actual backend supervisor",
+        "supervisor": {
+          "pid": 23523,
+          "ppid": 23456,
+          "pgid": 23523,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        },
+        "recordedWorkers": [
+          {
+            "pid": 23527,
+            "ppid": 23523,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          }
+        ],
+        "triggerEvent": {
+          "protocolVersion": 1,
+          "event": "transcription.progress",
+          "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+          "stage": "chunk_started",
+          "progress": 0.0,
+          "chunkIndex": 0,
+          "totalChunks": 1,
+          "processedAudioSeconds": 0.0,
+          "audioDurationSeconds": 4.773061
+        },
+        "requestedAt": "2026-10-23T22:53:24.584290+08:00",
+        "elapsedSeconds": 2.081,
+        "sent": true
+      },
+      "beforeHelperCleanup": {
+        "checkedAt": "2026-10-23T22:53:24.815623+08:00",
+        "elapsedSeconds": 2.313,
+        "supervisorExitCode": 130,
+        "recordedDescendants": [
+          {
+            "pid": 23527,
+            "ppid": 23523,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          },
+          {
+            "pid": 23530,
+            "ppid": 23527,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          },
+          {
+            "pid": 23532,
+            "ppid": 23527,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          },
+          {
+            "pid": 23534,
+            "ppid": 23527,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          }
+        ],
+        "liveDescendants": [],
+        "trackingErrors": [],
+        "allRecordedDescendantsStopped": true
+      },
+      "helperCleanup": {
+        "attempted": false,
+        "startedAt": "2026-10-23T22:53:24.855318+08:00",
+        "elapsedSeconds": 2.352,
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "livenessVerified": true,
+        "remainingRecordedProcesses": []
+      },
+      "recordedProcesses": [
+        {
+          "pid": 23523,
+          "ppid": 23456,
+          "pgid": 23523,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        },
+        {
+          "pid": 23527,
+          "ppid": 23523,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        },
+        {
+          "pid": 23530,
+          "ppid": 23527,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        },
+        {
+          "pid": 23532,
+          "ppid": 23527,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        },
+        {
+          "pid": 23534,
+          "ppid": 23527,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        }
+      ],
+      "trackingErrors": [],
+      "exitCode": 130,
+      "finishedAt": "2026-10-23T22:53:24.895097+08:00",
+      "elapsedSeconds": 2.392,
+      "signalSent": true,
+      "failure": null,
+      "stdoutSHA256": "f40345784762274b445e1ce7d9e47d4f319dc397ea5f0f12d400a1a25fb85de1",
+      "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "checks": [
+    {
+      "name": "project Python runtime is executable",
+      "status": "passed"
+    },
+    {
+      "name": "existing scripted sample is small and present",
+      "status": "passed"
+    },
+    {
+      "name": "reference text found in generation script",
+      "status": "passed"
+    },
+    {
+      "name": "ffprobe is already installed",
+      "status": "passed"
+    },
+    {
+      "name": "probe short sample",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "name": "sample is bounded to 20 seconds",
+      "status": "passed",
+      "durationSeconds": 4.773061
+    },
+    {
+      "name": "required local model files are present; no implicit download",
+      "status": "passed"
+    },
+    {
+      "name": "loaded model chunk processing was observed and supervisor received SIGTERM",
+      "status": "passed",
+      "trigger": {
+        "protocolVersion": 1,
+        "event": "transcription.progress",
+        "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+        "stage": "chunk_started",
+        "progress": 0.0,
+        "chunkIndex": 0,
+        "totalChunks": 1,
+        "processedAudioSeconds": 0.0,
+        "audioDurationSeconds": 4.773061
+      }
+    },
+    {
+      "name": "supervisor exited 130 with one matching canceled event",
+      "status": "passed",
+      "exitCode": 130
+    },
+    {
+      "name": "recorded workers stopped before helper cleanup",
+      "status": "passed",
+      "observation": {
+        "checkedAt": "2026-10-23T22:53:24.815623+08:00",
+        "elapsedSeconds": 2.313,
+        "supervisorExitCode": 130,
+        "recordedDescendants": [
+          {
+            "pid": 23527,
+            "ppid": 23523,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          },
+          {
+            "pid": 23530,
+            "ppid": 23527,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          },
+          {
+            "pid": 23532,
+            "ppid": 23527,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          },
+          {
+            "pid": 23534,
+            "ppid": 23527,
+            "pgid": 23527,
+            "started": "Fri Oct 23 22:53:23 2026    "
+          }
+        ],
+        "liveDescendants": [],
+        "trackingErrors": [],
+        "allRecordedDescendantsStopped": true
+      }
+    },
+    {
+      "name": "cancellation passed without helper fallback within 30 seconds",
+      "status": "passed"
+    }
+  ],
+  "sample": {
+    "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+    "bytes": 214588,
+    "sha256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+    "durationSeconds": 4.773061,
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "index": 0,
+          "codec_type": "audio",
+          "sample_rate": "22050",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "4.773061"
+      }
+    },
+    "referenceText": "Multi A S R can transcribe this short English test.",
+    "referenceSource": "/Users/kion_ct/Documents/Dev/Multi-ASR/scripts/generate_smoke_audio.sh",
+    "referenceSourceSHA256": "d111e438233223c54f329840e4a53bc0cb535e5c4ecabe034c4252730c5f8c09",
+    "referenceProvenance": "Expected text from generation script; not an independently transcribed accuracy corpus"
+  },
+  "eventNames": [
+    "transcription.started",
+    "transcription.progress",
+    "transcription.progress",
+    "transcription.canceled"
+  ],
+  "cancellation": {
+    "name": "cancel actual backend supervisor",
+    "command": [
+      "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+      "-m",
+      "multi_asr_backend",
+      "transcription.start",
+      "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+      "--model-id",
+      "qwen3-asr-0.6b-8bit",
+      "--language",
+      "English",
+      "--chunk-seconds",
+      "20"
+    ],
+    "timeoutSeconds": 30,
+    "status": "passed",
+    "stdoutPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stdout.jsonl",
+    "stderrPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stderr.txt",
+    "rawEvents": [
+      {
+        "protocolVersion": 1,
+        "event": "transcription.started",
+        "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+        "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+        "audioStreamIndex": 0,
+        "modelId": "qwen3-asr-0.6b-8bit",
+        "startSeconds": 0.0,
+        "endSeconds": 4.773061,
+        "language": "English",
+        "chunkSeconds": 20.0,
+        "totalChunks": 1
+      },
+      {
+        "protocolVersion": 1,
+        "event": "transcription.progress",
+        "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+        "stage": "chunks_prepared",
+        "progress": 0.0,
+        "chunkIndex": 0,
+        "totalChunks": 1,
+        "processedAudioSeconds": 0.0,
+        "audioDurationSeconds": 4.773061
+      },
+      {
+        "protocolVersion": 1,
+        "event": "transcription.progress",
+        "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+        "stage": "chunk_started",
+        "progress": 0.0,
+        "chunkIndex": 0,
+        "totalChunks": 1,
+        "processedAudioSeconds": 0.0,
+        "audioDurationSeconds": 4.773061
+      },
+      {
+        "protocolVersion": 1,
+        "event": "transcription.canceled",
+        "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+        "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+        "reason": "user"
+      }
+    ],
+    "eventObservations": [
+      {
+        "index": 0,
+        "observedAt": "2026-10-23T22:53:23.429587+08:00",
+        "elapsedSeconds": 0.927
+      },
+      {
+        "index": 1,
+        "observedAt": "2026-10-23T22:53:24.584105+08:00",
+        "elapsedSeconds": 2.081
+      },
+      {
+        "index": 2,
+        "observedAt": "2026-10-23T22:53:24.584212+08:00",
+        "elapsedSeconds": 2.081
+      },
+      {
+        "index": 3,
+        "observedAt": "2026-10-23T22:53:24.778345+08:00",
+        "elapsedSeconds": 2.275
+      }
+    ],
+    "triggerCondition": "transcription.started for the selected model, followed by the same task's transcription.progress stage=chunk_started, with a live recorded worker",
+    "triggerMeaning": "Model loading and chunk preparation completed; chunk processing has started. This does not establish first-token generation.",
+    "startedAt": "2026-10-23T22:53:23.009411+08:00",
+    "stageElapsedBeforeCommandSeconds": 0.506,
+    "supervisorPID": 23523,
+    "cancelSignal": {
+      "signal": "SIGTERM",
+      "target": "actual backend supervisor",
+      "supervisor": {
+        "pid": 23523,
+        "ppid": 23456,
+        "pgid": 23523,
+        "started": "Fri Oct 23 22:53:23 2026    "
+      },
+      "recordedWorkers": [
+        {
+          "pid": 23527,
+          "ppid": 23523,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        }
+      ],
+      "triggerEvent": {
+        "protocolVersion": 1,
+        "event": "transcription.progress",
+        "taskId": "b16c5a2d-283f-4e78-bbf3-ab193a3c5ce7",
+        "stage": "chunk_started",
+        "progress": 0.0,
+        "chunkIndex": 0,
+        "totalChunks": 1,
+        "processedAudioSeconds": 0.0,
+        "audioDurationSeconds": 4.773061
+      },
+      "requestedAt": "2026-10-23T22:53:24.584290+08:00",
+      "elapsedSeconds": 2.081,
+      "sent": true
+    },
+    "beforeHelperCleanup": {
+      "checkedAt": "2026-10-23T22:53:24.815623+08:00",
+      "elapsedSeconds": 2.313,
+      "supervisorExitCode": 130,
+      "recordedDescendants": [
+        {
+          "pid": 23527,
+          "ppid": 23523,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        },
+        {
+          "pid": 23530,
+          "ppid": 23527,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        },
+        {
+          "pid": 23532,
+          "ppid": 23527,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        },
+        {
+          "pid": 23534,
+          "ppid": 23527,
+          "pgid": 23527,
+          "started": "Fri Oct 23 22:53:23 2026    "
+        }
+      ],
+      "liveDescendants": [],
+      "trackingErrors": [],
+      "allRecordedDescendantsStopped": true
+    },
+    "helperCleanup": {
+      "attempted": false,
+      "startedAt": "2026-10-23T22:53:24.855318+08:00",
+      "elapsedSeconds": 2.352,
+      "terminatedPIDs": [],
+      "killedPIDs": [],
+      "livenessVerified": true,
+      "remainingRecordedProcesses": []
+    },
+    "recordedProcesses": [
+      {
+        "pid": 23523,
+        "ppid": 23456,
+        "pgid": 23523,
+        "started": "Fri Oct 23 22:53:23 2026    "
+      },
+      {
+        "pid": 23527,
+        "ppid": 23523,
+        "pgid": 23527,
+        "started": "Fri Oct 23 22:53:23 2026    "
+      },
+      {
+        "pid": 23530,
+        "ppid": 23527,
+        "pgid": 23527,
+        "started": "Fri Oct 23 22:53:23 2026    "
+      },
+      {
+        "pid": 23532,
+        "ppid": 23527,
+        "pgid": 23527,
+        "started": "Fri Oct 23 22:53:23 2026    "
+      },
+      {
+        "pid": 23534,
+        "ppid": 23527,
+        "pgid": 23527,
+        "started": "Fri Oct 23 22:53:23 2026    "
+      }
+    ],
+    "trackingErrors": [],
+    "exitCode": 130,
+    "finishedAt": "2026-10-23T22:53:24.895097+08:00",
+    "elapsedSeconds": 2.392,
+    "signalSent": true,
+    "failure": null,
+    "stdoutSHA256": "f40345784762274b445e1ce7d9e47d4f319dc397ea5f0f12d400a1a25fb85de1",
+    "stderrSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "modelFilesAfter": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-8bit",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 7187
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 142
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": true,
+        "bytes": 1006229426
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12487
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false,
+    "productionIntegrityRecordSHA256": "ad05b5d56cca89391893814316f3dd0cf800bbe4d8caca6db9964f55f374aa8e",
+    "productionIntegrityRecord": {
+      "version": 1,
+      "modelId": "qwen3-asr-0.6b-8bit",
+      "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+      "files": {
+        "model.safetensors": {
+          "size": 1006229426,
+          "mtimeNs": 1792765822595750729,
+          "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8",
+          "verified": true
+        }
+      }
+    }
+  },
+  "finishedAt": "2026-10-23T22:53:24.905370+08:00",
+  "evidenceFiles": [
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stdout.jsonl",
+      "bytes": 996,
+      "sha256": "f40345784762274b445e1ce7d9e47d4f319dc397ea5f0f12d400a1a25fb85de1"
+    }
+  ]
+}

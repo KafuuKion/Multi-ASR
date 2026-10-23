@@ -47,7 +47,7 @@ class ModelCatalogTests(unittest.TestCase):
         candidate = next(model for model in result["models"] if model["id"] == "qwen3-asr-0.6b-8bit")
         self.assertEqual(candidate["precision"], "8-bit decoder / BF16 encoder")
         self.assertFalse(candidate["enabled"])
-        self.assertEqual(candidate["validationState"], "unverified")
+        self.assertEqual(candidate["validationState"], "smoke_passed")
         self.assertEqual(candidate["revision"], "89e96d92ba34aca20b3e29fb10cc284097d1219f")
         self.assertIn("low-memory", candidate["roles"])
 
@@ -115,7 +115,7 @@ class ModelCatalogTests(unittest.TestCase):
                     if name.endswith(".safetensors"):
                         self.assertEqual(len(item["sha256"]), 64)
 
-    def test_both_quantized_candidates_have_pinned_metadata_and_remain_unverified(self) -> None:
+    def test_quantized_models_have_pinned_metadata_and_smoke_only_presets_stay_disabled(self) -> None:
         catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
         candidates = {
             "qwen3-asr-0.6b-8bit": (1_010_698_258, "low-memory"),
@@ -125,7 +125,7 @@ class ModelCatalogTests(unittest.TestCase):
             with self.subTest(model=model_id):
                 model = next(item for item in catalog["models"] if item["id"] == model_id)
                 self.assertFalse(model["enabled"])
-                self.assertEqual(model["validationState"], "unverified")
+                self.assertEqual(model["validationState"], "smoke_passed")
                 self.assertEqual(model["precision"], "8-bit decoder / BF16 encoder")
                 self.assertEqual(set(model["roles"]), {"file", role})
                 self.assertEqual(len(model["requiredFiles"]), 7)

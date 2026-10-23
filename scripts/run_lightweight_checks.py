@@ -63,9 +63,11 @@ def main() -> int:
     if not options.swift_only:
         plans.append(("backend-process-and-output-regressions", [
             str(ROOT / "backend/.venv/bin/python"), "-m", "unittest", "-v",
-            "test_transcription_cancel", "test_karaoke.KaraokeOutputTransactionTests",
+            "test_transcription_cancel", "test_karaoke.KaraokeOutputTransactionTests", "test_karaoke.KaraokeTextOutputTransactionTests",
             "test_recording", "test_finite_inputs", "test_exporters",
-            "test_audio_streams", "test_playback", "test_cli", "test_backend_runtime", "test_waveform_cancel",
+            "test_audio_streams", "test_media_probe_lifecycle.MediaProbeLifecycleTests",
+            "test_media_probe.MediaProbeTests.test_probe_wav_returns_audio_metadata",
+            "test_media_probe.MediaProbeTests.test_module_outputs_one_json_line_for_wav", "test_playback", "test_cli", "test_backend_runtime", "test_waveform_cancel",
             "test_model_catalog", "test_model_download", "test_model_delete",
             "test_diagnostics",
             "test_runtime_metrics",

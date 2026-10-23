@@ -64,12 +64,22 @@ private struct MetadataProcessFixture {
     let root: URL
     let client: BackendClient
 
-    init(delay: Double? = nil, ignoreTermination: Bool = false, timeout: Double = 0.05, grace: Double = 0.05) throws {
+    init(delay: Double? = nil, ignoreTermination: Bool = false, timeout: Double = 0.05, grace: Double = 0.05, waitForMalformedJSON: Bool = false) throws {
         root = FileManager.default.temporaryDirectory.appending(path: "multi-asr-metadata-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let executable = root.appending(path: "fake-python")
         let pidPath = root.appending(path: "pid").path.replacingOccurrences(of: "'", with: "'\\''")
-        let behavior = delay.map { "exec /bin/sleep \($0)" } ?? #"printf '{"event":"%s.result"}\n' "$3""#
+        let releasePath = root.appending(path: "release-invalid-json").path.replacingOccurrences(of: "'", with: "'\\''")
+        let behavior: String
+        if waitForMalformedJSON {
+            behavior = """
+            while [ ! -f '\(releasePath)' ]; do /bin/sleep 0.01; done
+            printf '%s\\n' 'not-json'
+            exec /bin/sleep 2
+            """
+        } else {
+            behavior = delay.map { "exec /bin/sleep \($0)" } ?? #"printf '{"event":"%s.result"}\n' "$3""#
+        }
         let script = """
         #!/bin/sh
         \(ignoreTermination ? "trap '' TERM" : "")
@@ -176,6 +186,69 @@ final class BackendProcessLifecycleTests: XCTestCase {
         }
         await invocation.waitUntilExit()
         XCTAssertEqual(cancellationReason, "user")
+    }
+
+    func testIgnoredTERMMetadataUserCancellationHasBoundedCleanupWithoutBecomingATimeout() async throws {
+        for command in ["doctor", "model.list", "file.probe"] {
+            let fixture = try MetadataProcessFixture(delay: 2, ignoreTermination: true, timeout: 15)
+            let invocation = fixture.client.start(arguments: [command])
+            try await waitUntil { FileManager.default.fileExists(atPath: fixture.root.appending(path: "pid").path) }
+            let pid = try fixture.processID()
+            XCTAssertTrue(isProcessRunning(pid))
+            let started = Date()
+            invocation.cancel()
+            var reasons: [String] = []
+            for try await event in invocation.events {
+                if event.event.hasSuffix(".canceled"), let reason = event["reason"]?.stringValue { reasons.append(reason) }
+            }
+            await invocation.waitUntilExit()
+            XCTAssertEqual(reasons, ["user"], command)
+            XCTAssertFalse(isProcessRunning(pid), command)
+            XCTAssertLessThan(Date().timeIntervalSince(started), 1.5, "Cancellation must not wait for the fake's 2-second natural exit")
+        }
+    }
+
+    func testIgnoredTERMMetadataProtocolFailureRetainsInvalidJSONAfterBoundedCleanup() async throws {
+        for command in ["doctor", "model.list", "file.probe"] {
+            let fixture = try MetadataProcessFixture(ignoreTermination: true, timeout: 15, waitForMalformedJSON: true)
+            let invocation = fixture.client.start(arguments: [command])
+            try await waitUntil { FileManager.default.fileExists(atPath: fixture.root.appending(path: "pid").path) }
+            let pid = try fixture.processID()
+            let started = Date()
+            try Data().write(to: fixture.root.appending(path: "release-invalid-json"))
+            do {
+                for try await _ in invocation.events {}
+                XCTFail("The released malformed JSON must fail: \(command)")
+            } catch BackendClientError.invalidJSON(let line) {
+                XCTAssertEqual(line, "not-json")
+            }
+            await invocation.waitUntilExit()
+            XCTAssertFalse(isProcessRunning(pid), command)
+            XCTAssertLessThan(Date().timeIntervalSince(started), 1.5, "Protocol cleanup must not wait for the fake's 2-second natural exit")
+        }
+    }
+
+    func testMetadataCancellationBeforeAttachStillEscalatesWithoutChangingItsReason() async throws {
+        let fixture = try MetadataProcessFixture(delay: 10, ignoreTermination: true)
+        let process = Process()
+        process.executableURL = fixture.root.appending(path: "fake-python")
+        let handle = BackendProcessHandle(metadataTerminationGraceSeconds: 0.05)
+        try process.run()
+        let reap = Task.detached {
+            process.waitUntilExit()
+            handle.detach()
+        }
+        try await waitUntil { FileManager.default.fileExists(atPath: fixture.root.appending(path: "pid").path) }
+        XCTAssertTrue(process.isRunning)
+        handle.cancel()
+        let started = Date()
+        handle.attach(process)
+        await handle.waitUntilExit()
+        await reap.value
+        XCTAssertTrue(handle.wasCancellationRequested)
+        XCTAssertNil(handle.timedOutMetadataCommand)
+        XCTAssertFalse(isProcessRunning(try fixture.processID()))
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1.5)
     }
 
     func testKaraokeCommandsCanceledBeforeAnyBackendEventUseKaraokeCancellation() async throws {

@@ -162,6 +162,13 @@ final class BackendProcessHandle: @unchecked Sendable {
     private var metadataTimeoutCommand: String?
     private var metadataDeadline: DispatchWorkItem?
     private var metadataKill: DispatchWorkItem?
+    private let metadataTerminationGraceSeconds: TimeInterval?
+
+    init(metadataTerminationGraceSeconds: TimeInterval? = nil) {
+        self.metadataTerminationGraceSeconds = metadataTerminationGraceSeconds.map {
+            $0.isFinite && $0 > 0 ? $0 : 0.5
+        }
+    }
 
     func attach(_ process: Process) {
         lock.lock()
@@ -169,9 +176,7 @@ final class BackendProcessHandle: @unchecked Sendable {
         let shouldCancel = cancellationRequested
         lock.unlock()
         if shouldCancel {
-            DispatchQueue.global(qos: .userInitiated).async {
-                if process.isRunning { process.terminate() }
-            }
+            terminateOwnedProcess(process)
         }
     }
 
@@ -213,8 +218,19 @@ final class BackendProcessHandle: @unchecked Sendable {
         let runningProcess = process
         lock.unlock()
         if let runningProcess {
-            DispatchQueue.global(qos: .userInitiated).async {
-                if runningProcess.isRunning { runningProcess.terminate() }
+            terminateOwnedProcess(runningProcess)
+        }
+    }
+
+    private func terminateOwnedProcess(_ process: Process) {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self, weak process] in
+            guard let self, let process else { return }
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            guard !self.hasFinished, self.process === process, process.isRunning else { return }
+            process.terminate()
+            if let grace = self.metadataTerminationGraceSeconds {
+                self.scheduleMetadataKillLocked(process, after: grace)
             }
         }
     }
@@ -259,22 +275,29 @@ final class BackendProcessHandle: @unchecked Sendable {
             return
         }
         metadataTimeoutCommand = command
-        let escalation = DispatchWorkItem { [weak self, weak process] in
-            guard let self, let process else { return }
-            self.killTimedOutMetadataIfStillRunning(process)
-        }
-        metadataKill = escalation
         // Check ownership and signal on the same lock boundary as detach/cancel.
         process.terminate()
+        scheduleMetadataKillLocked(process, after: terminationGrace)
         lock.unlock()
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + terminationGrace, execute: escalation)
     }
 
-    private func killTimedOutMetadataIfStillRunning(_ process: Process) {
+    // Caller holds lock. Repeated cancellation must not postpone an existing cleanup.
+    private func scheduleMetadataKillLocked(_ process: Process, after grace: TimeInterval) {
+        guard metadataKill == nil else { return }
+        let escalation = DispatchWorkItem { [weak self, weak process] in
+            guard let self, let process else { return }
+            self.killStoppedMetadataIfStillRunning(process)
+        }
+        metadataKill = escalation
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + grace, execute: escalation)
+    }
+
+    private func killStoppedMetadataIfStillRunning(_ process: Process) {
         lock.lock()
         defer { lock.unlock() }
         guard !hasFinished, self.process === process,
-              metadataTimeoutCommand != nil, process.isRunning else { return }
+              metadataTimeoutCommand != nil || (cancellationRequested && metadataTerminationGraceSeconds != nil),
+              process.isRunning else { return }
         _ = Darwin.kill(process.processIdentifier, SIGKILL)
     }
 }
@@ -325,11 +348,12 @@ struct BackendClient: Sendable {
     }
 
     func start(arguments: [String]) -> BackendInvocation {
-        let processHandle = BackendProcessHandle()
         let configuration = configuration
         let command = arguments.first
         let metadataTimeoutSeconds = metadataTimeoutSeconds
         let metadataTerminationGraceSeconds = metadataTerminationGraceSeconds
+        let isMetadataCommand = command.map { Self.metadataCommands.contains($0) } ?? false
+        let processHandle = BackendProcessHandle(metadataTerminationGraceSeconds: isMetadataCommand ? metadataTerminationGraceSeconds : nil)
         let stream = AsyncThrowingStream<BackendMessage, Error> { continuation in
             continuation.onTermination = { termination in
                 if case .cancelled = termination {
@@ -356,7 +380,7 @@ struct BackendClient: Sendable {
                     try process.run()
                     processLaunched = true
                     processHandle.attach(process)
-                    if let command, Self.metadataCommands.contains(command) {
+                    if let command, isMetadataCommand {
                         processHandle.scheduleMetadataTimeout(
                             for: process,
                             command: command,

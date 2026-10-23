@@ -5,11 +5,57 @@ from __future__ import annotations
 import json
 import math
 import shutil
+import signal
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from . import PROTOCOL_VERSION
+
+DEFAULT_PROBE_TIMEOUT_SECONDS = 10.0
+
+
+class MediaProbeCancelled(RuntimeError):
+    """Cancellation of the standalone file.probe command after child cleanup."""
+
+    def __init__(self, path: str | Path) -> None:
+        super().__init__("Media inspection was canceled.")
+        self.path = Path(path).expanduser().resolve()
+
+    def as_event(self) -> dict[str, Any]:
+        return {
+            "protocolVersion": PROTOCOL_VERSION,
+            "event": "file.probe.canceled",
+            "sourcePath": str(self.path),
+            "reason": "user",
+        }
+
+
+def _kill_probe(process: subprocess.Popen[str]) -> None:
+    try:
+        process.kill()
+    except ProcessLookupError:
+        pass
+
+
+class _ProbeProcessOwner:
+    """One main-thread command's cancellation flag and directly owned child."""
+
+    def __init__(self) -> None:
+        self.canceled = False
+        self.process: subprocess.Popen[str] | None = None
+
+    def attach(self, process: subprocess.Popen[str]) -> None:
+        self.process = process
+        if self.canceled:
+            _kill_probe(process)
+
+    def cancel(self, _signum: int, _frame: object) -> None:
+        # Do not raise here: SIGTERM may interrupt Popen before it returns its
+        # child handle. attach() completes cleanup for that creation interval.
+        self.canceled = True
+        if self.process is not None:
+            _kill_probe(self.process)
 
 
 class MediaProbeError(RuntimeError):
@@ -120,10 +166,85 @@ def audio_timeline_filter(start_seconds: float = 0.0, duration_seconds: float | 
     return ",".join(filters)
 
 
-def build_file_probe_result(input_path: str | Path) -> dict[str, Any]:
+def _run_ffprobe(
+    command: list[str],
+    path: Path,
+    timeout_seconds: float,
+    owner: _ProbeProcessOwner | None,
+) -> subprocess.CompletedProcess[str]:
+    process: subprocess.Popen[str] | None = None
+    drained = False
+    try:
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        if owner is not None:
+            owner.attach(process)
+        stdout, stderr = process.communicate(timeout=timeout_seconds)
+        drained = True
+        return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+    except subprocess.TimeoutExpired as error:
+        raise MediaProbeError(
+            "ffprobe_timeout",
+            f"ffprobe did not finish media inspection within {timeout_seconds:g} seconds.",
+            path,
+        ) from error
+    except OSError as error:
+        raise MediaProbeError("ffprobe_failed", str(error), path) from error
+    finally:
+        if process is not None:
+            try:
+                if not drained:
+                    _kill_probe(process)
+                    process.communicate()
+            finally:
+                if owner is not None:
+                    owner.process = None
+
+
+def probe_file_with_cancellation(
+    input_path: str | Path,
+    *,
+    timeout_seconds: float = DEFAULT_PROBE_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
+    """Standalone CLI boundary; nested probe callers keep their own handlers."""
+
+    owner = _ProbeProcessOwner()
+    previous_handler = signal.getsignal(signal.SIGTERM)
+    signal.signal(signal.SIGTERM, owner.cancel)
+    try:
+        try:
+            result = build_file_probe_result(
+                input_path,
+                timeout_seconds=timeout_seconds,
+                _process_owner=owner,
+            )
+        except MediaProbeError as error:
+            if owner.canceled:
+                raise MediaProbeCancelled(input_path) from error
+            raise
+        if owner.canceled:
+            raise MediaProbeCancelled(input_path)
+        return result
+    finally:
+        signal.signal(signal.SIGTERM, previous_handler)
+
+
+def build_file_probe_result(
+    input_path: str | Path,
+    *,
+    timeout_seconds: float = DEFAULT_PROBE_TIMEOUT_SECONDS,
+    _process_owner: _ProbeProcessOwner | None = None,
+) -> dict[str, Any]:
     """Inspect one local media file and return a stable protocol event."""
 
     path = Path(input_path).expanduser().resolve()
+    if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+        raise MediaProbeError("invalid_probe_timeout", "Media inspection timeout must be finite and positive.", path)
     if not path.is_file():
         raise MediaProbeError("file_not_found", "Input file does not exist.", path)
 
@@ -150,10 +271,7 @@ def build_file_probe_result(input_path: str | Path) -> dict[str, Any]:
         str(path),
     ]
 
-    try:
-        completed = subprocess.run(command, capture_output=True, text=True, check=False)
-    except OSError as error:
-        raise MediaProbeError("ffprobe_failed", str(error), path) from error
+    completed = _run_ffprobe(command, path, timeout_seconds, _process_owner)
 
     if completed.returncode != 0:
         message = completed.stderr.strip() or "ffprobe could not inspect the input file."

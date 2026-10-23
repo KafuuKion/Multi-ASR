@@ -253,6 +253,66 @@ class KaraokeExportTests(unittest.TestCase):
         self.assertIn(",4.5,6,", rendered)
 
 
+class KaraokeTextOutputTransactionTests(unittest.TestCase):
+    """Preserve the only complete lyrics copy across a failed repeat export."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.input = self.root / "input.json"
+        self.output = self.root / "lyrics.json"
+        self.original = {"lines": [{"id": "line", "text": "Original lyrics"}], "units": [], "singers": [], "style": {"fontSize": 42}, "preview": {"showsRuby": True}}
+        self.input.write_text(json.dumps(self.original), encoding="utf-8")
+        write_karaoke_export(self.input, output=self.output, export_format="json")
+        self.saved = self.output.read_bytes()
+        changed = {**self.original, "style": {"fontSize": 64}}
+        self.input.write_text(json.dumps(changed), encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def _overwrite(self) -> dict:
+        return write_karaoke_export(self.input, output=self.output, export_format="json", overwrite=True)
+
+    def _assert_old_copy_and_no_staging(self) -> None:
+        self.assertEqual(self.output.read_bytes(), self.saved)
+        self.assertEqual(list(self.root.glob(".multi-asr-lyrics-*")), [])
+
+    def test_failed_repeat_write_preserves_successful_json(self) -> None:
+        with patch("multi_asr_backend.karaoke.os.fsync", side_effect=OSError("simulated full disk")):
+            with self.assertRaises(KaraokeError) as raised:
+                self._overwrite()
+        self.assertEqual(raised.exception.code, "output_failed")
+        self._assert_old_copy_and_no_staging()
+
+    def test_failed_repeat_publication_preserves_successful_json(self) -> None:
+        with patch("multi_asr_backend.karaoke.os.replace", side_effect=PermissionError("simulated publish failure")):
+            with self.assertRaises(KaraokeError) as raised:
+                self._overwrite()
+        self.assertEqual(raised.exception.code, "output_failed")
+        self._assert_old_copy_and_no_staging()
+
+    def test_interrupted_repeat_export_preserves_successful_json(self) -> None:
+        with patch("multi_asr_backend.karaoke.os.fsync", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self._overwrite()
+        self._assert_old_copy_and_no_staging()
+
+    def test_successful_repeat_publication_is_complete_and_on_same_filesystem(self) -> None:
+        import os
+        replace = os.replace
+        def publish(staged: Path, target: Path) -> None:
+            self.assertEqual(staged.parent.parent, target.parent)
+            self.assertEqual(json.loads(staged.read_text(encoding="utf-8")), json.loads(self.input.read_text(encoding="utf-8")))
+            self.assertEqual(target.read_bytes(), self.saved)
+            replace(staged, target)
+        with patch("multi_asr_backend.karaoke.os.replace", side_effect=publish):
+            result = self._overwrite()
+        self.assertEqual(result["event"], "karaoke.export.result")
+        self.assertEqual(json.loads(self.output.read_text(encoding="utf-8")), json.loads(self.input.read_text(encoding="utf-8")))
+        self.assertEqual(list(self.root.glob(".multi-asr-lyrics-*")), [])
+
+
 class KaraokeOutputTransactionTests(unittest.TestCase):
     """Exercise output transactions without launching FFmpeg or loading models."""
 

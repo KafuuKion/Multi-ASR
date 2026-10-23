@@ -294,7 +294,6 @@ def write_karaoke_export(
         raise KaraokeError("output_exists", "Output file already exists.", target)
     if target.exists() and target.is_dir():
         raise KaraokeError("invalid_output", "Karaoke output must be a file.", target)
-    target.parent.mkdir(parents=True, exist_ok=True)
     if export_format == "ass":
         rendered = render_ass(data, source)
     elif export_format == "lrc":
@@ -304,7 +303,19 @@ def write_karaoke_export(
     else:
         raise KaraokeError("invalid_format", "Unsupported karaoke export format.", target)
     try:
-        target.write_text(rendered, encoding="utf-8")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # Publish a complete file on the destination filesystem. A failed repeat
+        # export must not truncate the last JSON copy used for safe app exit.
+        with tempfile.TemporaryDirectory(prefix=".multi-asr-lyrics-", dir=target.parent) as directory:
+            staged = Path(directory) / "lyrics"
+            staged.touch(mode=0o600, exist_ok=False)
+            with staged.open("w", encoding="utf-8") as stream:
+                stream.write(rendered)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if target.exists() and not overwrite:
+                raise KaraokeError("output_exists", "Output file already exists.", target)
+            os.replace(staged, target)
     except OSError as error:
         raise KaraokeError("output_failed", str(error), target) from error
     return {

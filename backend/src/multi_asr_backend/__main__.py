@@ -20,7 +20,7 @@ from .alignment import AlignmentError, run_alignment
 from .diagnostics import build_doctor_result
 from .exporters import ExportError, write_exports
 from .karaoke import KaraokeCancelled, KaraokeError, render_karaoke_video, write_karaoke_export
-from .media_probe import MediaProbeError, build_file_probe_result
+from .media_probe import MediaProbeCancelled, MediaProbeError, build_file_probe_result, probe_file_with_cancellation
 from .playback import DEFAULT_MAX_OUTPUT_BYTES, PlaybackCancelled, PlaybackError, prepare_playback
 from .model_catalog import build_model_list_result
 from .model_download import ModelDeleteError, ModelDownloadError, delete_model, download_model
@@ -535,8 +535,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "file.probe":
         try:
-            _write_event(build_file_probe_result(args.path))
+            _write_event(probe_file_with_cancellation(args.path))
             return 0
+        except MediaProbeCancelled as canceled:
+            _write_event(canceled.as_event())
+            return 130
         except MediaProbeError as error:
             _write_event(error.as_event())
             return 2

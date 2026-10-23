@@ -1,0 +1,25 @@
+data/results/media-acceptance-20261023-213933-684665-04d078b5-all.json
+  s_ac3ce0cb4aa87b::t_5e0e318fea1f7f 1-11,13-45,55-805,884,1224-1225,1404-1889,2122,2238-2296,2307-2310,2331-2332,2338-2365,2371-2372,2378-2385,2391-2397,2400
+  s_ac3ce0cb4aa87b::t_fec0d25ce19a0b 12,52-54,1273-1400,2193-2198,2201-2237,2316-2325,2398-2399
+  s_ac3ce0cb4aa87b::t_d689f5b2ef3d14 1226-1272,1401-1403,2189-2192,2199-2200,2314-2315,2326-2328
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_34f0bf1112d863 9,11
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_34f0bf1112d863 29,39,41-42,45-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "cf27c783e1192370ed41515dce2985f591dea62c",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

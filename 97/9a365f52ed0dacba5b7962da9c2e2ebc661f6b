@@ -1,0 +1,34 @@
+tests/backend/test_acceptance_runners.py
+  s_ac3ce0cb4aa87b::t_0ede47df3ac6ec 25-43
+docs/DISK_USAGE_AUDIT.md
+  s_ac3ce0cb4aa87b::t_f6bbeb57f7194d 64
+scripts/acceptance_runner.py
+  s_ac3ce0cb4aa87b::t_0ede47df3ac6ec 190-192,195-199
+data/results/acceptance-runner-check-20261023.json
+  s_ac3ce0cb4aa87b::t_ff802452df9789 13-14,17-71
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_f6bbeb57f7194d 23-29
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_cd005ab7d3b619 42,48,79,83
+  s_ac3ce0cb4aa87b::t_550d079f8dc0d8 68,76
+data/results/media-acceptance-20261023-212839-fixtures.json
+  s_ac3ce0cb4aa87b::t_eef1903a7b121b 11-197
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_f6bbeb57f7194d 463-473
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "979a365f52ed0dacba5b7962da9c2e2ebc661f6b",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

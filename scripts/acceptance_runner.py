@@ -186,13 +186,16 @@ def source_snapshot(root: Path) -> dict[str, Any]:
     def git(*arguments: str) -> bytes:
         return subprocess.check_output(["git", "-C", str(root), *arguments])
 
-    revision = git("rev-parse", "HEAD").decode().strip()
+    head_revision = git("rev-parse", "HEAD").decode().strip()
     # Reports and documentation may be saved after packaging. Only changes to
     # the sources represented by this fingerprint make the package stale.
     source_paths = (
         "app", "backend/src", "backend/model_catalog.json", "backend/python-runtime.json",
         "backend/pyproject.toml", "backend/uv.lock", "scripts",
     )
+    revision = git("rev-list", "-1", "HEAD", "--", *source_paths).decode().strip()
+    if not revision:
+        raise ValueError("No committed revision exists for the packaged source paths.")
     dirty = bool(git("status", "--porcelain=v1", "--untracked-files=normal", "--", *source_paths).strip())
     paths = git(
         "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
@@ -209,12 +212,13 @@ def source_snapshot(root: Path) -> dict[str, Any]:
         else:
             digest.update(b"missing\0")
         digest.update(b"\0")
-    return {"revision": revision, "shortRevision": revision[:12], "dirty": dirty, "fingerprint": digest.hexdigest()}
+    return {"revision": revision, "shortRevision": revision[:12], "headRevision": head_revision,
+            "dirty": dirty, "fingerprint": digest.hexdigest()}
 
 
 def validate_bundle_source(plist: dict[str, Any], source: dict[str, Any]) -> None:
     if plist.get("MultiASRSourceRevision") not in {source["revision"], source["shortRevision"]}:
-        raise ValueError("Packaged source revision differs from current HEAD.")
+        raise ValueError("Packaged source revision differs from the current source revision.")
     if type(plist.get("MultiASRSourceDirty")) is not bool or plist["MultiASRSourceDirty"] != source["dirty"]:
         raise ValueError("Packaged dirty-tree marker differs from the current working tree.")
     if plist.get("MultiASRSourceFingerprint") != source["fingerprint"]:

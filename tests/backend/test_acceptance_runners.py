@@ -41,6 +41,49 @@ class AcceptanceMetadataTests(unittest.TestCase):
             self.assertTrue(after["dirty"])
             self.assertNotEqual(before["fingerprint"], after["fingerprint"])
 
+    def test_committed_evidence_keeps_bundle_valid_but_committed_source_change_does_not(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "app/Sources/Main.swift"
+            source.parent.mkdir(parents=True)
+            source.write_text("original")
+
+            def git(*arguments: str) -> None:
+                subprocess.run(["git", "-C", str(root), *arguments], check=True)
+
+            def commit(message: str) -> None:
+                git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", message)
+
+            git("init", "-q")
+            git("add", "app")
+            commit("source")
+            before = source_snapshot(root)
+            metadata = {"MultiASRSourceRevision": before["shortRevision"], "MultiASRSourceDirty": before["dirty"],
+                        "MultiASRSourceFingerprint": before["fingerprint"], "MultiASRRepositoryHead": before["headRevision"]}
+            evidence = root / "data/results/acceptance.json"
+            evidence.parent.mkdir(parents=True)
+            evidence.write_text('{"status":"passed"}')
+            git("add", "data")
+            commit("evidence only")
+            after_evidence = source_snapshot(root)
+            self.assertNotEqual(before["headRevision"], after_evidence["headRevision"])
+            for key in ("revision", "shortRevision", "dirty", "fingerprint"):
+                self.assertEqual(before[key], after_evidence[key], key)
+            validate_bundle_source(metadata, after_evidence)
+
+            source.write_text("changed")
+            with self.assertRaises(ValueError):
+                validate_bundle_source(metadata, source_snapshot(root))
+            git("add", "app")
+            commit("source changed")
+            after_source = source_snapshot(root)
+            self.assertFalse(after_source["dirty"])
+            self.assertEqual(after_source["headRevision"], after_source["revision"])
+            self.assertNotEqual(before["revision"], after_source["revision"])
+            self.assertNotEqual(before["fingerprint"], after_source["fingerprint"])
+            with self.assertRaisesRegex(ValueError, "source revision"):
+                validate_bundle_source(metadata, after_source)
+
     def test_bundle_uses_plist_executable_even_when_stale_binary_exists(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Multi-ASR.app"
@@ -73,6 +116,8 @@ class AcceptanceMetadataTests(unittest.TestCase):
             source.write_text("before")
             def git_output(command: list[str]) -> bytes:
                 if "rev-parse" in command:
+                    return b"b" * 40 + b"\n"
+                if "rev-list" in command:
                     return b"a" * 40 + b"\n"
                 if "status" in command:
                     return b" M app/Sources/Main.swift\n"
@@ -82,6 +127,8 @@ class AcceptanceMetadataTests(unittest.TestCase):
                 source.write_text("after")
                 after = source_snapshot(root)
             self.assertTrue(before["dirty"])
+            self.assertEqual(before["headRevision"], "b" * 40)
+            self.assertEqual(before["revision"], "a" * 40)
             self.assertEqual(before["revision"], after["revision"])
             self.assertNotEqual(before["fingerprint"], after["fingerprint"])
 

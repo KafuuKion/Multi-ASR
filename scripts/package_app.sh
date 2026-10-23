@@ -24,7 +24,11 @@ subprocess.run([
     "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift",
     "build", "--package-path", str(root / "app"), "--configuration", "release", "--disable-sandbox", "--jobs", "1",
 ], check=True, env=environment)
-if source_snapshot(root) != before:
+after_build = source_snapshot(root)
+def source_identity(snapshot):
+    return tuple(snapshot[key] for key in ("revision", "dirty", "fingerprint"))
+
+if source_identity(after_build) != source_identity(before):
     raise SystemExit("Source files changed while building; no application bundle was replaced.")
 
 app = root / "dist/Multi-ASR.app"
@@ -48,6 +52,7 @@ with tempfile.TemporaryDirectory(prefix="multi-asr-package-") as directory:
         "MultiASRSourceRevision": before["shortRevision"],
         "MultiASRSourceDirty": before["dirty"],
         "MultiASRSourceFingerprint": before["fingerprint"],
+        "MultiASRRepositoryHead": after_build["headRevision"],
     }
     with (staging / "Contents/Info.plist").open("wb") as stream:
         plistlib.dump(metadata, stream)

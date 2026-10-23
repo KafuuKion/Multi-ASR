@@ -1,0 +1,47 @@
+{
+  "command": [
+    "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "-m",
+    "unittest",
+    "-v",
+    "test_acceptance_runners"
+  ],
+  "timeoutSeconds": 60,
+  "terminationGraceSeconds": 3.0,
+  "status": "passed",
+  "exitCode": 0,
+  "elapsedSeconds": 8.626,
+  "output": "test_bundle_uses_plist_executable_even_when_stale_binary_exists (test_acceptance_runners.AcceptanceMetadataTests.test_bundle_uses_plist_executable_even_when_stale_binary_exists) ... ok\ntest_committed_evidence_keeps_bundle_valid_but_committed_source_change_does_not (test_acceptance_runners.AcceptanceMetadataTests.test_committed_evidence_keeps_bundle_valid_but_committed_source_change_does_not) ... ok\ntest_fingerprint_detects_new_uncommitted_source_content (test_acceptance_runners.AcceptanceMetadataTests.test_fingerprint_detects_new_uncommitted_source_content) ... ok\ntest_mvp_stops_at_first_failure_and_preserves_stage_report (test_acceptance_runners.AcceptanceMetadataTests.test_mvp_stops_at_first_failure_and_preserves_stage_report) ... ok\ntest_saving_evidence_does_not_make_unchanged_packaged_source_stale (test_acceptance_runners.AcceptanceMetadataTests.test_saving_evidence_does_not_make_unchanged_packaged_source_stale) ... ok\ntest_stale_revision_or_dirty_marker_cannot_claim_current_build (test_acceptance_runners.AcceptanceMetadataTests.test_stale_revision_or_dirty_marker_cannot_claim_current_build) ... ok\ntest_pid_reuse_identity_is_not_a_match (test_acceptance_runners.AcceptanceProcessCleanupTests.test_pid_reuse_identity_is_not_a_match) ... ok\ntest_supervisor_gets_time_to_clean_up_before_forced_signals (test_acceptance_runners.AcceptanceProcessCleanupTests.test_supervisor_gets_time_to_clean_up_before_forced_signals) ... ok\ntest_timeout_cleans_detached_descendant_and_leaves_other_work_running (test_acceptance_runners.AcceptanceProcessCleanupTests.test_timeout_cleans_detached_descendant_and_leaves_other_work_running) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 8.061s\n\nOK\n",
+  "cleanup": {
+    "recordedPIDs": [
+      16156,
+      16198,
+      16214,
+      16358,
+      16410,
+      16571,
+      16721,
+      16760,
+      16822,
+      16841,
+      16855,
+      17105,
+      17141,
+      17267,
+      17290,
+      17419,
+      17657,
+      17708,
+      17808,
+      17838,
+      17882,
+      17883,
+      17930,
+      17998,
+      18099
+    ],
+    "terminatedPIDs": [],
+    "killedPIDs": [],
+    "trackingErrors": []
+  }
+}

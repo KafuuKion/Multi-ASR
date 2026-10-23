@@ -187,11 +187,16 @@ def source_snapshot(root: Path) -> dict[str, Any]:
         return subprocess.check_output(["git", "-C", str(root), *arguments])
 
     revision = git("rev-parse", "HEAD").decode().strip()
-    dirty = bool(git("status", "--porcelain=v1", "--untracked-files=normal").strip())
-    paths = git(
-        "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
+    # Reports and documentation may be saved after packaging. Only changes to
+    # the sources represented by this fingerprint make the package stale.
+    source_paths = (
         "app", "backend/src", "backend/model_catalog.json", "backend/python-runtime.json",
         "backend/pyproject.toml", "backend/uv.lock", "scripts",
+    )
+    dirty = bool(git("status", "--porcelain=v1", "--untracked-files=normal", "--", *source_paths).strip())
+    paths = git(
+        "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
+        *source_paths,
     ).split(b"\0")
     digest = hashlib.sha256()
     for raw_path in sorted(set(paths) - {b""}):

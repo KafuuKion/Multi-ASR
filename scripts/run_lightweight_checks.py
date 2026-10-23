@@ -39,12 +39,13 @@ def main() -> int:
     modes.add_argument("--backend-only", action="store_true")
     modes.add_argument("--swift-only", action="store_true")
     parser.add_argument("--swift-group", choices=("all", "cli-interchange"), default="all", help="Use a fixed model-free Swift subset; cli-interchange has a 30-second deadline")
+    parser.add_argument("--configuration", choices=("debug", "release"), default="debug", help="Reuse release products when packaging acceptance to avoid a second build directory")
     options = parser.parse_args()
     timestamp = datetime.datetime.now(ZoneInfo("Asia/Singapore"))
     report_path = RESULT_DIRECTORY / f"lightweight-check-{timestamp:%Y%m%d-%H%M%S}.json"
     report = {
         "generatedAt": timestamp.isoformat(), "scope": "model-free regression allowlist",
-        "loadsModels": False, "launchesApp": False, "checks": [],
+        "loadsModels": False, "launchesApp": False, "swiftConfiguration": options.configuration, "checks": [],
     }
     report["sourceRevision"] = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
@@ -64,6 +65,7 @@ def main() -> int:
             "test_transcription_cancel", "test_karaoke.KaraokeOutputTransactionTests",
             "test_recording", "test_finite_inputs", "test_exporters",
             "test_audio_streams", "test_playback", "test_cli", "test_backend_runtime", "test_waveform_cancel",
+            "test_model_catalog", "test_model_download", "test_model_delete",
             "test_acceptance_runners",
             "test_karaoke.KaraokeFiniteInputTests",
             "test_karaoke.KaraokeExportTests.test_ass_contains_singer_style_ruby_and_karaoke_tags",
@@ -71,14 +73,14 @@ def main() -> int:
             "test_karaoke.KaraokeExportTests.test_unresolved_units_do_not_create_fake_karaoke_tags",
             "test_karaoke.KaraokeExportTests.test_existing_output_requires_explicit_overwrite",
             "test_karaoke.KaraokeExportTests.test_ass_flattens_advanced_singer_style_to_representative_colours",
-        ], 30))
+        ], 60))
     if not options.backend_only:
         swift_filter = "CLIProjectInterchangeTests" if options.swift_group == "cli-interchange" else SWIFT_FILTER
-        swift_deadline = 30 if options.swift_group == "cli-interchange" else 120
+        swift_deadline = 30 if options.swift_group == "cli-interchange" else (300 if options.configuration == "release" else 120)
         plans.append(("swift-cli-interchange-regressions" if options.swift_group == "cli-interchange" else "swift-model-free-regressions", [
             "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift",
             "test", "--package-path", str(ROOT / "app"), "--disable-sandbox",
-            "--jobs", "1", "--filter", swift_filter,
+            "--configuration", options.configuration, "--jobs", "1", "--filter", swift_filter,
         ], swift_deadline))
 
     def save_report() -> None:

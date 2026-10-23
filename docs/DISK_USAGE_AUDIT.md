@@ -61,7 +61,7 @@
 
 现有规则已经覆盖`.venv/`、`backend/.runtime/`、`.build/`、`DerivedData/`、`models/`、`data/private/`、`outputs/`、`dist/`、`.tmp/`、`.playwright-mcp/`、日志、Python缓存及本机配置。审计开始没有尚未忽略的生成目录，也没有这些目录中的tracked文件。
 
-本次新增`/data/results/*.json.tmp`和`/__deprecated/app-bundles/`，覆盖验证脚本原子写入被中断后留下的临时文件。完成的JSON仍然需要跟踪，不添加笼统的`data/`、`*.json`、`*.wav`或`__deprecated/`规则，避免隐藏项目证据、必要测试素材或人工归档。
+本次新增`/data/results/*.json.tmp`和`/__deprecated/app-bundles/`，分别覆盖验证脚本原子写入被中断后留下的临时文件和本机旧App包归档。完成的JSON仍然需要跟踪，不添加笼统的`data/`、`*.json`、`*.wav`或`__deprecated/`规则，避免隐藏项目证据、必要测试素材或人工归档。
 
 可复现命令：
 

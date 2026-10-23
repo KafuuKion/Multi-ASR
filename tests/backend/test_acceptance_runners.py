@@ -22,6 +22,25 @@ from smoke_packaged_app import resolve_bundle_binary
 
 
 class AcceptanceMetadataTests(unittest.TestCase):
+    def test_saving_evidence_does_not_make_unchanged_packaged_source_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "app/Sources/Main.swift"
+            source.parent.mkdir(parents=True)
+            source.write_text("original")
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            subprocess.run(["git", "-C", str(root), "add", "app"], check=True)
+            subprocess.run(["git", "-C", str(root), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture"], check=True)
+            before = source_snapshot(root)
+            evidence = root / "data/results/acceptance.json"
+            evidence.parent.mkdir(parents=True)
+            evidence.write_text('{"status":"passed"}')
+            self.assertEqual(before, source_snapshot(root))
+            source.write_text("changed")
+            after = source_snapshot(root)
+            self.assertTrue(after["dirty"])
+            self.assertNotEqual(before["fingerprint"], after["fingerprint"])
+
     def test_bundle_uses_plist_executable_even_when_stale_binary_exists(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Multi-ASR.app"

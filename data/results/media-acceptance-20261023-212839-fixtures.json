@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "kind": "synthetic-real-media-acceptance",
+  "startedAt": "2026-10-23T21:28:39.048596+08:00",
+  "source": {
+    "revision": "6f83501c4b830a07dc6c747f926a51ff11bbaca2",
+    "shortRevision": "6f83501c4b83",
+    "dirty": true,
+    "fingerprint": "014acf9f52837f65dd8fe8d40e8752a401f975b88a12d0b68c4f3c542fd7ebc2"
+  },
+  "status": "passed",
+  "requestedStage": "fixtures",
+  "outputDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media",
+  "reportPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/media-acceptance-20261023-212839-fixtures.json",
+  "scope": {
+    "ASR": false,
+    "models": false,
+    "microphone": false,
+    "GUI": false,
+    "privateMedia": false,
+    "maxFixtureSeconds": 4.0,
+    "videoWidth": 320,
+    "videoHeight": 180,
+    "finalOutputBudgetBytes": 10000000,
+    "singleThreadFFmpeg": true
+  },
+  "stages": [
+    {
+      "name": "fixtures",
+      "status": "passed",
+      "timeoutSeconds": 35,
+      "elapsedSeconds": 2.293
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=0x102030:s=320x180:r=8:d=4.0",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/track-early.wav",
+        "-itsoffset",
+        "1.25",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/track-late.wav",
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-map",
+        "2:a:0",
+        "-vf",
+        "drawbox=x=8:y=8:w=32:h=16:color=cyan:t=fill,drawbox=x=280:y=8:w=32:h=16:color=red:t=fill",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-crf",
+        "28",
+        "-pix_fmt",
+        "yuv420p",
+        "-threads:v",
+        "1",
+        "-c:a",
+        "pcm_s16le",
+        "-threads:a",
+        "1",
+        "-metadata:s:a:0",
+        "language=eng",
+        "-metadata:s:a:1",
+        "language=jpn",
+        "-t",
+        "4.0",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv"
+      ],
+      "timeoutSeconds": 15,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.352,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          64748
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "generate 4-second two-track video",
+      "stage": "fixtures",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:1",
+        "-c",
+        "copy",
+        "-t",
+        "4.0",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source-karaoke.mov"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.752,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          64944
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "generate single-track karaoke fixture",
+      "stage": "fixtures",
+      "expectedExitCode": 0,
+      "accepted": true
+    }
+  ],
+  "checks": [
+    {
+      "stage": "fixtures",
+      "name": "synthetic fixture manifest verified",
+      "status": "passed"
+    }
+  ],
+  "generatedFiles": [
+    {
+      "path": "recording-master-48k-stereo.wav",
+      "bytes": 576044
+    },
+    {
+      "path": "track-late.wav",
+      "bytes": 48044
+    },
+    {
+      "path": "source-karaoke.mov",
+      "bytes": 67129
+    },
+    {
+      "path": "fixture-owner.json",
+      "bytes": 77
+    },
+    {
+      "path": "fixture-manifest.json",
+      "bytes": 735
+    },
+    {
+      "path": "track-early.wav",
+      "bytes": 64044
+    },
+    {
+      "path": "source [multi] 音轨.mkv",
+      "bytes": 115100
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/歌词 [a], O'Brien.json",
+      "bytes": 955
+    }
+  ],
+  "generatedLogicalBytes": 872128,
+  "finishedAt": "2026-10-23T21:28:41.544203+08:00"
+}

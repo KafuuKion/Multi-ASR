@@ -1,0 +1,4 @@
+{"protocolVersion":1,"event":"realtime.loading","sessionId":"4ca88b1c-bf57-431e-bd7c-989f86a9f926","modelId":"qwen3-asr-0.6b-8bit"}
+{"protocolVersion":1,"event":"realtime.started","sessionId":"4ca88b1c-bf57-431e-bd7c-989f86a9f926","modelId":"qwen3-asr-0.6b-8bit","sampleRate":16000,"chunkSeconds":2.0,"language":"English"}
+{"protocolVersion":1,"event":"realtime.partial","sessionId":"4ca88b1c-bf57-431e-bd7c-989f86a9f926","segmentIndex":0,"stableText":"","unstableText":"M O D A S R.","text":"M O D A S R.","language":"English","audioSeconds":2.04}
+{"protocolVersion":1,"event":"realtime.error","error":{"code":"realtime_failed","message":"Cannot find an appropriate cached snapshot folder for the specified revision on the local disk and outgoing traffic has been disabled. To enable repo look-ups and downloads online, set 'HF_HUB_OFFLINE=0' as environment variable."}}

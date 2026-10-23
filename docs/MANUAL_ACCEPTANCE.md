@@ -1,6 +1,6 @@
 # Multi-ASR 原生工作台集中人工验收
 
-更新日期：2026-10-13
+更新日期：2026-10-23
 
 ## 1. 启动
 
@@ -9,14 +9,19 @@
 ```bash
 cd /Users/kion_ct/Documents/Dev/Multi-ASR
 /Users/kion_ct/Documents/Dev/Multi-ASR/scripts/package_app.sh
-EXPECTED_REVISION="$(git rev-parse --short=12 HEAD)"
-BUNDLED_REVISION="$(/usr/libexec/PlistBuddy -c 'Print :MultiASRSourceRevision' /Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app/Contents/Info.plist)"
-test "$EXPECTED_REVISION" = "$BUNDLED_REVISION"
+python3 - <<'PY'
+import pathlib, plistlib, sys
+root = pathlib.Path.cwd()
+sys.path.insert(0, str(root / "scripts"))
+from acceptance_runner import source_snapshot, validate_bundle_source
+with (root / "dist/Multi-ASR.app/Contents/Info.plist").open("rb") as stream:
+    validate_bundle_source(plistlib.load(stream), source_snapshot(root))
+PY
 MULTI_ASR_PROJECT_ROOT=/Users/kion_ct/Documents/Dev/Multi-ASR \
 /Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app/Contents/MacOS/Multi-ASR
 ```
 
-`test` 返回成功后，启动路径、Bundle 内可执行文件和当前 Git 提交才是一致的。本轮菜单栏应用名应显示「Multi-ASR」。
+源码校验返回成功后再启动。包内分别记录最后一次源码提交、打包时仓库HEAD及内容指纹；只有docs/data提交时允许沿用同一源码包，源码内容变化则必须重新打包。本轮菜单栏应用名应显示「Multi-ASR」。
 
 ## 2. 建议样本
 

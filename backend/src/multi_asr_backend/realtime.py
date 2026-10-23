@@ -15,7 +15,8 @@ from typing import Any, TextIO
 
 import numpy as np
 
-from . import PROTOCOL_VERSION
+from . import EXPECTED_MLX_QWEN3_ASR_VERSION, PROTOCOL_VERSION
+from .local_streaming_session import LocalStreamingSession
 from .model_catalog import build_model_list_result
 from .runtime_metrics import attach_runtime_resources
 
@@ -43,9 +44,14 @@ class RealtimeError(RuntimeError):
 
 
 def _default_session_factory(model_path: str) -> Any:
-    from mlx_qwen3_asr import Session
+    local_path = Path(model_path).expanduser().resolve()
+    if not local_path.is_dir():
+        raise RealtimeError("model_unavailable", "Streaming requires an existing local model directory.")
+    from mlx_qwen3_asr import Session, __version__, streaming
 
-    return Session(model_path)
+    if __version__ != EXPECTED_MLX_QWEN3_ASR_VERSION:
+        raise RealtimeError("runtime_version_mismatch", "The local streaming adapter requires the pinned mlx-qwen3-asr version.")
+    return LocalStreamingSession(Session(str(local_path), tokenizer_model=str(local_path)), streaming)
 
 
 def _resolve_streaming_model(model_id: str) -> dict[str, Any]:

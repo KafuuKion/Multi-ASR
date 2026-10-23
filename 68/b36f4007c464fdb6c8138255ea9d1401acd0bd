@@ -1,0 +1,33 @@
+data/results/model-resource-audit-20261023.json
+  s_ac3ce0cb4aa87b::t_f069bb1c8f54a3 2190-2264
+backend/src/multi_asr_backend/model_download.py
+  s_ac3ce0cb4aa87b::t_19229f0f3cacc1 5,7,14-19,76-151,170-175,177-180,182-191,198-202,207-209,212,215-218,230-232
+tests/backend/test_model_download.py
+  s_ac3ce0cb4aa87b::t_4f9a3557d354c8 3,10-11,22-53,63,66,70,73,81-84,89,93,102,109-197
+tests/backend/test_model_delete.py
+  s_ac3ce0cb4aa87b::t_e2c65a3190ed7c 118-120,133-134,144,149
+backend/src/multi_asr_backend/model_catalog.py
+  s_ac3ce0cb4aa87b::t_970aa358fe7bf5 33-55
+docs/MODEL_RESOURCE_PLAN.md
+  s_ac3ce0cb4aa87b::t_07621e5baaeaab 1-62
+tests/backend/test_model_catalog.py
+  s_ac3ce0cb4aa87b::t_b2afd7facab433 126
+backend/model_catalog.json
+  s_ac3ce0cb4aa87b::t_020abc5bc9dbb4 20-31,34,46-70,88-98,133-143,146,158-248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "68b36f4007c464fdb6c8138255ea9d1401acd0bd",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

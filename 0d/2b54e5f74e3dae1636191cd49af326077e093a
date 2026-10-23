@@ -1,0 +1,32 @@
+scripts/acceptance_runner.py
+  s_ac3ce0cb4aa87b::t_134d257a074ddc 13,27,31,53,55,63
+scripts/summarize_current_acceptance.py
+  s_ac3ce0cb4aa87b::t_9001deb476353a 306
+  s_ac3ce0cb4aa87b::t_06615b5a828abd 146-150,159,161-163,259,318-319
+  s_ac3ce0cb4aa87b::t_745926b737a7ca 1-80,83,86-89,91-145,151-158,160,164-248,251-258,260-305,307-315,320-330,333-348
+  s_ac3ce0cb4aa87b::t_daee5fc33e98f0 81-82,84-85,90
+  s_ac3ce0cb4aa87b::t_fe7e45c07166cc 249-250,316-317,331-332
+scripts/run_model_acceptance.py
+  s_ac3ce0cb4aa87b::t_75d3f271e6b7b6 322-324,380-381,388-389
+  s_ac3ce0cb4aa87b::t_bf93b5ec5ebe08 5,13,29,40,42,78,115-118,243-321,325-379,382-387,390-405,457-459
+data/results/model-acceptance-20261023-225128-382296-377c8e22-cancel-low-memory.json
+  s_ac3ce0cb4aa87b::t_d417381c3f03ca 1-10
+tests/backend/test_acceptance_runners.py
+  s_ac3ce0cb4aa87b::t_5c61a8ac817fd7 13,20,22,153-165,214-305
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

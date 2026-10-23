@@ -1,0 +1,37 @@
+backend/model_catalog.json
+  s_ac3ce0cb4aa87b::t_954d3337761b57 281-347
+scripts/run_model_acceptance.py
+  s_ac3ce0cb4aa87b::t_dcd92241cdc5f6 36
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_514c7c18f9b3e2 38,74-81
+  s_ac3ce0cb4aa87b::t_b0c08f73f085b2 23,32,51-73
+data/results/dependency-restore-20261023.json
+  s_ac3ce0cb4aa87b::t_cf99b294700f06 1-73
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_dcd92241cdc5f6 70
+docs/MODEL_RESOURCE_PLAN.md
+  s_ac3ce0cb4aa87b::t_75fade65b6450f 7,9,20-21,23,25,27,35-36,43,63-66
+  s_ac3ce0cb4aa87b::t_aec005d3f5e01e 13
+tests/backend/test_model_catalog.py
+  s_ac3ce0cb4aa87b::t_e54be947242ae5 118-135
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_514c7c18f9b3e2 474-482
+data/results/model-high-accuracy-candidate-20261023.json
+  s_ac3ce0cb4aa87b::t_954d3337761b57 1-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "1d4d7a5519f010f7fa3f143d0b9f8ab1b6bdd193",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

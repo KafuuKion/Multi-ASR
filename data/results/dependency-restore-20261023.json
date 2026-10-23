@@ -1,0 +1,73 @@
+{
+  "generatedAt": "2026-10-23T21:59:29.596391+08:00",
+  "python": "3.12.15",
+  "executable": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+  "runtimeTool": "uv0.13.5 in backend/.runtime/uv-tool",
+  "lockSHA256": "d3a72df6dfbad904f134d8d3ac76eebe8ab17f230c41d91723c56c6842793a9a",
+  "command": [
+    "backend/.runtime/uv-tool/bin/uv",
+    "sync",
+    "--project",
+    "backend",
+    "--python",
+    "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "--frozen",
+    "--extra",
+    "aligner",
+    "--no-dev",
+    "--link-mode",
+    "hardlink",
+    "--no-build"
+  ],
+  "status": "passed",
+  "restoredPackages": 31,
+  "downloadPreparationSeconds": 2281,
+  "installSeconds": 59.06,
+  "versions": {
+    "mlx-qwen3-asr": "0.3.5",
+    "mlx": "0.32.2",
+    "mlx-metal": "0.32.2",
+    "numpy": "2.5.2",
+    "huggingface-hub": "1.29.0",
+    "hf-xet": "1.6.0",
+    "nagisa": "0.3.0",
+    "dynet38": "2.2",
+    "soynlp": "0.0.493",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.0"
+  },
+  "modelRuntimeImported": false,
+  "note": "Reused existing uv cache with hardlinks; no local source builds or model execution during installation.",
+  "doctor": {
+    "protocolVersion": 1,
+    "event": "doctor.result",
+    "ready": true,
+    "modelLoaded": false,
+    "checks": [
+      {
+        "id": "python",
+        "ok": true,
+        "actual": "3.12.15",
+        "expected": "3.12.x"
+      },
+      {
+        "id": "architecture",
+        "ok": true,
+        "actual": "arm64",
+        "expected": "arm64"
+      },
+      {
+        "id": "ffmpeg",
+        "ok": true,
+        "actual": "/opt/homebrew/bin/ffmpeg",
+        "expected": "available on PATH"
+      },
+      {
+        "id": "mlx-qwen3-asr",
+        "ok": true,
+        "actual": "0.3.5",
+        "expected": "0.3.5"
+      }
+    ]
+  }
+}

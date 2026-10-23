@@ -20,7 +20,7 @@
 ## 当前状态
 
 - 独立Python3.12.15已按固定SHA256恢复，约24MB归档只保留一份；未使用其他应用内部运行时。
-- 锁定依赖正在恢复，使用现有uv缓存与硬链接安装，禁止源码编译；网络下载仍有进展，模型尚未下载或调用。
+- 锁定依赖已恢复31项，使用现有uv缓存与硬链接安装，未源码编译；准备下载耗时38分01秒、安装59.06秒，doctor ready=true且未加载模型。版本/命令/锁文件哈希见dependency-restore-20261023.json。
 - release单任务构建成功；23项播放/启动小集最终通过，重跑22.439秒（测试执行1.827秒）。初轮1项失败仅因测试夹具预算不足，生产限制未放宽；失败与成功报告分别保留。新App尚未发布。
 - Git大文件审计完成：没有大模型/媒体进入历史，无需历史改写。已补充原子报告临时文件和旧App归档的精确忽略规则，源码/锁文件/完成的证据仍跟踪。
 - 已提交68b36f4：固定8-bit解码器/BF16编码器候选，缺失文件单线程直写下载、已知大小与权重SHA256验证。候选仍禁用/未验证。
@@ -29,13 +29,13 @@
 - 首轮素材生成872,128字节；实际媒体四阶段随后全部通过，共68项检查。每次输出使用独立目录，正式报告media-acceptance-20261023-213933-684665-04d078b5-all.json内含完整SHA256、命令和原始结果，本次新增3,521,077字节。多轨全局index1/2、晚开始/短音轨的4秒完整时间轴、48kHz双声道WAV/M4A/FLAC与母版不变、MP4/MOV实际字幕像素和源声音均通过；本机真实renderer为svg-overlay。
 
 - 诊断入口已延迟实时依赖导入：缺少numpy时doctor/model.list与纯媒体仍可运行，实时依赖失败返回结构化错误。39项小集通过12.163秒，报告backend-isolation-check-20261023.json。
-- 退出与归档保护首轮release编译114.50秒通过，102项无模型原生检查有1项失败：立即保存正文的小测试读回空结构。原始报告lightweight-check-20261023-214650.json保留；正在区分未建立数据库结构的夹具问题与真实首次编辑保存边界，并增加15秒有界退出，防止底层worker挂起导致退出界面永久禁用。修复后先重跑相关小集，再做最终完整限定回归。
+- 退出与归档保护首轮release编译114.50秒通过，102项无模型原生检查有1项失败：立即保存正文的小测试读回空结构。原始报告lightweight-check-20261023-214650.json保留；已确认是真实保存竞争：迟到的句子时间失效任务把旧整表结构写回，可能覆盖刚保存的正文。正在改为局部更新句子状态，并增加15秒有界退出，防止底层worker挂起导致退出界面永久禁用。修复后先重跑相关小集，再做最终完整限定回归。
 
 ## 六组验收状态
 
 | 工作组 | 当前状态 |
 |---|---|
-| 基础模型恢复 | 配置残留，待恢复权重 |
+| 基础模型恢复 | 依赖与诊断已恢复，固定0.6B权重正在单份目录下载 |
 | 模型档位 | 8-bit固定来源与静态兼容已核实，8-bit和1.7B本机流程/资源待验 |
 | 真实识别/长文件/资源 | 待环境恢复后串行执行 |
 | 实时录音/转换 | 48kHz双声道实际格式转换通过；真实设备、退出归档和失败重试待验 |
@@ -48,4 +48,34 @@
 
 ## 恢复入口
 
-先看本文件和docs/DISK_USAGE_AUDIT.md，再看git status、最新分阶段报告和运行中的本任务子进程。下载可恢复，不重复下载完整权重；不运行旧run_mvp_checks.py直至入口安全修复通过。
+先看本文件和docs/DISK_USAGE_AUDIT.md，再看git status、最新分阶段报告和运行中的本任务子进程。下载按已完成文件恢复，不重复下载完整权重；固定Hub版本不保证失败后的单大文件断点续传。不运行旧run_mvp_checks.py直至入口安全修复通过。
+
+
+## 本轮恢复命令
+
+依赖恢复已结束。以后仅在环境缺失时复用固定锁文件恢复，不在别处复制解释器：
+
+```bash
+backend/.runtime/uv-tool/bin/uv sync --project backend --python "$PWD/backend/.venv/bin/python" --frozen --extra aligner --no-dev --link-mode hardlink --no-build
+```
+
+模型每次只运行一个显式阶段，下载不加载权重，推理强制离线：
+
+```bash
+python3 scripts/run_model_acceptance.py --stage download-base
+python3 scripts/run_model_acceptance.py --stage file-base
+python3 scripts/run_model_acceptance.py --stage download-aligner
+python3 scripts/run_model_acceptance.py --stage align
+python3 scripts/run_model_acceptance.py --stage download-low-memory
+python3 scripts/run_model_acceptance.py --stage file-low-memory
+python3 scripts/run_model_acceptance.py --stage stream-low-memory
+```
+
+高精度采用独立1.7B预量化候选qwen3-asr-1.7b-8bit，仍禁用/未验证。，避免FP16副本；必须先核对catalog固定版本与启用状态，再运行download-high-accuracy/file-high-accuracy。不把下载成功当作启用验收。每个阶段会在data/results生成唯一报告和原始JSONL，推理180秒、下载900秒硬上限。
+
+
+## 2026-10-23模型恢复检查点
+
+- 完整依赖已恢复，当前无安装任务。正在运行download-base，开始时间22:03:03，报告model-acceptance-20261023-220303-187537-8e82c321-download-base.json。模型权重未加载；原始stderr仅有公共Hub匿名下载限速提示，不需要用户提供令牌。
+- 高精度采用1.7B8-bit解码器/BF16编码器的独立固定候选，未启用；原FP16目录条目保留，不下载重复副本。四套计划必需文件合计7,199,046,497字节，较高精度FP16方案少2,235,277,798字节；这是计划占用差，不能称为本次已释放空间。
+- 两套量化候选的精确metadata和未启用状态7项目录回归通过，报告model-catalog-candidates-check-20261023.json。对应主来源摘录保存在model-high-accuracy-candidate-20261023.json，正文未完整留存的部分已明示，不冒充完整原始响应。

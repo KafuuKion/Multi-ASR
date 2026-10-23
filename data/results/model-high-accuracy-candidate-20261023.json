@@ -1,0 +1,204 @@
+{
+  "generatedAt": "2026-10-23T22:00:52.312645+08:00",
+  "scope": "Three bounded primary-source metadata requests; no model weight downloads, conversion, loading or inference.",
+  "retention": "Retains the response fields and extracted configuration/index summaries actually returned to the agent. Full response bodies and the complete weight map were not retained; these summaries must not be represented as complete raw responses.",
+  "primarySourceRequests": [
+    {
+      "url": "https://huggingface.co/api/models/mlx-community/Qwen3-ASR-1.7B-8bit?blobs=true",
+      "retainedResponseFields": {
+        "id": "mlx-community/Qwen3-ASR-1.7B-8bit",
+        "sha": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+        "siblings": [
+          {
+            "rfilename": ".gitattributes",
+            "size": 1519
+          },
+          {
+            "rfilename": "README.md",
+            "size": 1008
+          },
+          {
+            "rfilename": "chat_template.json",
+            "size": 1161
+          },
+          {
+            "rfilename": "config.json",
+            "size": 7188
+          },
+          {
+            "rfilename": "generation_config.json",
+            "size": 142
+          },
+          {
+            "rfilename": "merges.txt",
+            "size": 1671853
+          },
+          {
+            "rfilename": "model.safetensors",
+            "size": 2463307541,
+            "lfs": {
+              "size": 2463307541,
+              "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+            }
+          },
+          {
+            "rfilename": "model.safetensors.index.json",
+            "size": 78968
+          },
+          {
+            "rfilename": "preprocessor_config.json",
+            "size": 330
+          },
+          {
+            "rfilename": "tokenizer_config.json",
+            "size": 12487
+          },
+          {
+            "rfilename": "vocab.json",
+            "size": 2776833
+          }
+        ],
+        "safetensors": {
+          "parameters": {
+            "BF16": 317601408,
+            "U32": 1720451072
+          },
+          "total": 2038052480
+        },
+        "cardData": {
+          "license": "apache-2.0",
+          "tags": [
+            "mlx",
+            "speech-to-text",
+            "speech",
+            "transcription",
+            "asr",
+            "stt",
+            "mlx-audio"
+          ],
+          "library_name": "mlx-audio"
+        }
+      }
+    },
+    {
+      "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit/resolve/a8379a2e2f9e313c9292cdf1af4055ab56d50d55/config.json",
+      "extractedFields": {
+        "quantization": {
+          "group_size": 64,
+          "bits": 8,
+          "mode": "affine"
+        },
+        "quantization_config": {
+          "group_size": 64,
+          "bits": 8,
+          "mode": "affine"
+        },
+        "thinker_config": {
+          "dtype": "bfloat16",
+          "text_config": {
+            "hidden_size": 2048,
+            "vocab_size": 151936,
+            "tie_word_embeddings": true,
+            "num_hidden_layers": 28
+          },
+          "audio_config": {
+            "encoder_layers": 24,
+            "d_model": 1024,
+            "output_dim": 2048
+          }
+        }
+      }
+    },
+    {
+      "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit/resolve/a8379a2e2f9e313c9292cdf1af4055ab56d50d55/model.safetensors.index.json",
+      "retainedMetadata": {
+        "total_size": 2463182080,
+        "total_parameters": 2038052480
+      },
+      "weightMapSummary": {
+        "tensorCount": 1101,
+        "prefixCounts": {
+          "audio_tower": 397,
+          "model": 704
+        },
+        "scaleModuleCounts": {
+          "model": 197
+        },
+        "lmHeadKeys": [],
+        "embeddingKeys": [
+          "model.embed_tokens.biases",
+          "model.embed_tokens.scales",
+          "model.embed_tokens.weight"
+        ],
+        "weightFiles": [
+          "model.safetensors"
+        ]
+      }
+    }
+  ],
+  "candidate": {
+    "modelId": "qwen3-asr-1.7b-8bit",
+    "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+    "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+    "precision": "8-bit decoder / BF16 encoder",
+    "requiredFiles": [
+      "config.json",
+      "generation_config.json",
+      "merges.txt",
+      "model.safetensors",
+      "preprocessor_config.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "fileMetadata": {
+      "config.json": {
+        "size": 7188
+      },
+      "generation_config.json": {
+        "size": 142
+      },
+      "merges.txt": {
+        "size": 1671853
+      },
+      "model.safetensors": {
+        "size": 2463307541,
+        "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+      },
+      "preprocessor_config.json": {
+        "size": 330
+      },
+      "tokenizer_config.json": {
+        "size": 12487
+      },
+      "vocab.json": {
+        "size": 2776833
+      }
+    },
+    "requiredBytes": 2467776374,
+    "enabled": false,
+    "validationState": "unverified"
+  },
+  "plannedFourModelPayloadBytes": 7199046497,
+  "existingFP16HighAccuracy": {
+    "downloadPlanned": false,
+    "preservedCatalogId": "qwen3-asr-1.7b-fp16",
+    "requiredBytes": 4703054172
+  },
+  "compatibility": {
+    "runtime": "mlx-qwen3-asr==0.3.5",
+    "evidence": [
+      "Cached0.3.5 source accepts dynamic1.7B dimensions, ties missing lm_head tensors and quantizes only modules with saved scales.",
+      "Candidate uses the same tied-head and partially quantized layout as the upstream0.6B loader smoke."
+    ],
+    "sourceUrls": [
+      "https://github.com/moona3k/mlx-qwen3-asr/blob/v0.3.5/mlx_qwen3_asr/config.py",
+      "https://github.com/moona3k/mlx-qwen3-asr/blob/v0.3.5/mlx_qwen3_asr/load_models.py",
+      "https://github.com/moona3k/mlx-qwen3-asr/releases/tag/v0.3.5"
+    ],
+    "limits": [
+      "No actual1.7B quantized model load or inference has been performed by this audit.",
+      "The upstream explicit loader smoke cited here covers0.6B, not this exact1.7B artifact.",
+      "Memory, latency and target-language quality require local bounded acceptance."
+    ]
+  }
+}

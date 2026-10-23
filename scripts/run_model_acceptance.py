@@ -33,7 +33,7 @@ SAMPLE = ROOT / ".tmp/smoke-english.aiff"
 REFERENCE_SCRIPT = ROOT / "scripts/generate_smoke_audio.sh"
 MODEL_IDS = {
     "base": "qwen3-asr-0.6b-fp16", "aligner": "qwen3-forced-aligner-0.6b-fp16",
-    "low-memory": "qwen3-asr-0.6b-8bit", "high-accuracy": "qwen3-asr-1.7b-fp16",
+    "low-memory": "qwen3-asr-0.6b-8bit", "high-accuracy": "qwen3-asr-1.7b-8bit",
 }
 STAGES = ("download-base", "download-aligner", "download-low-memory", "download-high-accuracy",
           "file-base", "file-low-memory", "file-high-accuracy", "align", "stream-low-memory")

@@ -278,6 +278,73 @@
       },
       "validationState": "unverified",
       "enabled": false
+    },
+    {
+      "id": "qwen3-asr-1.7b-8bit",
+      "displayName": "Qwen3-ASR-1.7B · 8-bit解码器 / BF16编码器",
+      "family": "Qwen3-ASR",
+      "kind": "asr",
+      "source": {
+        "provider": "huggingface",
+        "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+        "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+      },
+      "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+      "precision": "8-bit decoder / BF16 encoder",
+      "runtime": {
+        "name": "mlx-qwen3-asr",
+        "version": "0.3.5"
+      },
+      "roles": [
+        "file",
+        "high-accuracy"
+      ],
+      "languages": [
+        "Chinese",
+        "Wu Chinese",
+        "English",
+        "Japanese",
+        "Korean"
+      ],
+      "supportsStreaming": true,
+      "supportsTimestamps": false,
+      "expectedDownloadBytes": 2467776374,
+      "localDirectory": "qwen3-asr-1.7b-8bit",
+      "requiredFiles": [
+        "config.json",
+        "generation_config.json",
+        "merges.txt",
+        "model.safetensors",
+        "preprocessor_config.json",
+        "tokenizer_config.json",
+        "vocab.json"
+      ],
+      "fileMetadata": {
+        "config.json": {
+          "size": 7188
+        },
+        "generation_config.json": {
+          "size": 142
+        },
+        "merges.txt": {
+          "size": 1671853
+        },
+        "model.safetensors": {
+          "size": 2463307541,
+          "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+        },
+        "preprocessor_config.json": {
+          "size": 330
+        },
+        "tokenizer_config.json": {
+          "size": 12487
+        },
+        "vocab.json": {
+          "size": 2776833
+        }
+      },
+      "validationState": "unverified",
+      "enabled": false
     }
   ]
 }

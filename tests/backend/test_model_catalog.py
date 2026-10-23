@@ -115,6 +115,24 @@ class ModelCatalogTests(unittest.TestCase):
                     if name.endswith(".safetensors"):
                         self.assertEqual(len(item["sha256"]), 64)
 
+    def test_both_quantized_candidates_have_pinned_metadata_and_remain_unverified(self) -> None:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        candidates = {
+            "qwen3-asr-0.6b-8bit": (1_010_698_258, "low-memory"),
+            "qwen3-asr-1.7b-8bit": (2_467_776_374, "high-accuracy"),
+        }
+        for model_id, (expected_bytes, role) in candidates.items():
+            with self.subTest(model=model_id):
+                model = next(item for item in catalog["models"] if item["id"] == model_id)
+                self.assertFalse(model["enabled"])
+                self.assertEqual(model["validationState"], "unverified")
+                self.assertEqual(model["precision"], "8-bit decoder / BF16 encoder")
+                self.assertEqual(set(model["roles"]), {"file", role})
+                self.assertEqual(len(model["requiredFiles"]), 7)
+                self.assertEqual(model["expectedDownloadBytes"], expected_bytes)
+                self.assertEqual(sum(item["size"] for item in model["fileMetadata"].values()), expected_bytes)
+                self.assertEqual(len(model["fileMetadata"]["model.safetensors"]["sha256"]), 64)
+
     def test_high_accuracy_catalog_rejects_empty_and_truncated_weight_shards(self) -> None:
         catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
         model = next(item for item in catalog["models"] if item["id"] == "qwen3-asr-1.7b-fp16")

@@ -1,0 +1,22 @@
+{
+  "observedAt": "2026-10-23T21:56:32.701966+08:00",
+  "scope": "HEAD only; no model body downloaded",
+  "url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B/resolve/5eb144179a02acc5e5ba31e748d22b0cf3e303b0/model.safetensors",
+  "status": 200,
+  "elapsedSeconds": 1.615569,
+  "downloadedBodyBytes": 0,
+  "selectedHeaders": [
+    "HTTP/2 302 ",
+    "content-type: text/plain; charset=utf-8",
+    "content-length: 1040",
+    "accept-ranges: bytes",
+    "x-linked-size: 1876091704",
+    "x-linked-etag: \"79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea\"",
+    "HTTP/2 200 ",
+    "content-type: application/octet-stream",
+    "accept-ranges: bytes",
+    "content-length: 1876091704"
+  ],
+  "rawHeadersSHA256": "d4360b48b1690f8532fe0208b95b8bf6bcc195003ccf97450fd6259c1f0c4262",
+  "note": "Redirect query signatures are temporary public-CDN transport details and are not needed to reproduce the check."
+}

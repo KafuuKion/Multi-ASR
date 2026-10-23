@@ -1,0 +1,56 @@
+app/Sources/MultiASRApp/MultiASRApp.swift
+  s_ac3ce0cb4aa87b::t_d921570ff2cacb 6-16
+app/Sources/MultiASRApp/MenuBarController.swift
+  s_ac3ce0cb4aa87b::t_d921570ff2cacb 91-97
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_f1404ecbea44c6 82-89
+  s_ac3ce0cb4aa87b::t_4b9b0eab1f0f55 74
+data/results/termination-idle-recheck-20261023.json
+  s_ac3ce0cb4aa87b::t_feb50a5070e1bb 1-53
+app/Sources/MultiASRApp/SecondaryWorkspaceViews.swift
+  s_ac3ce0cb4aa87b::t_d921570ff2cacb 28-39
+app/Sources/MultiASRApp/KaraokeViewModel.swift
+  s_ac3ce0cb4aa87b::t_bcf99d2e9a936c 665
+app/Sources/MultiASRApp/WorkbenchProjectEditing.swift
+  s_ac3ce0cb4aa87b::t_c3a469bae1b449 19-26
+app/Tests/MultiASRAppTests/RealtimeRecordingTests.swift
+  s_ac3ce0cb4aa87b::t_96ecaf1793b10d 139-149,152-278,432,464-465,472,477-478
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_f1404ecbea44c6 483-492
+app/Sources/MultiASRApp/ContentView.swift
+  s_ac3ce0cb4aa87b::t_d921570ff2cacb 209
+app/Tests/MultiASRAppTests/ApplicationTerminationTests.swift
+  s_ac3ce0cb4aa87b::t_a1439bbbc54c2b 1-69,97-106
+  s_ac3ce0cb4aa87b::t_20497846c428ff 70-96
+app/Sources/MultiASRApp/AppRuntime.swift
+  s_ac3ce0cb4aa87b::t_d78bb108a42f3b 262
+  s_ac3ce0cb4aa87b::t_d921570ff2cacb 47,114-158
+app/Sources/MultiASRApp/AppViewModel.swift
+  s_ac3ce0cb4aa87b::t_d921570ff2cacb 1521-1556
+app/Sources/MultiASRApp/ApplicationTermination.swift
+  s_ac3ce0cb4aa87b::t_d921570ff2cacb 1-25
+app/Sources/MultiASRApp/TranscriptStore.swift
+  s_ac3ce0cb4aa87b::t_c3a469bae1b449 211-223
+data/results/termination-recheck-20261023.json
+  s_ac3ce0cb4aa87b::t_a9a63293642a49 1-76
+app/Sources/MultiASRApp/RealtimeViewModel.swift
+  s_ac3ce0cb4aa87b::t_05a14963d56317 11-18,62-64,97,119,122-124,140,196,323,342,348,462,465-466,469,473,478-484,486-492,500,504-509,512-515,523-536,539
+  s_ac3ce0cb4aa87b::t_d78bb108a42f3b 67,74,110,468,485,493-499,501-503
+  s_ac3ce0cb4aa87b::t_c3a469bae1b449 73,96,109,510-511,516-522
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "ac141cf19986f03cadc98917ea2bcbca3eeef8a7",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

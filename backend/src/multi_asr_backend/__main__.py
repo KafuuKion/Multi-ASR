@@ -15,6 +15,7 @@ import uuid
 from collections.abc import Sequence
 from pathlib import Path
 
+from . import PROTOCOL_VERSION
 from .alignment import AlignmentError, run_alignment
 from .diagnostics import build_doctor_result
 from .exporters import ExportError, write_exports
@@ -23,7 +24,6 @@ from .media_probe import MediaProbeError, build_file_probe_result
 from .playback import DEFAULT_MAX_OUTPUT_BYTES, PlaybackCancelled, PlaybackError, prepare_playback
 from .model_catalog import build_model_list_result
 from .model_download import ModelDeleteError, ModelDownloadError, delete_model, download_model
-from .realtime import RealtimeError, run_realtime
 from .recording import RecordingCancelled, RecordingError, convert_recording
 from .transcription import TranscriptionCancelled, TranscriptionError, run_transcription
 from .waveform import WaveformError, extract_waveform
@@ -298,6 +298,13 @@ def _realtime_worker_command(args: argparse.Namespace) -> list[str]:
 
 
 def _run_realtime_worker(args: argparse.Namespace) -> int:
+    # Keep diagnostics, model metadata and media-only commands usable before
+    # NumPy/MLX dependencies are installed. Only this worker needs realtime.
+    try:
+        from .realtime import RealtimeError, run_realtime
+    except Exception as error:
+        _write_realtime_error("realtime_failed", f"Realtime runtime could not be imported: {error}")
+        return 2
     try:
         run_realtime(
             model_id=args.model_id,
@@ -313,6 +320,17 @@ def _run_realtime_worker(args: argparse.Namespace) -> int:
     except RealtimeError as error:
         _write_event(error.as_event())
         return 2
+    except Exception as error:
+        _write_realtime_error("realtime_failed", str(error))
+        return 2
+
+
+def _write_realtime_error(code: str, message: str) -> None:
+    _write_event({
+        "protocolVersion": PROTOCOL_VERSION,
+        "event": "realtime.error",
+        "error": {"code": code, "message": message},
+    })
 
 
 def _run_supervised_realtime(args: argparse.Namespace) -> int:
@@ -328,15 +346,19 @@ def _run_supervised_realtime(args: argparse.Namespace) -> int:
 
     signal.signal(signal.SIGTERM, cancel_realtime)
     try:
-        worker = subprocess.Popen(
-            _realtime_worker_command(args),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=sys.stderr,
-            text=True,
-            bufsize=1,
-            start_new_session=True,
-        )
+        try:
+            worker = subprocess.Popen(
+                _realtime_worker_command(args),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=sys.stderr,
+                text=True,
+                bufsize=1,
+                start_new_session=True,
+            )
+        except OSError as error:
+            _write_realtime_error("realtime_failed", f"The realtime worker could not start: {error}")
+            return 2
         assert worker.stdin is not None
         assert worker.stdout is not None
         if canceled:
@@ -358,9 +380,14 @@ def _run_supervised_realtime(args: argparse.Namespace) -> int:
                     pass
 
         threading.Thread(target=forward_input, daemon=True).start()
+        worker_reported_error = False
         for line in worker.stdout:
             sys.stdout.write(line)
             sys.stdout.flush()
+            try:
+                worker_reported_error = worker_reported_error or json.loads(line).get("event") == "realtime.error"
+            except (ValueError, AttributeError):
+                pass
         status = worker.wait()
         if canceled:
             _write_event(
@@ -371,13 +398,8 @@ def _run_supervised_realtime(args: argparse.Namespace) -> int:
                 }
             )
             return 130
-        if status < 0:
-            _write_event(
-                RealtimeError(
-                    "worker_terminated",
-                    "The realtime worker stopped unexpectedly.",
-                ).as_event()
-            )
+        if status != 0 and not worker_reported_error:
+            _write_realtime_error("worker_terminated", "The realtime worker stopped unexpectedly.")
             return 2
         return status
     finally:

@@ -1,0 +1,61 @@
+{
+  "source": {
+    "revision": "979a365f52ed0dacba5b7962da9c2e2ebc661f6b",
+    "shortRevision": "979a365f52ed",
+    "dirty": true,
+    "fingerprint": "b57c9c54324758ce9625e80e86f9eb283b18fed83318bbe30a1539adedf9ae95"
+  },
+  "scope": "retest corrected cache-budget fixture; production limits unchanged",
+  "loadsModels": false,
+  "launchesApp": false,
+  "check": {
+    "command": [
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift",
+      "test",
+      "--package-path",
+      "/Users/kion_ct/Documents/Dev/Multi-ASR/app",
+      "--disable-sandbox",
+      "--configuration",
+      "release",
+      "--jobs",
+      "1",
+      "--filter",
+      "PlaybackPreparationTests|ModelStartupPolicyTests"
+    ],
+    "timeoutSeconds": 120,
+    "terminationGraceSeconds": 3.0,
+    "status": "passed",
+    "exitCode": 0,
+    "elapsedSeconds": 22.439,
+    "output": "[0/1] Planning build\nBuilding for production...\n[0/4] Write swift-version--58304C5D6DBC2206.txt\n[1/4] Write sources\n[3/4] Compiling MultiASRAppTests AppPreferencesTests.swift\n[3/5] Write Objects.LinkFileList\n[4/5] Linking MultiASRAppPackageTests\nBuild complete! (14.98s)\nTest Suite 'Selected tests' started at 2026-10-23 21:33:56.354.\nTest Suite 'MultiASRAppPackageTests.xctest' started at 2026-10-23 21:33:56.361.\nTest Suite 'ModelStartupPolicyTests' started at 2026-10-23 21:33:56.361.\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testFileConfirmationCannotBypassNewMemoryPressure]' started.\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testFileConfirmationCannotBypassNewMemoryPressure]' passed (0.723 seconds).\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testFilePressureIncreaseDuringPreparationStopsBeforeBackendLaunch]' started.\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testFilePressureIncreaseDuringPreparationStopsBeforeBackendLaunch]' passed (0.432 seconds).\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testFileStartupRequiresExactConfirmationAndSnapshotsModelID]' started.\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testFileStartupRequiresExactConfirmationAndSnapshotsModelID]' passed (0.327 seconds).\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testRealtimeModelGuardRunsBeforePermissionAndConfirmedIDIsSnapshotted]' started.\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testRealtimeModelGuardRunsBeforePermissionAndConfirmedIDIsSnapshotted]' passed (0.096 seconds).\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testRealtimePressureIncreaseWhilePermissionPendingStopsBeforeBackendLaunch]' started.\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testRealtimePressureIncreaseWhilePermissionPendingStopsBeforeBackendLaunch]' passed (0.027 seconds).\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testRealtimeRejectsMissingStreamingAndHighPressureBeforePermission]' started.\nTest Case '-[MultiASRAppTests.ModelStartupPolicyTests testRealtimeRejectsMissingStreamingAndHighPressureBeforePermission]' passed (0.004 seconds).\nTest Suite 'ModelStartupPolicyTests' passed at 2026-10-23 21:33:57.974.\n\t Executed 6 tests, with 0 failures (0 unexpected) in 1.610 (1.613) seconds\nTest Suite 'PlaybackPreparationTests' started at 2026-10-23 21:33:57.975.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testAudioFallbackUsesGlobalStreamIndexAndKeepsOriginalDuration]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testAudioFallbackUsesGlobalStreamIndexAndKeepsOriginalDuration]' passed (0.029 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCacheBudgetRejectsNewConversionWithoutRemovingExistingOrActiveOutput]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCacheBudgetRejectsNewConversionWithoutRemovingExistingOrActiveOutput]' passed (0.011 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCacheReusesMatchingSourceAndSeparatesSelectedStreams]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCacheReusesMatchingSourceAndSeparatesSelectedStreams]' passed (0.010 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCanceledPreparationReleasesTaskSlotOnlyAfterPreparerUnwinds]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCanceledPreparationReleasesTaskSlotOnlyAfterPreparerUnwinds]' passed (0.023 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCanceledUnpublishedConversionRemovesOnlyItsOwnNewOutput]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCanceledUnpublishedConversionRemovesOnlyItsOwnNewOutput]' passed (0.004 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCapacityUsesFileMetadataAndIncludesAbandonedNestedFiles]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCapacityUsesFileMetadataAndIncludesAbandonedNestedFiles]' passed (0.003 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testChangedSourceAndDamagedOutputInvalidateCacheMetadata]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testChangedSourceAndDamagedOutputInvalidateCacheMetadata]' passed (0.009 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCompatibilityPreparationCannotOverlapModelTaskAndCanBeRetried]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testCompatibilityPreparationCannotOverlapModelTaskAndCanBeRetried]' passed (0.023 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testGlobalAudioIndexMapsByOrdinalRatherThanTrackID]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testGlobalAudioIndexMapsByOrdinalRatherThanTrackID]' passed (0.000 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testLoadingNewMediaCancelsOldAudioPreparation]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testLoadingNewMediaCancelsOldAudioPreparation]' passed (0.025 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testMultipleAudioTracksRequireExplicitSelection]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testMultipleAudioTracksRequireExplicitSelection]' passed (0.000 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testNativePlaybackPreservesVideoWithoutPreparingAudio]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testNativePlaybackPreservesVideoWithoutPreparingAudio]' passed (0.011 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testOldAssetResultCannotReplaceNewMediaOrTriggerFallback]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testOldAssetResultCannotReplaceNewMediaOrTriggerFallback]' passed (0.025 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testOversizedOutputIsRemovedBeforeMetadataPublication]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testOversizedOutputIsRemovedBeforeMetadataPublication]' passed (0.005 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testPartialNativeAudioTrackListRequiresBackendMapping]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testPartialNativeAudioTrackListRequiresBackendMapping]' passed (0.000 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testPreparationFailureIsVisibleAndDoesNotEnablePlayback]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testPreparationFailureIsVisibleAndDoesNotEnablePlayback]' passed (0.013 seconds).\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testResetCancelsPreparationAndRepeatedLoadDoesNotRestartIt]' started.\nTest Case '-[MultiASRAppTests.PlaybackPreparationTests testResetCancelsPreparationAndRepeatedLoadDoesNotRestartIt]' passed (0.013 seconds).\nTest Suite 'PlaybackPreparationTests' passed at 2026-10-23 21:33:58.181.\n\t Executed 17 tests, with 0 failures (0 unexpected) in 0.204 (0.206) seconds\nTest Suite 'MultiASRAppPackageTests.xctest' passed at 2026-10-23 21:33:58.181.\n\t Executed 23 tests, with 0 failures (0 unexpected) in 1.814 (1.820) seconds\nTest Suite 'Selected tests' passed at 2026-10-23 21:33:58.181.\n\t Executed 23 tests, with 0 failures (0 unexpected) in 1.814 (1.827) seconds\n􀟈  Test run started.\n􀄵  Testing Library Version: 1902\n􀄵  Target Platform: arm64e-apple-macos14.0\n􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.\n",
+    "cleanup": {
+      "recordedPIDs": [
+        95330,
+        95423,
+        95829,
+        95918,
+        96110,
+        96148,
+        96268,
+        96336,
+        96441,
+        96448,
+        98161,
+        98162,
+        98173,
+        98176,
+        98280,
+        99205,
+        99334,
+        99335,
+        99489,
+        99490,
+        99553,
+        99631
+      ],
+      "terminatedPIDs": [],
+      "killedPIDs": [],
+      "trackingErrors": []
+    }
+  }
+}

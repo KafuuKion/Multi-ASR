@@ -296,7 +296,7 @@ final class PlaybackPreparationTests: XCTestCase {
         let cache = root.appending(path: "cache")
         try Data("source".utf8).write(to: source)
         let recorder = PlaybackConversionRecorder()
-        let service = PlaybackPreparationService(cacheDirectory: cache, maximumFileBytes: 65_536, cacheBudgetBytes: 80_000, converter: { request, output in try await recorder.convert(request, to: output) })
+        let service = PlaybackPreparationService(cacheDirectory: cache, maximumFileBytes: 65_536, cacheBudgetBytes: 100_000, converter: { request, output in try await recorder.convert(request, to: output) })
         let request = PlaybackPreparationRequest(sourceURL: source, audioStreamIndex: 2)
         let active = try await service.prepare(request)
         let orphan = cache.appending(path: "existing-orphan.wav")

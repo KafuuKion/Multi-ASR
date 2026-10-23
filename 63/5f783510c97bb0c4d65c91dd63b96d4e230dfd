@@ -1,0 +1,41 @@
+data/results/model-acceptance-20261023-223157-276156-18ccbe20/backend.stdout.jsonl
+  s_ac3ce0cb4aa87b::t_ac9d3b1f4839ef 1
+data/results/model-acceptance-20261023-223157-276156-18ccbe20-file-low-memory.json
+  s_ac3ce0cb4aa87b::t_ac9d3b1f4839ef 1-5,7-202,204-206,227-319,431
+docs/MANUAL_ACCEPTANCE.md
+  s_ac3ce0cb4aa87b::t_6ab757cc0e0a40 3,12-19,24
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_22af90833b402f 112-118
+  s_ac3ce0cb4aa87b::t_b6b1e1b48a29a5 99-104
+  s_ac3ce0cb4aa87b::t_6ab757cc0e0a40 105-111
+data/results/local-streaming-adapter-check-20261023.json
+  s_ac3ce0cb4aa87b::t_55893ecf7f08ac 1-18
+backend/src/multi_asr_backend/realtime.py
+  s_ac3ce0cb4aa87b::t_6d965d1fbe89da 18-19,47-54
+backend/licenses/mlx-qwen3-asr.txt
+  s_ac3ce0cb4aa87b::t_312ccd38c88f53 1-190
+data/results/model-acceptance-20261023-222652-978893-7eaabe6d-download-low-memory.json
+  s_ac3ce0cb4aa87b::t_f44cee0af99876 1-306
+backend/src/multi_asr_backend/local_streaming_session.py
+  s_ac3ce0cb4aa87b::t_6d965d1fbe89da 1-75
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_22af90833b402f 72
+tests/backend/test_local_streaming_session.py
+  s_ac3ce0cb4aa87b::t_62a6ca326f09a0 1-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "635f783510c97bb0c4d65c91dd63b96d4e230dfd",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

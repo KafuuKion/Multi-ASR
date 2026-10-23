@@ -1,0 +1,33 @@
+backend/src/multi_asr_backend/__main__.py
+  s_ac3ce0cb4aa87b::t_4fe7e2df4709d8 23,149,530
+backend/src/multi_asr_backend/karaoke.py
+  s_ac3ce0cb4aa87b::t_4fe7e2df4709d8 380-386
+tests/backend/test_playback.py
+  s_ac3ce0cb4aa87b::t_069f8479b01981 18,54-56,72,88,90,126,128-160,221,233
+tests/backend/test_karaoke.py
+  s_ac3ce0cb4aa87b::t_1948ac850d5d7d 307-310,367-368
+backend/src/multi_asr_backend/playback.py
+  s_ac3ce0cb4aa87b::t_4fe7e2df4709d8 17-20,52,72-73,82-99,132,150-151,190-191
+app/Tests/MultiASRAppTests/PlaybackPreparationTests.swift
+  s_ac3ce0cb4aa87b::t_7db7a41b945a87 293-373
+app/Sources/MultiASRApp/PlaybackPreparation.swift
+  s_ac3ce0cb4aa87b::t_5bc1943adac74c 7,17-18,28-29,79-82,84,88-89,103-110,112-119,123,131-136,140-143,146-147,161-165,198,209-218
+  s_ac3ce0cb4aa87b::t_069f8479b01981 144-145,148-160
+  s_ac3ce0cb4aa87b::t_1948ac850d5d7d 99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "845e325aa340834637fcd968bea639dc1eabfed3",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

@@ -11,11 +11,11 @@ import subprocess
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from acceptance_runner import atomic_report, run_command
+from acceptance_runner import atomic_report, run_command, source_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULT_DIRECTORY = ROOT / "data" / "results"
-SWIFT_FILTER = "ModelSelectionPolicyTests|ModelStartupPolicyTests|PlaybackPreparationTests|AudioStreamSelectionTests|CLIProjectInterchangeTests|ProjectDocumentTests|WorkbenchEditingTests|BackendProcessLifecycleTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|RealtimeRecordingWriterTests|RealtimeRecordingStoreTests|RealtimeRecordingLifecycleTests|RevisionComparisonTests|RevisionPreviewStoreTests|BackendNumericValidationTests|AppPreferencesTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
+SWIFT_FILTER = "ApplicationTerminationTests|ModelSelectionPolicyTests|ModelStartupPolicyTests|PlaybackPreparationTests|AudioStreamSelectionTests|CLIProjectInterchangeTests|ProjectDocumentTests|WorkbenchEditingTests|BackendProcessLifecycleTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|RealtimeRecordingWriterTests|RealtimeRecordingStoreTests|RealtimeRecordingLifecycleTests|RevisionComparisonTests|RevisionPreviewStoreTests|BackendNumericValidationTests|AppPreferencesTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
 
 
 def run_check(name: str, command: list[str], timeout: int, environment: dict[str, str]) -> dict:
@@ -47,6 +47,7 @@ def main() -> int:
         "generatedAt": timestamp.isoformat(), "scope": "model-free regression allowlist",
         "loadsModels": False, "launchesApp": False, "swiftConfiguration": options.configuration, "checks": [],
     }
+    report["source"] = source_snapshot(ROOT)
     report["sourceRevision"] = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
     ).strip()
@@ -102,6 +103,11 @@ def main() -> int:
         except OSError as error:
             result = {"name": name, "command": command, "status": "failed", "output": str(error)}
         report["checks"].append(result)
+        report["sourceAfterCheck"] = source_snapshot(ROOT)
+        report["sourcesUnchanged"] = report["source"]["fingerprint"] == report["sourceAfterCheck"]["fingerprint"]
+        if not report["sourcesUnchanged"] and result["status"] == "passed":
+            result["status"] = "failed"
+            result["validationError"] = "Source files changed during verification; the current source has not been verified."
         report.pop("pendingCheck", None)
         save_report()
         if result["status"] != "passed":

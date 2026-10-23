@@ -1,0 +1,36 @@
+tests/backend/test_karaoke.py
+  s_ac3ce0cb4aa87b::t_4dfbb7733f42af 256-315
+app/Tests/MultiASRAppTests/BackendProcessLifecycleTests.swift
+  s_ac3ce0cb4aa87b::t_7735ec0e6f3c25 67,72-82,191-251
+app/Sources/MultiASRApp/BackendClient.swift
+  s_ac3ce0cb4aa87b::t_ccd4304ce89347 355,383
+  s_ac3ce0cb4aa87b::t_ddcc7bdcb07830 165-171,179,221-233,278-286,289,292,295,299-300,356
+backend/src/multi_asr_backend/media_probe.py
+  s_ac3ce0cb4aa87b::t_df8004cead1f42 8,15-59,169-242,246-247,274
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_c92b62b0438eba 68-70
+  s_ac3ce0cb4aa87b::t_4dfbb7733f42af 66
+tests/backend/test_media_probe_lifecycle.py
+  s_ac3ce0cb4aa87b::t_79bc0e7e79deaa 1-43,45-189
+  s_ac3ce0cb4aa87b::t_6fe88b02fc1148 44
+backend/src/multi_asr_backend/__main__.py
+  s_ac3ce0cb4aa87b::t_df8004cead1f42 23,538,540-542
+backend/src/multi_asr_backend/karaoke.py
+  s_ac3ce0cb4aa87b::t_4dfbb7733f42af 306-318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "kind": "native-process-ui-acceptance",
+  "startedAt": "2026-10-23T23:06:31.011593+08:00",
+  "status": "running",
+  "source": {
+    "revision": "3255093c953f94214d416b71dbb665f9a278f5bc",
+    "shortRevision": "3255093c953f",
+    "headRevision": "3255093c953f94214d416b71dbb665f9a278f5bc",
+    "dirty": false,
+    "fingerprint": "d94f93a7b15acf7a8ee478068a7b3ceaa07948aeb42de3737afca63e781b5b4f"
+  },
+  "bundle": {
+    "CFBundleDevelopmentRegion": "zh_CN",
+    "CFBundleDisplayName": "Multi-ASR",
+    "CFBundleExecutable": "Multi-ASR",
+    "CFBundleIdentifier": "local.multi-asr.app",
+    "CFBundleName": "Multi-ASR",
+    "CFBundlePackageType": "APPL",
+    "CFBundleShortVersionString": "0.1.0",
+    "CFBundleVersion": "1",
+    "LSMinimumSystemVersion": "26.0",
+    "MultiASRRepositoryHead": "3255093c953f94214d416b71dbb665f9a278f5bc",
+    "MultiASRSourceDirty": false,
+    "MultiASRSourceFingerprint": "d94f93a7b15acf7a8ee478068a7b3ceaa07948aeb42de3737afca63e781b5b4f",
+    "MultiASRSourceRevision": "3255093c953f",
+    "NSHighResolutionCapable": true,
+    "NSMicrophoneUsageDescription": "Multi-ASR使用麦克风在本机进行近实时语音转录，音频不会上传到云端。"
+  },
+  "scope": "Short dedicated synthetic media, actual native UI; no real accuracy or long-media claim",
+  "microphoneAuthorization": "User explicitly authorized one short pause/resume/stop recording; completed",
+  "checks": [
+    {
+      "name": "launch current signed bundle",
+      "status": "passed",
+      "observation": "Multi-ASR main window with six workspaces, no preexisting Multi-ASR process in initial inventory"
+    },
+    {
+      "name": "dedicated AIFF import waveform and playback",
+      "status": "passed",
+      "AXExcerpt": "native-check-20261023.aiff; end 00:00:04.773; 可播放; 按钮 暂停; 00:00:01.525 00:00:04.773",
+      "visualObservation": "Dense waveform, both selection handles and time controls visible; short-sample accuracy disclaimer visible"
+    },
+    {
+      "name": "legacy scratch JSON import",
+      "status": "needs_review",
+      "path": ".tmp/export-input.json",
+      "AXExcerpt": "无法完成操作 未能读取数据，因为数据丢失。",
+      "interpretation": "Checking fixture contract before treating as a production defect"
+    },
+    {
+      "name": "both revision entrances preview before restoring",
+      "status": "passed",
+      "AXExcerpt": "版本预览; 当前相对于此版本：1段有差异; 历史版本 Native acceptance first paragraph.; 当前内容 Native acceptance first paragraph. Preview check.",
+      "observation": "Right sidebar opens sheet; closing keeps edited body. History workspace shows same diff and saved note."
+    },
+    {
+      "name": "unsaved revision note blocks switching and restoration",
+      "status": "passed",
+      "AXExcerpt": "先保存或撤销当前备注编辑，再选择其他版本或恢复。; (disabled) 恢复此版本; 撤销备注编辑"
+    },
+    {
+      "name": "explicit restore creates a revision and retains newer history",
+      "status": "passed",
+      "AXExcerpt": "恢复版本、23:08:53、2 段; 文字编辑、23:08:37、2 段; 导入转录文件、23:07:12、2 段"
+    },
+    {
+      "name": "immediate quit with editing focus preserves text",
+      "status": "passed",
+      "AXExcerpt": "Native acceptance first paragraph. Immediate quit 20261023.; 退出前保存、23:09:14、2 段",
+      "observation": "Pasted text and pressed Command-Q in the same tool action sequence, no debounce wait; reimported identical dedicated media after relaunch."
+    },
+    {
+      "name": "native save and text export",
+      "status": "passed",
+      "AXExcerpt": "格式 TXT + 时间; 时间轴 保留原文件时间; 已导出 1 个文件",
+      "observation": "Canceled first save panel, reopened with unchanged draft defaults, then saved a custom filename and .asrproj."
+    },
+    {
+      "name": "multi-track native selection and PCM fallback",
+      "status": "passed",
+      "AXExcerpt": "请选择音轨; 音轨1 · eng · 1声道 · pcm_s16le; 音轨2 · jpn · 1声道 · pcm_s16le; 兼容音频已就绪（仅音频，视频画面不可用）; 00:00:04.000",
+      "observation": "Both tracks became playable separately with explicit audio-only notice and full 4-second timeline. Acoustic timing already measured by media acceptance; GUI alone does not prove audio sync."
+    },
+    {
+      "name": "model presets and manual confirmation",
+      "status": "passed",
+      "AXExcerpt": "低内存/高精度尚无本地可用且已启用的模型; 8-bit解码器 / BF16编码器 · 需确认使用; 确认本次使用此模型？; 确认并开始",
+      "observation": "Both disabled presets block start and direct to manual. Manual candidate raises confirmation; no inference started from this check."
+    },
+    {
+      "name": "physical microphone pause resume stop and empty-text recording archive",
+      "status": "passed",
+      "AXExcerpt": "已结束 00:00:04.300; 无文字、2026/10/23 23:18 · 0 段; 录音已保存 · 48,000Hz · 1声道",
+      "observation": "Native pause/resume controls used; stopped normally and restored realtime auto mode; read-only database/header check confirms retained master. No audio uploaded or committed."
+    },
+    {
+      "name": "lyrics import buttons on initial bundle",
+      "status": "failed",
+      "observation": "Both visible lyrics buttons did not open a picker; source had two fileImporter modifiers on one host. Unified picker fix awaits rebuilt verification."
+    }
+  ],
+  "pending": [
+    "lyrics import fix/retest and roundtrip",
+    "window restore/narrow layout",
+    "formal JSON selection-timeline compatibility fix/retest"
+  ],
+  "evidencePolicy": "AXExcerpt fields are selected actual UI text, not full raw snapshots; screenshots/tool traces remain in the conversation. No unrelated file-panel listing is copied here.",
+  "updatedAt": "2026-10-23T23:13:21.592020+08:00",
+  "generatedFileEvidence": [
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-ui-export-20261023.timestamps.txt",
+      "present": true,
+      "bytes": 160,
+      "sha256": "ef91589e78033131026234c63cc27916920a2dff9e553a4338e62fb0aad0203b",
+      "text": "[00:00:00.000 --> 00:00:02.000] Native acceptance first paragraph. Immediate quit 20261023.\n[00:00:02.100 --> 00:00:04.700] Native acceptance second paragraph.\n"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-ui-20261023.asrproj",
+      "present": true,
+      "bytes": 1870,
+      "sha256": "c6e1912983633f6c87c74fa2658fde817ee9a06631270f3d6164d3073776a94e"
+    }
+  ],
+  "microphone": {
+    "sessionID": "85566ec3-ee10-4185-8722-e3193cfe49fe",
+    "modelID": "qwen3-asr-0.6b-8bit",
+    "protocolAudioSeconds": 4.3,
+    "segmentCount": 0,
+    "recordingMetadata": {
+      "masterPath": "/Users/kion_ct/Library/Application Support/Multi-ASR/Recordings/0BF3F936-B9A4-4249-BEA2-1483E053DEF5/master.wav",
+      "exportPath": "/Users/kion_ct/Library/Application Support/Multi-ASR/Recordings/0BF3F936-B9A4-4249-BEA2-1483E053DEF5/master.wav",
+      "sampleRate": 48000,
+      "channelCount": 1,
+      "conversionState": "completed",
+      "requestedFormat": "wav",
+      "frameCount": 206400
+    },
+    "masterFileBytes": 829696,
+    "masterSHA256": "015cd23f174a69c13db3b1988f730b6b0456129605cd0086a1b8fc04227c1bc0",
+    "ffprobe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "pcm_f32le",
+          "sample_rate": "48000",
+          "channels": 1,
+          "bits_per_sample": 32
+        }
+      ],
+      "format": {
+        "duration": "4.300000"
+      }
+    },
+    "audioContentCopiedOrCommitted": false,
+    "scope": "4.300s near-silent capture, pause/resume/stop and persisted original-format WAV. Not speech accuracy, first-install permission, disconnect, or quit-while-recording acceptance."
+  }
+}

@@ -4,6 +4,42 @@ import XCTest
 @testable import MultiASRApp
 
 final class CLIProjectInterchangeTests: XCTestCase {
+    func testCLIJSONExportsOnBothTimelinesImportAtOriginalMediaTimes() async throws {
+        let fixture = try CLIInterchangeFixture()
+        let input = fixture.root.appending(path: "source.asrproj")
+        let project = ProjectDocument(
+            id: "timeline-project",
+            media: ProjectMediaReference(path: fixture.root.appending(path: "reference-only.wav").path, displayName: "reference-only.wav", durationSeconds: 20, fileIdentifier: nil),
+            language: "en",
+            selection: ProjectSelection(startSeconds: 12, endSeconds: 16),
+            paragraphs: [ProjectParagraph(id: "paragraph", text: "Hello.", language: "en", boundary: ProjectTextBoundary(startSeconds: 12.5, endSeconds: 15, state: .manual))],
+            sentences: [],
+            words: [ProjectWord(id: "word", paragraphID: "paragraph", sentenceID: nil, text: "Hello", boundary: ProjectTextBoundary(startSeconds: 12.75, endSeconds: 13, state: .manual))]
+        )
+        try project.encodedData().write(to: input, options: .atomic)
+
+        for timeline in ["source", "selection"] {
+            let output = fixture.root.appending(path: "\(timeline).json")
+            try await fixture.run(["project", "export", input.path, "--format", "json", "--timeline", timeline, "--output", output.path])
+            let data = try Data(contentsOf: output)
+            let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            XCTAssertEqual(raw["timeline"] as? String, timeline)
+            let rawSegments = try XCTUnwrap(raw["segments"] as? [[String: Any]])
+            XCTAssertEqual(rawSegments.first?["startSeconds"] as? Double, timeline == "selection" ? 0.5 : 12.5)
+
+            let payload = try TranscriptImportParser.parse(data: data, fileExtension: "json")
+            let paragraph = try XCTUnwrap(payload.paragraphs?.first)
+            let word = try XCTUnwrap(payload.words?.first)
+            XCTAssertEqual(paragraph.text, "Hello.")
+            XCTAssertEqual(paragraph.boundary.startSeconds, 12.5, timeline)
+            XCTAssertEqual(paragraph.boundary.endSeconds, 15, timeline)
+            XCTAssertEqual(word.boundary.startSeconds, 12.75, timeline)
+            XCTAssertEqual(word.boundary.endSeconds, 13, timeline)
+            XCTAssertEqual(word.paragraphID, paragraph.id, timeline)
+            XCTAssertEqual(payload.selection, project.selection, timeline)
+        }
+    }
+
     func testCLITranscriptPartialImportAndIDEditDecodeInNativeProject() async throws {
         let fixture = try CLIInterchangeFixture()
         let empty = fixture.root.appending(path: "empty.asrproj")

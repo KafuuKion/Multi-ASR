@@ -57,6 +57,59 @@ final class TranscriptImportTests: XCTestCase {
         XCTAssertEqual(payload.selection?.endSeconds, 5)
     }
 
+    func testExplicitExportTimelinesRestoreSourceTimesBeforeMatchingWordOwnership() throws {
+        for timeline in ["source", "selection"] {
+            let offset = timeline == "selection" ? 12.0 : 0
+            let object: [String: Any] = [
+                "sourcePath": "/media/source.wav",
+                "timeline": timeline,
+                "selectionStartSeconds": 12,
+                "selectionEndSeconds": 16,
+                "segments": [["text": "Segment", "startSeconds": 12.5 - offset, "endSeconds": 15.0 - offset]],
+                "words": [["text": "Word", "startSeconds": 12.75 - offset, "endSeconds": 13.0 - offset]],
+            ]
+            let data = try JSONSerialization.data(withJSONObject: object)
+            let payload = try TranscriptImportParser.parse(data: data, fileExtension: "json")
+            let paragraph = try XCTUnwrap(payload.paragraphs?.first)
+            let word = try XCTUnwrap(payload.words?.first)
+            XCTAssertEqual(paragraph.boundary.startSeconds, 12.5, timeline)
+            XCTAssertEqual(paragraph.boundary.endSeconds, 15, timeline)
+            XCTAssertEqual(word.boundary.startSeconds, 12.75, timeline)
+            XCTAssertEqual(word.boundary.endSeconds, 13, timeline)
+            XCTAssertEqual(word.paragraphID, paragraph.id, timeline)
+            XCTAssertEqual(word.sentenceID, payload.sentences?.first?.id, timeline)
+            XCTAssertEqual(payload.selection, ProjectSelection(startSeconds: 12, endSeconds: 16), timeline)
+
+            let project = try ProjectDocument.decode(from: data)
+            let normalized = try ProjectDocument.decode(from: project.encodedData())
+            XCTAssertEqual(normalized, project, "Normalized project times must not be offset twice: \(timeline)")
+            XCTAssertEqual(normalized.timeline, .originalFile)
+        }
+    }
+
+    func testSelectionTimelineRequiresAnExplicitValidSourceOffset() throws {
+        let invalidOffsets: [Double?] = [nil, -1]
+        for offset in invalidOffsets {
+            var object: [String: Any] = ["sourcePath": "/media/source.wav", "timeline": "selection", "segments": []]
+            if let offset { object["selectionStartSeconds"] = offset }
+            let data = try JSONSerialization.data(withJSONObject: object)
+            XCTAssertThrowsError(try TranscriptImportParser.parse(data: data, fileExtension: "json")) { error in
+                XCTAssertTrue(error.localizedDescription.contains("selectionStartSeconds"))
+            }
+        }
+    }
+
+    func testExplicitJSONTimelineRejectsUnknownTimeBasisAndOffsetOverflow() throws {
+        let unknown = Data(#"{"sourcePath":"/media/source.wav","timeline":"unknown","segments":[]}"#.utf8)
+        XCTAssertThrowsError(try TranscriptImportParser.parse(data: unknown, fileExtension: "json")) { error in
+            XCTAssertTrue(error.localizedDescription.contains("不支持的转录时间轴"))
+        }
+        let overflow = Data(#"{"sourcePath":"/media/source.wav","timeline":"selection","selectionStartSeconds":1e308,"segments":[{"text":"Segment","startSeconds":1e308,"endSeconds":1e308}]}"#.utf8)
+        XCTAssertThrowsError(try TranscriptImportParser.parse(data: overflow, fileExtension: "json")) { error in
+            XCTAssertTrue(error.localizedDescription.contains("原文件时间范围"))
+        }
+    }
+
     func testVTTSupportsMultilineCueText() throws {
         let data = Data("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nline one\nline two\n".utf8)
         let payload = try TranscriptImportParser.parse(data: data, fileExtension: "vtt")

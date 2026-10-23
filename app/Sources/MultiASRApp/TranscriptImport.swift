@@ -31,7 +31,12 @@ enum TranscriptImportParser {
     static func parse(data: Data, fileExtension: String) throws -> TranscriptImportPayload {
         let extensionName = fileExtension.lowercased()
         if extensionName == "json" {
-            let project = try ProjectDocument.decode(from: data)
+            let project: ProjectDocument
+            do {
+                project = try ProjectDocument.decode(from: data)
+            } catch DecodingError.dataCorrupted(let context) {
+                throw TranscriptImportError.invalidContent(context.debugDescription)
+            }
             return TranscriptImportPayload(
                 paragraphs: project.paragraphs,
                 sentences: project.sentences,

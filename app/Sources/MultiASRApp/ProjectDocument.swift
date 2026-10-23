@@ -203,6 +203,45 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         let legacySegments = try container.decodeIfPresent([LegacyTimedText].self, forKey: .segments) ?? []
         let legacyWords = try container.decodeIfPresent([LegacyTimedText].self, forKey: .words)
         let documentLanguage = legacySegments.compactMap(\.language).first ?? "und"
+        let selectionStart = try container.decodeIfPresent(Double.self, forKey: .selectionStartSeconds)
+        let selectionEnd = try container.decodeIfPresent(Double.self, forKey: .selectionEndSeconds)
+        let legacyTimeline = try container.decodeIfPresent(String.self, forKey: .timeline)
+        let offset: Double
+        switch legacyTimeline {
+        case nil, "source":
+            offset = 0
+        case "selection":
+            guard let selectionStart, selectionStart.isFinite, selectionStart >= 0 else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .selectionStartSeconds,
+                    in: container,
+                    debugDescription: "选区时间轴需要有效且非负的 selectionStartSeconds，才能还原原文件时间。"
+                )
+            }
+            offset = selectionStart
+        default:
+            throw DecodingError.dataCorruptedError(
+                forKey: .timeline,
+                in: container,
+                debugDescription: "不支持的转录时间轴：\(legacyTimeline ?? "")。"
+            )
+        }
+
+        // Export JSON keeps the selection in source time while its items may be relative to it.
+        // Normalize both paragraphs and words before matching their ownership.
+        func boundary(for item: LegacyTimedText) throws -> ProjectTextBoundary {
+            guard let start = item.startSeconds, let end = item.endSeconds else { return .unresolved }
+            let sourceStart = start + offset
+            let sourceEnd = end + offset
+            guard sourceStart.isFinite, sourceEnd.isFinite else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .timeline,
+                    in: container,
+                    debugDescription: "转录时间超出可还原的原文件时间范围。"
+                )
+            }
+            return ProjectTextBoundary(startSeconds: sourceStart, endSeconds: sourceEnd, state: .aligned)
+        }
 
         format = Self.formatIdentifier
         version = Self.currentVersion
@@ -216,16 +255,16 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         )
         language = documentLanguage
         selection = ProjectSelection(
-            startSeconds: try container.decodeIfPresent(Double.self, forKey: .selectionStartSeconds),
-            endSeconds: try container.decodeIfPresent(Double.self, forKey: .selectionEndSeconds)
+            startSeconds: selectionStart,
+            endSeconds: selectionEnd
         )
 
-        paragraphs = legacySegments.map { segment in
-            ProjectParagraph(
+        paragraphs = try legacySegments.map { segment in
+            try ProjectParagraph(
                 id: segment.id ?? UUID().uuidString,
                 text: segment.text,
                 language: segment.language ?? documentLanguage,
-                boundary: Self.legacyBoundary(start: segment.startSeconds, end: segment.endSeconds)
+                boundary: boundary(for: segment)
             )
         }
         sentences = paragraphs.map { paragraph in
@@ -239,9 +278,10 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         }
 
         if let legacyWords {
-            words = legacyWords.map { word in
+            words = try legacyWords.map { word in
+                let wordBoundary = try boundary(for: word)
                 let paragraph = paragraphs.first { paragraph in
-                    guard let wordStart = word.startSeconds,
+                    guard let wordStart = wordBoundary.startSeconds,
                           let paragraphStart = paragraph.boundary.startSeconds,
                           let paragraphEnd = paragraph.boundary.endSeconds else { return false }
                     return wordStart >= paragraphStart && wordStart <= paragraphEnd
@@ -252,17 +292,12 @@ struct ProjectDocument: Codable, Equatable, Sendable {
                     paragraphID: paragraph?.id,
                     sentenceID: sentence?.id,
                     text: word.text,
-                    boundary: Self.legacyBoundary(start: word.startSeconds, end: word.endSeconds)
+                    boundary: wordBoundary
                 )
             }
         } else {
             words = nil
         }
         karaoke = nil
-    }
-
-    private static func legacyBoundary(start: Double?, end: Double?) -> ProjectTextBoundary {
-        guard let start, let end else { return .unresolved }
-        return ProjectTextBoundary(startSeconds: start, endSeconds: end, state: .aligned)
     }
 }

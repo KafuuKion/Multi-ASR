@@ -3,6 +3,18 @@ import AVKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+private enum KaraokeImportTarget {
+    case lyrics
+    case video
+
+    var allowedContentTypes: [UTType] {
+        switch self {
+        case .lyrics: [.plainText, .json, .data]
+        case .video: [.movie]
+        }
+    }
+}
+
 struct KaraokeWorkspaceView: View {
     @ObservedObject var karaoke: KaraokeViewModel
     @ObservedObject var fileViewModel: AppViewModel
@@ -11,8 +23,8 @@ struct KaraokeWorkspaceView: View {
     let onRequestVideoImport: (URL) -> Void
     let onOpenFileTranscription: () -> Void
 
-    @State private var showingLyricsImporter = false
-    @State private var showingVideoImporter = false
+    @State private var showingImporter = false
+    @State private var importTarget = KaraokeImportTarget.lyrics
     @State private var unitLevel = KaraokeUnitLevel.word
     @State private var pendingLossyExport: KaraokeLossyExport?
     @State private var showingTranscriptReplacementConfirmation = false
@@ -54,25 +66,17 @@ struct KaraokeWorkspaceView: View {
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .fileImporter(
-            isPresented: $showingLyricsImporter,
-            allowedContentTypes: [.plainText, .json, .data],
+            isPresented: $showingImporter,
+            allowedContentTypes: importTarget.allowedContentTypes,
             allowsMultipleSelection: false
         ) { result in
             switch result {
             case let .success(urls):
-                if let url = urls.first { karaoke.importLyrics(from: url) }
-            case let .failure(error):
-                fileViewModel.errorMessage = error.localizedDescription
-            }
-        }
-        .fileImporter(
-            isPresented: $showingVideoImporter,
-            allowedContentTypes: [.movie],
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case let .success(urls):
-                if let url = urls.first { onRequestVideoImport(url) }
+                guard let url = urls.first else { return }
+                switch importTarget {
+                case .lyrics: karaoke.importLyrics(from: url)
+                case .video: onRequestVideoImport(url)
+                }
             case let .failure(error):
                 fileViewModel.errorMessage = error.localizedDescription
             }
@@ -112,6 +116,11 @@ struct KaraokeWorkspaceView: View {
         }
     }
 
+    private func presentImporter(_ target: KaraokeImportTarget) {
+        importTarget = target
+        showingImporter = true
+    }
+
     private var toolbar: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
@@ -130,7 +139,7 @@ struct KaraokeWorkspaceView: View {
             Spacer()
             Menu("视频源", systemImage: "film") {
                 Button(hasVideoMedia ? "更换视频…" : "导入视频…", systemImage: "film.stack") {
-                    showingVideoImporter = true
+                    presentImporter(.video)
                 }
                 if hasVideoMedia {
                     Button("转录视频音轨", systemImage: "waveform.and.mic") {
@@ -144,7 +153,7 @@ struct KaraokeWorkspaceView: View {
             }
             .disabled(fileViewModel.segments.isEmpty)
             Button("导入歌词", systemImage: "doc.badge.plus") {
-                showingLyricsImporter = true
+                presentImporter(.lyrics)
             }
             Menu("导出 / 成片", systemImage: "square.and.arrow.up") {
                 Button("导出 ASS 字幕…") { pendingLossyExport = .ass }
@@ -186,11 +195,11 @@ struct KaraokeWorkspaceView: View {
             )
         } actions: {
             HStack {
-                Button("导入视频") { showingVideoImporter = true }
+                Button("导入视频") { presentImporter(.video) }
                     .buttonStyle(.borderedProminent).tint(accent)
                 Button("从当前转录生成") { karaoke.generateFromTranscript() }
                     .disabled(fileViewModel.segments.isEmpty)
-                Button("导入歌词") { showingLyricsImporter = true }
+                Button("导入歌词") { presentImporter(.lyrics) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -227,7 +236,7 @@ struct KaraokeWorkspaceView: View {
                         }
                         .disabled(fileViewModel.segments.isEmpty)
                         Button("导入歌词", systemImage: "doc.badge.plus") {
-                            showingLyricsImporter = true
+                            presentImporter(.lyrics)
                         }
                     }
                 }

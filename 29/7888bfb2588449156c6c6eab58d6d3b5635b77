@@ -1,0 +1,75 @@
+tests/backend/test_runtime_metrics.py
+  s_ac3ce0cb4aa87b::t_7336cbea2d319a 79-88,119
+  s_ac3ce0cb4aa87b::t_d506709dc41915 1-78,89-118,120-159
+data/results/lightweight-check-20261023-222321.json
+  s_ac3ce0cb4aa87b::t_7e6a5f3f0024d8 1-118
+docs/PROJECT_MAP.md
+  s_ac3ce0cb4aa87b::t_703da1d70d5f35 125-133
+data/results/model-acceptance-20261023-220835-153139-000a8a48/backend.stdout.jsonl
+  s_ac3ce0cb4aa87b::t_91e35fed7c897e 1-7
+data/results/model-acceptance-20261023-222112-504909-f082bf0b/backend.stdout.jsonl
+  s_ac3ce0cb4aa87b::t_2859f9a46b887d 1-12
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_5c0bb50f2499f1 71
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_703da1d70d5f35 9,11
+data/results/model-acceptance-20261023-222112-504909-f082bf0b/backend.stderr.txt
+  s_ac3ce0cb4aa87b::t_2859f9a46b887d 1-18
+backend/src/multi_asr_backend/runtime_metrics.py
+  s_ac3ce0cb4aa87b::t_f7ea7843aab358 1-48
+data/results/model-acceptance-20261023-221118-203061-fe21b0d9/backend.stderr.txt
+  s_ac3ce0cb4aa87b::t_a9a63293642a49 2-19
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_703da1d70d5f35 90-98
+data/results/lightweight-check-20261023-221751.json
+  s_ac3ce0cb4aa87b::t_2a08b1f35ac887 1-113
+backend/src/multi_asr_backend/realtime.py
+  s_ac3ce0cb4aa87b::t_938871ccff9b22 20,199
+data/results/model-acceptance-20261023-222112-504909-f082bf0b-align.json
+  s_ac3ce0cb4aa87b::t_2859f9a46b887d 1-528
+backend/src/multi_asr_backend/alignment.py
+  s_ac3ce0cb4aa87b::t_0fa59094407a1a 15,164
+data/results/runtime-metrics-check-20261023.json
+  s_ac3ce0cb4aa87b::t_970bdc86a81270 1-23
+data/results/model-acceptance-20261023-220835-153139-000a8a48-file-base.json
+  s_ac3ce0cb4aa87b::t_91e35fed7c897e 1-424
+data/results/model-acceptance-20261023-221118-203061-fe21b0d9/backend.stdout.jsonl
+  s_ac3ce0cb4aa87b::t_a9a63293642a49 1
+data/results/lightweight-check-20261023-222432.json
+  s_ac3ce0cb4aa87b::t_99176484bc2311 1-141
+docs/IMPLEMENTATION_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_703da1d70d5f35 3-7
+data/results/lightweight-check-latest.json
+  s_ac3ce0cb4aa87b::t_99176484bc2311 2,27-28,31-117,123,133
+  s_ac3ce0cb4aa87b::t_7e6a5f3f0024d8 25-26,127-128,132,135-136
+  s_ac3ce0cb4aa87b::t_e9a5613287ffcf 126,129,131,134,137,139-140
+  s_ac3ce0cb4aa87b::t_2a08b1f35ac887 130,138
+data/results/model-acceptance-20261023-221118-203061-fe21b0d9-download-aligner.json
+  s_ac3ce0cb4aa87b::t_a9a63293642a49 6-297
+data/results/model-acceptance-20261023-220835-153139-000a8a48/backend.stderr.txt
+  s_ac3ce0cb4aa87b::t_91e35fed7c897e 1-18
+backend/src/multi_asr_backend/transcription.py
+  s_ac3ce0cb4aa87b::t_91869bcddd40a6 20,437
+scripts/run_model_acceptance.py
+  s_ac3ce0cb4aa87b::t_5c0bb50f2499f1 39
+tests/backend/test_transcription_cancel.py
+  s_ac3ce0cb4aa87b::t_eea1957bec5093 88,94,108,122,140-142
+data/results/lightweight-check-20261023-220711.json
+  s_ac3ce0cb4aa87b::t_e9a5613287ffcf 1-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "297888bfb2588449156c6c6eab58d6d3b5635b77",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

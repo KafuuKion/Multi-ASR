@@ -304,6 +304,10 @@ class KaraokeOutputTransactionTests(unittest.TestCase):
         self.assertEqual(result["event"], "karaoke.render.result")
         self.assertEqual(self.output.read_bytes(), b"rendered-video")
         self.assertEqual(self.staging_paths[0].parent.parent, self.output.parent.resolve())
+        command = self.children[0][0]
+        for option in ("-threads", "-filter_threads", "-filter_complex_threads"):
+            self.assertIn(option, command)
+            self.assertTrue(all(command[index + 1] == "1" for index, value in enumerate(command) if value == option))
         self._assert_staging_cleaned()
 
     def test_render_failure_preserves_existing_output_and_cleans_staging(self) -> None:
@@ -360,6 +364,8 @@ class KaraokeOutputTransactionTests(unittest.TestCase):
         self.assertEqual(result["renderer"], "svg-overlay")
         command, cwd = self.children[0]
         self.assertEqual(Path(command[command.index("-i") + 1]), self.media.resolve())
+        for option in ("-threads", "-filter_threads", "-filter_complex_threads"):
+            self.assertEqual(command[command.index(option) + 1], "1")
         self.assertEqual(cwd, self.staging_paths[0].parent)
         self.assertEqual(self.output.read_bytes(), b"rendered-video")
         self._assert_staging_cleaned()

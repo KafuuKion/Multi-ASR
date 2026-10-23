@@ -20,7 +20,7 @@ from .diagnostics import build_doctor_result
 from .exporters import ExportError, write_exports
 from .karaoke import KaraokeCancelled, KaraokeError, render_karaoke_video, write_karaoke_export
 from .media_probe import MediaProbeError, build_file_probe_result
-from .playback import PlaybackCancelled, PlaybackError, prepare_playback
+from .playback import DEFAULT_MAX_OUTPUT_BYTES, PlaybackCancelled, PlaybackError, prepare_playback
 from .model_catalog import build_model_list_result
 from .model_download import ModelDeleteError, ModelDownloadError, delete_model, download_model
 from .realtime import RealtimeError, run_realtime
@@ -146,6 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_audio_stream_argument(playback_parser)
     playback_parser.add_argument("--output", required=True)
     playback_parser.add_argument("--overwrite", action="store_true")
+    playback_parser.add_argument("--max-output-bytes", type=int, default=DEFAULT_MAX_OUTPUT_BYTES, help="Maximum prepared WAV bytes; default 512 MiB. Large limits require enough free disk space.")
     waveform_parser = subparsers.add_parser(
         "waveform.extract",
         help="Extract a fixed-size normalized waveform without loading an ASR model",
@@ -526,6 +527,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     output=args.output,
                     audio_stream_index=args.audio_stream_index,
                     overwrite=args.overwrite,
+                    max_output_bytes=args.max_output_bytes,
                 )
             )
             return 0

@@ -377,6 +377,13 @@ def render_karaoke_video(
 
         def run_child(command: list[str], error_path: Path) -> None:
             nonlocal process
+            if command[0] == ffmpeg:
+                bounded = [command[0], "-filter_threads", "1", "-filter_complex_threads", "1"]
+                for argument in command[1:-1]:
+                    if argument == "-i":
+                        bounded.extend(["-threads", "1"])
+                    bounded.append(argument)
+                command = [*bounded, "-threads", "1", command[-1]]
             process = subprocess.Popen(
                 command,
                 stdin=subprocess.DEVNULL,

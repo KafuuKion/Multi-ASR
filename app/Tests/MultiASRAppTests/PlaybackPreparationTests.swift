@@ -290,6 +290,87 @@ final class PlaybackPreparationTests: XCTestCase {
         XCTAssertEqual(requests.count, 3)
     }
 
+    func testCacheBudgetRejectsNewConversionWithoutRemovingExistingOrActiveOutput() async throws {
+        let root = try makeTemporaryDirectory()
+        let source = root.appending(path: "source.bin")
+        let cache = root.appending(path: "cache")
+        try Data("source".utf8).write(to: source)
+        let recorder = PlaybackConversionRecorder()
+        let service = PlaybackPreparationService(cacheDirectory: cache, maximumFileBytes: 65_536, cacheBudgetBytes: 80_000, converter: { request, output in try await recorder.convert(request, to: output) })
+        let request = PlaybackPreparationRequest(sourceURL: source, audioStreamIndex: 2)
+        let active = try await service.prepare(request)
+        let orphan = cache.appending(path: "existing-orphan.wav")
+        try Data(repeating: 0, count: 80_000).write(to: orphan)
+        let cached = try await service.prepare(request)
+        XCTAssertEqual(active, cached)
+        do {
+            _ = try await service.prepare(PlaybackPreparationRequest(sourceURL: source, audioStreamIndex: 5))
+            XCTFail("A new conversion must not exceed the cache budget")
+        } catch let error as PlaybackPreparationError {
+            XCTAssertTrue(error.localizedDescription.contains(cache.path))
+        }
+        let requests = await recorder.requests
+        XCTAssertEqual(requests.count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: active.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: orphan.path))
+    }
+
+    func testCanceledUnpublishedConversionRemovesOnlyItsOwnNewOutput() async throws {
+        let root = try makeTemporaryDirectory()
+        let source = root.appending(path: "source.bin")
+        let cache = root.appending(path: "cache")
+        try Data("source".utf8).write(to: source)
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        let existing = cache.appending(path: "already-playing.wav")
+        try Data("keep existing media".utf8).write(to: existing)
+        let service = PlaybackPreparationService(cacheDirectory: cache, converter: { _, output in
+            try Data(repeating: 0, count: 128).write(to: output)
+            throw CancellationError()
+        })
+        do {
+            _ = try await service.prepare(PlaybackPreparationRequest(sourceURL: source, audioStreamIndex: 2))
+            XCTFail("The canceled conversion must not publish")
+        } catch is CancellationError {
+        }
+        let names = try FileManager.default.contentsOfDirectory(atPath: cache.path)
+        XCTAssertEqual(names, [existing.lastPathComponent])
+        XCTAssertEqual(try Data(contentsOf: existing), Data("keep existing media".utf8))
+    }
+
+    func testOversizedOutputIsRemovedBeforeMetadataPublication() async throws {
+        let root = try makeTemporaryDirectory()
+        let source = root.appending(path: "source.bin")
+        let cache = root.appending(path: "cache")
+        try Data("source".utf8).write(to: source)
+        let service = PlaybackPreparationService(cacheDirectory: cache, maximumFileBytes: 65_536, converter: { _, output in
+            var data = Data(repeating: 0, count: 65_537)
+            data.replaceSubrange(0..<4, with: Data("RIFF".utf8))
+            data.replaceSubrange(8..<12, with: Data("WAVE".utf8))
+            try data.write(to: output)
+        })
+        do {
+            _ = try await service.prepare(PlaybackPreparationRequest(sourceURL: source, audioStreamIndex: 2))
+            XCTFail("An oversized output must not publish")
+        } catch let error as PlaybackPreparationError {
+            XCTAssertTrue(error.localizedDescription.contains("512MiB"))
+        }
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: cache.path).isEmpty)
+    }
+
+    func testCapacityUsesFileMetadataAndIncludesAbandonedNestedFiles() async throws {
+        let root = try makeTemporaryDirectory()
+        let cache = root.appending(path: "cache")
+        let nested = cache.appending(path: ".abandoned-stage")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        try Data(repeating: 0, count: 128).write(to: nested.appending(path: "unpublished.wav"))
+        let outside = root.appending(path: "outside-model.bin")
+        try Data(repeating: 0, count: 256).write(to: outside)
+        try FileManager.default.createSymbolicLink(at: cache.appending(path: "unrelated-model"), withDestinationURL: outside)
+        let service = PlaybackPreparationService(cacheDirectory: cache)
+        let used = try await service.cacheUsageBytes()
+        XCTAssertEqual(used, 128)
+    }
+
     private static func asset(duration: Double, video: Bool, playable: Bool) -> PlaybackAssetLoadResult {
         PlaybackAssetLoadResult(asset: AVMutableComposition(), durationSeconds: duration, hasVideo: video, isPlayable: playable)
     }

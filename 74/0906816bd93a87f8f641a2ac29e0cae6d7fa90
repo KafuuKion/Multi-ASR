@@ -1,0 +1,26 @@
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_0fd0dd1eb325e9 32
+data/results/lightweight-check-20261023-214650.json
+  s_ac3ce0cb4aa87b::t_d1825874e39d3d 1-164,166
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_e4e210c31528d6 18
+  s_ac3ce0cb4aa87b::t_6b167294352f7c 14,50,106-110
+data/results/lightweight-check-latest.json
+  s_ac3ce0cb4aa87b::t_d1825874e39d3d 2,6,16-17,21,23-161,164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "740906816bd93a87f8f641a2ac29e0cae6d7fa90",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

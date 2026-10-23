@@ -1,0 +1,2400 @@
+{
+  "schemaVersion": 1,
+  "kind": "synthetic-real-media-acceptance",
+  "runID": "20261023-213933-684665-04d078b5",
+  "startedAt": "2026-10-23T21:39:33.695315+08:00",
+  "source": {
+    "revision": "979a365f52ed0dacba5b7962da9c2e2ebc661f6b",
+    "shortRevision": "979a365f52ed",
+    "dirty": true,
+    "fingerprint": "695be5b0920878ee424bcb7660efae125599671d0907b7d71b57d34bc99e2997"
+  },
+  "status": "passed",
+  "requestedStage": "all",
+  "outputDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5",
+  "outputBaseDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media",
+  "reportPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/media-acceptance-20261023-213933-684665-04d078b5-all.json",
+  "scope": {
+    "ASR": false,
+    "models": false,
+    "microphone": false,
+    "GUI": false,
+    "privateMedia": false,
+    "maxFixtureSeconds": 4.0,
+    "videoWidth": 320,
+    "videoHeight": 180,
+    "finalOutputBudgetBytes": 10000000,
+    "singleThreadFFmpeg": true,
+    "fixtureReuse": "read-only hash-verified shared fixtures; otherwise generate a new per-run fixture set"
+  },
+  "stages": [
+    {
+      "name": "fixtures",
+      "status": "passed",
+      "timeoutSeconds": 35,
+      "fixtureAction": "reused-read-only-verified-fixtures",
+      "elapsedSeconds": 0.017
+    },
+    {
+      "name": "tracks",
+      "status": "passed",
+      "timeoutSeconds": 80,
+      "elapsedSeconds": 19.389
+    },
+    {
+      "name": "recording",
+      "status": "passed",
+      "timeoutSeconds": 55,
+      "elapsedSeconds": 9.898
+    },
+    {
+      "name": "karaoke",
+      "status": "passed",
+      "timeoutSeconds": 85,
+      "elapsedSeconds": 14.069
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.955,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv\",\"name\":\"source [multi] 音轨.mkv\",\"mediaType\":\"video\",\"formatNames\":[\"matroska\",\"webm\"],\"formatLongName\":\"Matroska / WebM\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"sizeBytes\":115100,\"bitRateBps\":230200,\"audioStreamCount\":2,\"videoStreamCount\":1},\"streams\":[{\"index\":0,\"type\":\"video\",\"codecName\":\"h264\",\"codecLongName\":\"H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10\",\"durationSeconds\":null,\"startSeconds\":0.0,\"language\":null,\"sampleRateHz\":null,\"channels\":null,\"channelLayout\":null,\"width\":320,\"height\":180},{\"index\":1,\"type\":\"audio\",\"codecName\":\"pcm_s16le\",\"codecLongName\":\"PCM signed 16-bit little-endian\",\"durationSeconds\":null,\"startSeconds\":0.0,\"language\":\"eng\",\"sampleRateHz\":16000,\"channels\":1,\"channelLayout\":null,\"width\":null,\"height\":null},{\"index\":2,\"type\":\"audio\",\"codecName\":\"pcm_s16le\",\"codecLongName\":\"PCM signed 16-bit little-endian\",\"durationSeconds\":null,\"startSeconds\":1.25,\"language\":\"jpn\",\"sampleRateHz\":16000,\"channels\":1,\"channelLayout\":null,\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          40976,
+          40985
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "media.prepare-playback",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "--audio-stream-index",
+        "1",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+        "--overwrite"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 2.451,
+      "output": "{\"protocolVersion\":1,\"event\":\"media.prepare-playback.result\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv\",\"audioStreamIndex\":1,\"sampleRateHz\":16000,\"channels\":1,\"durationSeconds\":4.0,\"timeline\":\"source\",\"estimatedOutputBytes\":321536,\"maxOutputBytes\":536870912}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          41071,
+          41138,
+          41190,
+          41244
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "media.prepare-playback",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.258,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav\",\"name\":\"prepared selected [1].wav\",\"mediaType\":\"audio\",\"formatNames\":[\"wav\"],\"formatLongName\":\"WAV / WAVE (Waveform Audio)\",\"durationSeconds\":4.0,\"startSeconds\":null,\"sizeBytes\":256128,\"bitRateBps\":512256,\"audioStreamCount\":1,\"videoStreamCount\":0},\"streams\":[{\"index\":0,\"type\":\"audio\",\"codecName\":\"pcm_f32le\",\"codecLongName\":\"PCM 32-bit floating point little-endian\",\"durationSeconds\":4.0,\"startSeconds\":null,\"language\":null,\"sampleRateHz\":16000,\"channels\":1,\"channelLayout\":null,\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          41381
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+        "-map",
+        "0:0",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-t",
+        "4.25",
+        "-c:a",
+        "pcm_s16le",
+        "-threads",
+        "1",
+        "-f",
+        "s16le",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-1.s16"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.571,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          41529
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode track-1",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "waveform.extract",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "--audio-stream-index",
+        "1",
+        "--samples",
+        "200",
+        "--start-seconds",
+        "0",
+        "--end-seconds",
+        "4.0"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 2.693,
+      "output": "{\"protocolVersion\":1,\"event\":\"waveform.result\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv\",\"audioStreamIndex\":1,\"durationSeconds\":4.0,\"startSeconds\":0.0,\"endSeconds\":4.0,\"sampleCount\":200,\"analysisRateHz\":1000,\"peakAmplitude\":0.3492453396320343,\"samples\":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001637,0.028503,0.088237,0.173711,0.255208,0.375793,0.512638,0.642601,0.750676,0.810665,0.911907,0.979416,1.0,1.0,0.979416,0.911907,0.823933,0.750676,0.642601,0.512638,0.387249,0.273644,0.173711,0.088237,0.028503,0.003757,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          41546,
+          41600,
+          41684
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "waveform.extract",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "waveform.extract",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+        "--audio-stream-index",
+        "0",
+        "--samples",
+        "200",
+        "--start-seconds",
+        "0",
+        "--end-seconds",
+        "4.0"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 2.109,
+      "output": "{\"protocolVersion\":1,\"event\":\"waveform.result\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav\",\"audioStreamIndex\":0,\"durationSeconds\":4.0,\"startSeconds\":0.0,\"endSeconds\":4.0,\"sampleCount\":200,\"analysisRateHz\":1000,\"peakAmplitude\":0.3492453396320343,\"samples\":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001637,0.028503,0.088237,0.173711,0.255208,0.375793,0.512638,0.642601,0.750676,0.810665,0.911907,0.979416,1.0,1.0,0.979416,0.911907,0.823933,0.750676,0.642601,0.512638,0.387249,0.273644,0.173711,0.088237,0.028503,0.003757,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          41802,
+          41906,
+          41948
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "waveform.extract",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "media.prepare-playback",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "--audio-stream-index",
+        "2",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+        "--overwrite"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.19,
+      "output": "{\"protocolVersion\":1,\"event\":\"media.prepare-playback.result\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv\",\"audioStreamIndex\":2,\"sampleRateHz\":16000,\"channels\":1,\"durationSeconds\":4.0,\"timeline\":\"source\",\"estimatedOutputBytes\":321536,\"maxOutputBytes\":536870912}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          42037,
+          42083,
+          42106
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "media.prepare-playback",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.814,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav\",\"name\":\"prepared selected [2].wav\",\"mediaType\":\"audio\",\"formatNames\":[\"wav\"],\"formatLongName\":\"WAV / WAVE (Waveform Audio)\",\"durationSeconds\":4.0,\"startSeconds\":null,\"sizeBytes\":256128,\"bitRateBps\":512256,\"audioStreamCount\":1,\"videoStreamCount\":0},\"streams\":[{\"index\":0,\"type\":\"audio\",\"codecName\":\"pcm_f32le\",\"codecLongName\":\"PCM 32-bit floating point little-endian\",\"durationSeconds\":4.0,\"startSeconds\":null,\"language\":null,\"sampleRateHz\":16000,\"channels\":1,\"channelLayout\":null,\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          42142,
+          42168
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+        "-map",
+        "0:0",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-t",
+        "4.25",
+        "-c:a",
+        "pcm_s16le",
+        "-threads",
+        "1",
+        "-f",
+        "s16le",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-2.s16"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.637,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          42188
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode track-2",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "waveform.extract",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "--audio-stream-index",
+        "2",
+        "--samples",
+        "200",
+        "--start-seconds",
+        "0",
+        "--end-seconds",
+        "4.0"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.219,
+      "output": "{\"protocolVersion\":1,\"event\":\"waveform.result\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv\",\"audioStreamIndex\":2,\"durationSeconds\":4.0,\"startSeconds\":0.0,\"endSeconds\":4.0,\"sampleCount\":200,\"analysisRateHz\":1000,\"peakAmplitude\":0.5987987518310547,\"samples\":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,2e-06,0.008031,0.031739,0.078392,0.15524,0.245482,0.304231,0.37974,0.507583,0.634472,0.745464,0.754529,0.857247,0.935617,0.984305,1.0,1.0,0.984305,0.935617,0.857248,0.795306,0.745464,0.634472,0.507583,0.379741,0.329234,0.245482,0.15765,0.078392,0.031739,0.01041,5e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          42297,
+          42328,
+          42347
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "waveform.extract",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "waveform.extract",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+        "--audio-stream-index",
+        "0",
+        "--samples",
+        "200",
+        "--start-seconds",
+        "0",
+        "--end-seconds",
+        "4.0"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.248,
+      "output": "{\"protocolVersion\":1,\"event\":\"waveform.result\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav\",\"audioStreamIndex\":0,\"durationSeconds\":4.0,\"startSeconds\":0.0,\"endSeconds\":4.0,\"sampleCount\":200,\"analysisRateHz\":1000,\"peakAmplitude\":0.5987987518310547,\"samples\":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,2e-06,0.008031,0.031739,0.078392,0.15524,0.245482,0.304231,0.37974,0.507583,0.634472,0.745464,0.754529,0.857247,0.935617,0.984305,1.0,1.0,0.984305,0.935617,0.857248,0.795306,0.745464,0.634472,0.507583,0.379741,0.329234,0.245482,0.15765,0.078392,0.031739,0.01041,5e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          42398,
+          42410
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "waveform.extract",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "waveform.extract",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "--audio-stream-index",
+        "2",
+        "--samples",
+        "200",
+        "--start-seconds",
+        "1.3",
+        "--end-seconds",
+        "2.5"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.343,
+      "output": "{\"protocolVersion\":1,\"event\":\"waveform.result\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv\",\"audioStreamIndex\":2,\"durationSeconds\":4.0,\"startSeconds\":1.3,\"endSeconds\":2.5,\"sampleCount\":200,\"analysisRateHz\":1000,\"peakAmplitude\":0.5987987518310547,\"samples\":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1e-06,0.000248,0.001879,0.004133,0.01041,0.018422,0.025211,0.031739,0.05193,0.069632,0.078392,0.078199,0.110161,0.142761,0.15765,0.157109,0.198515,0.245482,0.260162,0.256019,0.27556,0.349884,0.37974,0.377409,0.383202,0.476665,0.507583,0.501411,0.44242,0.575543,0.634472,0.63436,0.570455,0.692788,0.754529,0.751449,0.668049,0.74952,0.84984,0.857247,0.796469,0.828245,0.930388,0.935617,0.861448,0.819479,0.963243,0.984305,0.942541,0.84413,0.984004,1.0,0.952305,0.76949,0.942541,0.984305,0.963243,0.819479,0.901021,0.935617,0.910376,0.767808,0.796469,0.857248,0.84984,0.74952,0.708122,0.754529,0.745464,0.650612,0.570455,0.63436,0.634472,0.575543,0.462813,0.507583,0.505239,0.451543,0.34166,0.377409,0.379741,0.349884,0.27556,0.260162,0.259576,0.232794,0.177968,0.157109,0.15765,0.142761,0.110161,0.078392,0.076868,0.064394,0.045185,0.027109,0.025211,0.018422,0.01041,0.004133,0.001217,3e-05,1e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          42612,
+          42796
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "waveform.extract",
+      "stage": "tracks",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "media.prepare-playback",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "--audio-stream-index",
+        "0",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/invalid-selection.wav"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "failed",
+      "exitCode": 2,
+      "elapsedSeconds": 0.931,
+      "output": "{\"protocolVersion\":1,\"event\":\"media.prepare-playback.error\",\"error\":{\"code\":\"invalid_audio_stream\",\"message\":\"The requested global stream index does not identify an audio stream.\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv\"}}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          42891,
+          42908
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "media.prepare-playback",
+      "stage": "tracks",
+      "expectedExitCode": 2,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "media.prepare-playback",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/ambiguous-selection.wav"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "failed",
+      "exitCode": 2,
+      "elapsedSeconds": 1.515,
+      "output": "{\"protocolVersion\":1,\"event\":\"media.prepare-playback.error\",\"error\":{\"code\":\"audio_stream_required\",\"message\":\"Multiple audio streams are available; select a global audio stream index explicitly.\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv\"}}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          42980,
+          43155
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "media.prepare-playback",
+      "stage": "tracks",
+      "expectedExitCode": 2,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "recording.convert",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav",
+        "--format",
+        "wav",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+        "--overwrite"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.119,
+      "output": "{\"protocolVersion\":1,\"event\":\"recording.convert.result\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav\",\"format\":\"wav\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav\",\"sampleRateHz\":48000,\"channels\":2,\"masterPreserved\":true}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          43470
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "recording.convert",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.973,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav\",\"name\":\"recording converted [wav].wav\",\"mediaType\":\"audio\",\"formatNames\":[\"wav\"],\"formatLongName\":\"WAV / WAVE (Waveform Audio)\",\"durationSeconds\":3.0,\"startSeconds\":null,\"sizeBytes\":576044,\"bitRateBps\":1536117,\"audioStreamCount\":1,\"videoStreamCount\":0},\"streams\":[{\"index\":0,\"type\":\"audio\",\"codecName\":\"pcm_s16le\",\"codecLongName\":\"PCM signed 16-bit little-endian\",\"durationSeconds\":3.0,\"startSeconds\":null,\"language\":null,\"sampleRateHz\":48000,\"channels\":2,\"channelLayout\":null,\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          43671,
+          43690
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+        "-map",
+        "0:0",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-t",
+        "4.25",
+        "-c:a",
+        "pcm_s16le",
+        "-threads",
+        "1",
+        "-f",
+        "s16le",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-wav.s16"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.57,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          43735
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode recording-wav",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "recording.convert",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav",
+        "--format",
+        "m4a",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+        "--overwrite"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.099,
+      "output": "{\"protocolVersion\":1,\"event\":\"recording.convert.result\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a\",\"format\":\"m4a\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav\",\"sampleRateHz\":48000,\"channels\":2,\"masterPreserved\":true}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          43828,
+          43856,
+          43866
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "recording.convert",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.847,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a\",\"name\":\"recording converted [m4a].m4a\",\"mediaType\":\"audio\",\"formatNames\":[\"mov\",\"mp4\",\"m4a\",\"3gp\",\"3g2\",\"mj2\"],\"formatLongName\":\"QuickTime / MOV\",\"durationSeconds\":3.0,\"startSeconds\":0.0,\"sizeBytes\":36384,\"bitRateBps\":97024,\"audioStreamCount\":1,\"videoStreamCount\":0},\"streams\":[{\"index\":0,\"type\":\"audio\",\"codecName\":\"aac\",\"codecLongName\":\"AAC (Advanced Audio Coding)\",\"durationSeconds\":3.0,\"startSeconds\":0.0,\"language\":\"und\",\"sampleRateHz\":48000,\"channels\":2,\"channelLayout\":\"stereo\",\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          43879
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+        "-map",
+        "0:0",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-t",
+        "4.25",
+        "-c:a",
+        "pcm_s16le",
+        "-threads",
+        "1",
+        "-f",
+        "s16le",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-m4a.s16"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.474,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          43897
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode recording-m4a",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "recording.convert",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav",
+        "--format",
+        "flac",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+        "--overwrite"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 1.701,
+      "output": "{\"protocolVersion\":1,\"event\":\"recording.convert.result\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac\",\"format\":\"flac\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav\",\"sampleRateHz\":48000,\"channels\":2,\"masterPreserved\":true}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          43916,
+          43960,
+          43965
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "recording.convert",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 2.101,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac\",\"name\":\"recording converted [flac].flac\",\"mediaType\":\"audio\",\"formatNames\":[\"flac\"],\"formatLongName\":\"raw FLAC\",\"durationSeconds\":3.0,\"startSeconds\":0.0,\"sizeBytes\":27754,\"bitRateBps\":74010,\"audioStreamCount\":1,\"videoStreamCount\":0},\"streams\":[{\"index\":0,\"type\":\"audio\",\"codecName\":\"flac\",\"codecLongName\":\"FLAC (Free Lossless Audio Codec)\",\"durationSeconds\":3.0,\"startSeconds\":0.0,\"language\":null,\"sampleRateHz\":48000,\"channels\":2,\"channelLayout\":\"stereo\",\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          44033,
+          44129
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+        "-map",
+        "0:0",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-t",
+        "4.25",
+        "-c:a",
+        "pcm_s16le",
+        "-threads",
+        "1",
+        "-f",
+        "s16le",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-flac.s16"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.584,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          44376
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode recording-flac",
+      "stage": "recording",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "karaoke.export",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/特殊路径 [a], O'Brien: test/歌词 [a], O'Brien.json",
+        "--format",
+        "ass",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass",
+        "--overwrite"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.886,
+      "output": "{\"protocolVersion\":1,\"event\":\"karaoke.export.result\",\"format\":\"ass\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass\"}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          44663
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "karaoke.export",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "karaoke.render",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/特殊路径 [a], O'Brien: test/歌词 [a], O'Brien.json",
+        "--media",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source-karaoke.mov",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+        "--overwrite"
+      ],
+      "timeoutSeconds": 30,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 3.678,
+      "output": "{\"protocolVersion\":1,\"event\":\"karaoke.render.result\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4\",\"renderer\":\"svg-overlay\",\"audioMode\":\"transcoded\"}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          44724,
+          44736,
+          44745,
+          44758,
+          44813,
+          44830,
+          44984
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "karaoke.render",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.723,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4\",\"name\":\"karaoke [a], O'Brien.mp4\",\"mediaType\":\"video\",\"formatNames\":[\"mov\",\"mp4\",\"m4a\",\"3gp\",\"3g2\",\"mj2\"],\"formatLongName\":\"QuickTime / MOV\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"sizeBytes\":10365,\"bitRateBps\":20730,\"audioStreamCount\":1,\"videoStreamCount\":1},\"streams\":[{\"index\":0,\"type\":\"video\",\"codecName\":\"h264\",\"codecLongName\":\"H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"language\":\"und\",\"sampleRateHz\":null,\"channels\":null,\"channelLayout\":null,\"width\":320,\"height\":180},{\"index\":1,\"type\":\"audio\",\"codecName\":\"aac\",\"codecLongName\":\"AAC (Advanced Audio Coding)\",\"durationSeconds\":2.0,\"startSeconds\":0.0,\"language\":\"eng\",\"sampleRateHz\":16000,\"channels\":1,\"channelLayout\":\"mono\",\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          45065
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-ss",
+        "0.125",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+        "-map",
+        "0:v:0",
+        "-frames:v",
+        "1",
+        "-an",
+        "-pix_fmt",
+        "gray",
+        "-threads:v",
+        "1",
+        "-f",
+        "rawvideo",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-before.gray"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.413,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          45201
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode mp4-before video frame",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-ss",
+        "1.625",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+        "-map",
+        "0:v:0",
+        "-frames:v",
+        "1",
+        "-an",
+        "-pix_fmt",
+        "gray",
+        "-threads:v",
+        "1",
+        "-f",
+        "rawvideo",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-lyrics.gray"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.393,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          45219
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode mp4-lyrics video frame",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.639,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4\",\"name\":\"karaoke [a], O'Brien.mp4\",\"mediaType\":\"video\",\"formatNames\":[\"mov\",\"mp4\",\"m4a\",\"3gp\",\"3g2\",\"mj2\"],\"formatLongName\":\"QuickTime / MOV\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"sizeBytes\":10365,\"bitRateBps\":20730,\"audioStreamCount\":1,\"videoStreamCount\":1},\"streams\":[{\"index\":0,\"type\":\"video\",\"codecName\":\"h264\",\"codecLongName\":\"H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"language\":\"und\",\"sampleRateHz\":null,\"channels\":null,\"channelLayout\":null,\"width\":320,\"height\":180},{\"index\":1,\"type\":\"audio\",\"codecName\":\"aac\",\"codecLongName\":\"AAC (Advanced Audio Coding)\",\"durationSeconds\":2.0,\"startSeconds\":0.0,\"language\":\"eng\",\"sampleRateHz\":16000,\"channels\":1,\"channelLayout\":\"mono\",\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          45238,
+          45243
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+        "-map",
+        "0:1",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-t",
+        "4.25",
+        "-c:a",
+        "pcm_s16le",
+        "-threads",
+        "1",
+        "-f",
+        "s16le",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mp4.s16"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.405,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          45258
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode karaoke-mp4",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "karaoke.render",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/特殊路径 [a], O'Brien: test/歌词 [a], O'Brien.json",
+        "--media",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source-karaoke.mov",
+        "--output",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+        "--overwrite"
+      ],
+      "timeoutSeconds": 30,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 3.749,
+      "output": "{\"protocolVersion\":1,\"event\":\"karaoke.render.result\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov\",\"renderer\":\"svg-overlay\",\"audioMode\":\"transcoded\"}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          45273,
+          45278,
+          45302,
+          45311,
+          45313
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "karaoke.render",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.631,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov\",\"name\":\"karaoke [a], O'Brien.mov\",\"mediaType\":\"video\",\"formatNames\":[\"mov\",\"mp4\",\"m4a\",\"3gp\",\"3g2\",\"mj2\"],\"formatLongName\":\"QuickTime / MOV\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"sizeBytes\":10416,\"bitRateBps\":20832,\"audioStreamCount\":1,\"videoStreamCount\":1},\"streams\":[{\"index\":0,\"type\":\"video\",\"codecName\":\"h264\",\"codecLongName\":\"H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"language\":null,\"sampleRateHz\":null,\"channels\":null,\"channelLayout\":null,\"width\":320,\"height\":180},{\"index\":1,\"type\":\"audio\",\"codecName\":\"aac\",\"codecLongName\":\"AAC (Advanced Audio Coding)\",\"durationSeconds\":2.0,\"startSeconds\":0.0,\"language\":\"eng\",\"sampleRateHz\":16000,\"channels\":1,\"channelLayout\":\"mono\",\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          45377,
+          45383
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-ss",
+        "0.125",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+        "-map",
+        "0:v:0",
+        "-frames:v",
+        "1",
+        "-an",
+        "-pix_fmt",
+        "gray",
+        "-threads:v",
+        "1",
+        "-f",
+        "rawvideo",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-before.gray"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.47,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          45426
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode mov-before video frame",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-ss",
+        "1.625",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+        "-map",
+        "0:v:0",
+        "-frames:v",
+        "1",
+        "-an",
+        "-pix_fmt",
+        "gray",
+        "-threads:v",
+        "1",
+        "-f",
+        "rawvideo",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-lyrics.gray"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.544,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          45477
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode mov-lyrics video frame",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "file.probe",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov"
+      ],
+      "timeoutSeconds": 12,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.924,
+      "output": "{\"protocolVersion\":1,\"event\":\"file.probe.result\",\"file\":{\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov\",\"name\":\"karaoke [a], O'Brien.mov\",\"mediaType\":\"video\",\"formatNames\":[\"mov\",\"mp4\",\"m4a\",\"3gp\",\"3g2\",\"mj2\"],\"formatLongName\":\"QuickTime / MOV\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"sizeBytes\":10416,\"bitRateBps\":20832,\"audioStreamCount\":1,\"videoStreamCount\":1},\"streams\":[{\"index\":0,\"type\":\"video\",\"codecName\":\"h264\",\"codecLongName\":\"H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10\",\"durationSeconds\":4.0,\"startSeconds\":0.0,\"language\":null,\"sampleRateHz\":null,\"channels\":null,\"channelLayout\":null,\"width\":320,\"height\":180},{\"index\":1,\"type\":\"audio\",\"codecName\":\"aac\",\"codecLongName\":\"AAC (Advanced Audio Coding)\",\"durationSeconds\":2.0,\"startSeconds\":0.0,\"language\":\"eng\",\"sampleRateHz\":16000,\"channels\":1,\"channelLayout\":\"mono\",\"width\":null,\"height\":null}]}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          45602,
+          45633
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "file.probe",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-threads",
+        "1",
+        "-filter_threads",
+        "1",
+        "-filter_complex_threads",
+        "1",
+        "-i",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+        "-map",
+        "0:1",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-t",
+        "4.25",
+        "-c:a",
+        "pcm_s16le",
+        "-threads",
+        "1",
+        "-f",
+        "s16le",
+        "-y",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mov.s16"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 1.5,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.471,
+      "output": "",
+      "cleanup": {
+        "recordedPIDs": [
+          45707
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "decode karaoke-mov",
+      "stage": "karaoke",
+      "expectedExitCode": 0,
+      "accepted": true
+    }
+  ],
+  "checks": [
+    {
+      "stage": "fixtures",
+      "name": "reuse unchanged synthetic fixtures",
+      "status": "passed",
+      "manifest": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/fixture-manifest.json",
+      "mediaCommandsExecutedThisStage": 0
+    },
+    {
+      "stage": "tracks",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "nonzero global audio indices and 4-second video",
+      "status": "passed",
+      "streams": [
+        {
+          "index": 1,
+          "type": "audio",
+          "codecName": "pcm_s16le",
+          "codecLongName": "PCM signed 16-bit little-endian",
+          "durationSeconds": null,
+          "startSeconds": 0.0,
+          "language": "eng",
+          "sampleRateHz": 16000,
+          "channels": 1,
+          "channelLayout": null,
+          "width": null,
+          "height": null
+        },
+        {
+          "index": 2,
+          "type": "audio",
+          "codecName": "pcm_s16le",
+          "codecLongName": "PCM signed 16-bit little-endian",
+          "durationSeconds": null,
+          "startSeconds": 1.25,
+          "language": "jpn",
+          "sampleRateHz": 16000,
+          "channels": 1,
+          "channelLayout": null,
+          "width": null,
+          "height": null
+        }
+      ],
+      "media": {
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "name": "source [multi] 音轨.mkv",
+        "mediaType": "video",
+        "formatNames": [
+          "matroska",
+          "webm"
+        ],
+        "formatLongName": "Matroska / WebM",
+        "durationSeconds": 4.0,
+        "startSeconds": 0.0,
+        "sizeBytes": 115100,
+        "bitRateBps": 230200,
+        "audioStreamCount": 2,
+        "videoStreamCount": 1
+      }
+    },
+    {
+      "stage": "tracks",
+      "name": "second audio starts late",
+      "status": "passed",
+      "actualStart": 1.25
+    },
+    {
+      "stage": "tracks",
+      "name": "media.prepare-playback: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "media.prepare-playback.result",
+      "actualEvents": [
+        "media.prepare-playback.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "track-1: finite bounded decoded PCM",
+      "status": "passed",
+      "sampleCount": 64000
+    },
+    {
+      "stage": "tracks",
+      "name": "track 1: selected stream rate and channels preserved",
+      "status": "passed",
+      "event": {
+        "protocolVersion": 1,
+        "event": "media.prepare-playback.result",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+        "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "audioStreamIndex": 1,
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "durationSeconds": 4.0,
+        "timeline": "source",
+        "estimatedOutputBytes": 321536,
+        "maxOutputBytes": 536870912
+      }
+    },
+    {
+      "stage": "tracks",
+      "name": "track 1: full timeline and silent tail",
+      "status": "passed",
+      "metrics": {
+        "durationSeconds": 4.0,
+        "peakRMS": 0.25779146795929164,
+        "peakSeconds": 0.515,
+        "activeStartSeconds": 0.31,
+        "activeEndSeconds": 0.69,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      }
+    },
+    {
+      "stage": "tracks",
+      "name": "track 1: actual frequency and peak time",
+      "status": "passed",
+      "metrics": {
+        "durationSeconds": 4.0,
+        "peakRMS": 0.25779146795929164,
+        "peakSeconds": 0.515,
+        "activeStartSeconds": 0.31,
+        "activeEndSeconds": 0.69,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      },
+      "frequencyHz": 120.0,
+      "expectedFrequencyHz": 120,
+      "expectedPeakSeconds": 0.5
+    },
+    {
+      "stage": "tracks",
+      "name": "waveform.extract: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "waveform.result",
+      "actualEvents": [
+        "waveform.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "waveform.extract: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "waveform.result",
+      "actualEvents": [
+        "waveform.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "track 1: source and prepared waveform agree",
+      "status": "passed",
+      "maximumEnvelopeDifference": 0.0,
+      "sourcePeakSeconds": 0.49,
+      "expectedPeakSeconds": 0.5
+    },
+    {
+      "stage": "tracks",
+      "name": "media.prepare-playback: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "media.prepare-playback.result",
+      "actualEvents": [
+        "media.prepare-playback.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "track-2: finite bounded decoded PCM",
+      "status": "passed",
+      "sampleCount": 64000
+    },
+    {
+      "stage": "tracks",
+      "name": "track 2: selected stream rate and channels preserved",
+      "status": "passed",
+      "event": {
+        "protocolVersion": 1,
+        "event": "media.prepare-playback.result",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+        "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "audioStreamIndex": 2,
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "durationSeconds": 4.0,
+        "timeline": "source",
+        "estimatedOutputBytes": 321536,
+        "maxOutputBytes": 536870912
+      }
+    },
+    {
+      "stage": "tracks",
+      "name": "track 2: full timeline and silent tail",
+      "status": "passed",
+      "metrics": {
+        "durationSeconds": 4.0,
+        "peakRMS": 0.42466585241891414,
+        "peakSeconds": 1.785,
+        "activeStartSeconds": 1.58,
+        "activeEndSeconds": 2.02,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      }
+    },
+    {
+      "stage": "tracks",
+      "name": "track 2: actual frequency and peak time",
+      "status": "passed",
+      "metrics": {
+        "durationSeconds": 4.0,
+        "peakRMS": 0.42466585241891414,
+        "peakSeconds": 1.785,
+        "activeStartSeconds": 1.58,
+        "activeEndSeconds": 2.02,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      },
+      "frequencyHz": 260.0,
+      "expectedFrequencyHz": 260,
+      "expectedPeakSeconds": 1.8
+    },
+    {
+      "stage": "tracks",
+      "name": "waveform.extract: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "waveform.result",
+      "actualEvents": [
+        "waveform.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "waveform.extract: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "waveform.result",
+      "actualEvents": [
+        "waveform.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "track 2: source and prepared waveform agree",
+      "status": "passed",
+      "maximumEnvelopeDifference": 0.0,
+      "sourcePeakSeconds": 1.79,
+      "expectedPeakSeconds": 1.8
+    },
+    {
+      "stage": "tracks",
+      "name": "waveform.extract: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "waveform.result",
+      "actualEvents": [
+        "waveform.result"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "seeked late track uses source timeline",
+      "status": "passed",
+      "sourcePeakSeconds": 1.801
+    },
+    {
+      "stage": "tracks",
+      "name": "media.prepare-playback: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "media.prepare-playback.error",
+      "actualEvents": [
+        "media.prepare-playback.error"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "video stream rejected as audio",
+      "status": "passed",
+      "error": {
+        "protocolVersion": 1,
+        "event": "media.prepare-playback.error",
+        "error": {
+          "code": "invalid_audio_stream",
+          "message": "The requested global stream index does not identify an audio stream.",
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv"
+        }
+      }
+    },
+    {
+      "stage": "tracks",
+      "name": "media.prepare-playback: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "media.prepare-playback.error",
+      "actualEvents": [
+        "media.prepare-playback.error"
+      ]
+    },
+    {
+      "stage": "tracks",
+      "name": "multi-track input requires explicit selection",
+      "status": "passed",
+      "error": {
+        "protocolVersion": 1,
+        "event": "media.prepare-playback.error",
+        "error": {
+          "code": "audio_stream_required",
+          "message": "Multiple audio streams are available; select a global audio stream index explicitly.",
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv"
+        }
+      }
+    },
+    {
+      "stage": "tracks",
+      "name": "source media preserved after preparation",
+      "status": "passed",
+      "sha256": "25de46afa1961c666e1a76bc9faafb0b0b1f17a71e18eed4bf666ae27e1a435b"
+    },
+    {
+      "stage": "recording",
+      "name": "recording.convert: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "recording.convert.result",
+      "actualEvents": [
+        "recording.convert.result"
+      ]
+    },
+    {
+      "stage": "recording",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "recording",
+      "name": "recording-wav: finite bounded decoded PCM",
+      "status": "passed",
+      "sampleCount": 288000
+    },
+    {
+      "stage": "recording",
+      "name": "wav: recording rate channels and duration",
+      "status": "passed",
+      "event": {
+        "protocolVersion": 1,
+        "event": "recording.convert.result",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+        "format": "wav",
+        "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav",
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "masterPreserved": true
+      },
+      "decodedDurationSeconds": 3.0
+    },
+    {
+      "stage": "recording",
+      "name": "wav: lossless decoded samples",
+      "status": "passed",
+      "decodedPCMBytes": 576000
+    },
+    {
+      "stage": "recording",
+      "name": "WAV conversion preserves master file bytes",
+      "status": "passed",
+      "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+    },
+    {
+      "stage": "recording",
+      "name": "wav: independent stereo channels survive",
+      "status": "passed",
+      "left": {
+        "durationSeconds": 3.0,
+        "peakRMS": 0.24951170416960702,
+        "peakSeconds": 0.645,
+        "activeStartSeconds": 0.39,
+        "activeEndSeconds": 0.91,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      },
+      "right": {
+        "durationSeconds": 3.0,
+        "peakRMS": 0.17643627483222463,
+        "peakSeconds": 1.9349999999999998,
+        "activeStartSeconds": 1.69,
+        "activeEndSeconds": 2.21,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      }
+    },
+    {
+      "stage": "recording",
+      "name": "recording.convert: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "recording.convert.result",
+      "actualEvents": [
+        "recording.convert.result"
+      ]
+    },
+    {
+      "stage": "recording",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "recording",
+      "name": "recording-m4a: finite bounded decoded PCM",
+      "status": "passed",
+      "sampleCount": 288768
+    },
+    {
+      "stage": "recording",
+      "name": "m4a: recording rate channels and duration",
+      "status": "passed",
+      "event": {
+        "protocolVersion": 1,
+        "event": "recording.convert.result",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+        "format": "m4a",
+        "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav",
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "masterPreserved": true
+      },
+      "decodedDurationSeconds": 3.008
+    },
+    {
+      "stage": "recording",
+      "name": "m4a: independent stereo channels survive",
+      "status": "passed",
+      "left": {
+        "durationSeconds": 3.008,
+        "peakRMS": 0.24955495053436946,
+        "peakSeconds": 0.645,
+        "activeStartSeconds": 0.39,
+        "activeEndSeconds": 0.91,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      },
+      "right": {
+        "durationSeconds": 3.008,
+        "peakRMS": 0.17624926420294684,
+        "peakSeconds": 1.9349999999999998,
+        "activeStartSeconds": 1.69,
+        "activeEndSeconds": 2.21,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      }
+    },
+    {
+      "stage": "recording",
+      "name": "recording.convert: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "recording.convert.result",
+      "actualEvents": [
+        "recording.convert.result"
+      ]
+    },
+    {
+      "stage": "recording",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "recording",
+      "name": "recording-flac: finite bounded decoded PCM",
+      "status": "passed",
+      "sampleCount": 288000
+    },
+    {
+      "stage": "recording",
+      "name": "flac: recording rate channels and duration",
+      "status": "passed",
+      "event": {
+        "protocolVersion": 1,
+        "event": "recording.convert.result",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+        "format": "flac",
+        "sourcePath": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav",
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "masterPreserved": true
+      },
+      "decodedDurationSeconds": 3.0
+    },
+    {
+      "stage": "recording",
+      "name": "flac: lossless decoded samples",
+      "status": "passed",
+      "decodedPCMBytes": 576000
+    },
+    {
+      "stage": "recording",
+      "name": "flac: independent stereo channels survive",
+      "status": "passed",
+      "left": {
+        "durationSeconds": 3.0,
+        "peakRMS": 0.24951170416960702,
+        "peakSeconds": 0.645,
+        "activeStartSeconds": 0.39,
+        "activeEndSeconds": 0.91,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      },
+      "right": {
+        "durationSeconds": 3.0,
+        "peakRMS": 0.17643627483222463,
+        "peakSeconds": 1.9349999999999998,
+        "activeStartSeconds": 1.69,
+        "activeEndSeconds": 2.21,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      }
+    },
+    {
+      "stage": "recording",
+      "name": "recording master preserved",
+      "status": "passed",
+      "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+    },
+    {
+      "stage": "karaoke",
+      "name": "karaoke.export: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "karaoke.export.result",
+      "actualEvents": [
+        "karaoke.export.result"
+      ]
+    },
+    {
+      "stage": "karaoke",
+      "name": "ASS contains actual timed lyrics",
+      "status": "passed",
+      "subtitleBytes": 727
+    },
+    {
+      "stage": "karaoke",
+      "name": "karaoke.render: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "karaoke.render.result",
+      "actualEvents": [
+        "karaoke.render.result"
+      ]
+    },
+    {
+      "stage": "karaoke",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "karaoke",
+      "name": "mp4: encoded video and audio streams",
+      "status": "passed",
+      "event": {
+        "protocolVersion": 1,
+        "event": "karaoke.render.result",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+        "renderer": "svg-overlay",
+        "audioMode": "transcoded"
+      },
+      "probe": {
+        "protocolVersion": 1,
+        "event": "file.probe.result",
+        "file": {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+          "name": "karaoke [a], O'Brien.mp4",
+          "mediaType": "video",
+          "formatNames": [
+            "mov",
+            "mp4",
+            "m4a",
+            "3gp",
+            "3g2",
+            "mj2"
+          ],
+          "formatLongName": "QuickTime / MOV",
+          "durationSeconds": 4.0,
+          "startSeconds": 0.0,
+          "sizeBytes": 10365,
+          "bitRateBps": 20730,
+          "audioStreamCount": 1,
+          "videoStreamCount": 1
+        },
+        "streams": [
+          {
+            "index": 0,
+            "type": "video",
+            "codecName": "h264",
+            "codecLongName": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "durationSeconds": 4.0,
+            "startSeconds": 0.0,
+            "language": "und",
+            "sampleRateHz": null,
+            "channels": null,
+            "channelLayout": null,
+            "width": 320,
+            "height": 180
+          },
+          {
+            "index": 1,
+            "type": "audio",
+            "codecName": "aac",
+            "codecLongName": "AAC (Advanced Audio Coding)",
+            "durationSeconds": 2.0,
+            "startSeconds": 0.0,
+            "language": "eng",
+            "sampleRateHz": 16000,
+            "channels": 1,
+            "channelLayout": "mono",
+            "width": null,
+            "height": null
+          }
+        ]
+      }
+    },
+    {
+      "stage": "karaoke",
+      "name": "mp4-before: decoded video geometry",
+      "status": "passed",
+      "byteCount": 57600
+    },
+    {
+      "stage": "karaoke",
+      "name": "mp4-lyrics: decoded video geometry",
+      "status": "passed",
+      "byteCount": 57600
+    },
+    {
+      "stage": "karaoke",
+      "name": "mp4: lyrics actually burned into frames",
+      "status": "passed",
+      "changedPixels": 679,
+      "meanAbsoluteDifference": 1.9239182692307693,
+      "region": "rows50-179; original fixture is static without lyrics"
+    },
+    {
+      "stage": "karaoke",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "karaoke",
+      "name": "karaoke-mp4: finite bounded decoded PCM",
+      "status": "passed",
+      "sampleCount": 32768
+    },
+    {
+      "stage": "karaoke",
+      "name": "mp4: source audio survives render",
+      "status": "passed",
+      "metrics": {
+        "durationSeconds": 2.048,
+        "peakRMS": 0.2577933304109875,
+        "peakSeconds": 0.515,
+        "activeStartSeconds": 0.31,
+        "activeEndSeconds": 0.69,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      }
+    },
+    {
+      "stage": "karaoke",
+      "name": "karaoke.render: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "karaoke.render.result",
+      "actualEvents": [
+        "karaoke.render.result"
+      ]
+    },
+    {
+      "stage": "karaoke",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "karaoke",
+      "name": "mov: encoded video and audio streams",
+      "status": "passed",
+      "event": {
+        "protocolVersion": 1,
+        "event": "karaoke.render.result",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+        "renderer": "svg-overlay",
+        "audioMode": "transcoded"
+      },
+      "probe": {
+        "protocolVersion": 1,
+        "event": "file.probe.result",
+        "file": {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+          "name": "karaoke [a], O'Brien.mov",
+          "mediaType": "video",
+          "formatNames": [
+            "mov",
+            "mp4",
+            "m4a",
+            "3gp",
+            "3g2",
+            "mj2"
+          ],
+          "formatLongName": "QuickTime / MOV",
+          "durationSeconds": 4.0,
+          "startSeconds": 0.0,
+          "sizeBytes": 10416,
+          "bitRateBps": 20832,
+          "audioStreamCount": 1,
+          "videoStreamCount": 1
+        },
+        "streams": [
+          {
+            "index": 0,
+            "type": "video",
+            "codecName": "h264",
+            "codecLongName": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+            "durationSeconds": 4.0,
+            "startSeconds": 0.0,
+            "language": null,
+            "sampleRateHz": null,
+            "channels": null,
+            "channelLayout": null,
+            "width": 320,
+            "height": 180
+          },
+          {
+            "index": 1,
+            "type": "audio",
+            "codecName": "aac",
+            "codecLongName": "AAC (Advanced Audio Coding)",
+            "durationSeconds": 2.0,
+            "startSeconds": 0.0,
+            "language": "eng",
+            "sampleRateHz": 16000,
+            "channels": 1,
+            "channelLayout": "mono",
+            "width": null,
+            "height": null
+          }
+        ]
+      }
+    },
+    {
+      "stage": "karaoke",
+      "name": "mov-before: decoded video geometry",
+      "status": "passed",
+      "byteCount": 57600
+    },
+    {
+      "stage": "karaoke",
+      "name": "mov-lyrics: decoded video geometry",
+      "status": "passed",
+      "byteCount": 57600
+    },
+    {
+      "stage": "karaoke",
+      "name": "mov: lyrics actually burned into frames",
+      "status": "passed",
+      "changedPixels": 679,
+      "meanAbsoluteDifference": 1.9239182692307693,
+      "region": "rows50-179; original fixture is static without lyrics"
+    },
+    {
+      "stage": "karaoke",
+      "name": "file.probe: expected protocol event",
+      "status": "passed",
+      "expectedEvent": "file.probe.result",
+      "actualEvents": [
+        "file.probe.result"
+      ]
+    },
+    {
+      "stage": "karaoke",
+      "name": "karaoke-mov: finite bounded decoded PCM",
+      "status": "passed",
+      "sampleCount": 32768
+    },
+    {
+      "stage": "karaoke",
+      "name": "mov: source audio survives render",
+      "status": "passed",
+      "metrics": {
+        "durationSeconds": 2.048,
+        "peakRMS": 0.2577933304109875,
+        "peakSeconds": 0.515,
+        "activeStartSeconds": 0.31,
+        "activeEndSeconds": 0.69,
+        "headRMS": 0.0,
+        "tailRMS": 0.0
+      }
+    }
+  ],
+  "fixtureSet": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media",
+    "reusedReadOnly": true,
+    "manifestSHA256": "79a3f32f36793a1d3f2ca67c857e186584e2407f4593dab132e7a946168ecfb3",
+    "manifest": {
+      "owner": "multi-asr-generated-media-acceptance",
+      "fixtureVersion": 1,
+      "description": "4-second synthetic video, first global audio index 1, second index 2 delayed by 1.25 seconds; 3-second stereo recording master",
+      "sha256": {
+        "early": "32bca0f64bdb5e45e3f3d578fc5cab4c27caa16acaaa646eecbe66607b3e6a66",
+        "late": "e8b957c45a66fffad3f71091a3bd7ed7b73b67dade6240b968639b4d3ebf2661",
+        "master": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc",
+        "multitrack": "25de46afa1961c666e1a76bc9faafb0b0b1f17a71e18eed4bf666ae27e1a435b",
+        "video": "078b2aa6070883f08d6c9b6f120e383da8373fcfd4616ba8419f8e0cc79cc167",
+        "project": "97828fcb5eba41224469a52e6ca510ce0bc298dd91413726e3bda36615774276"
+      }
+    },
+    "files": [
+      {
+        "kind": "early",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/track-early.wav",
+        "bytes": 64044,
+        "sha256": "32bca0f64bdb5e45e3f3d578fc5cab4c27caa16acaaa646eecbe66607b3e6a66"
+      },
+      {
+        "kind": "late",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/track-late.wav",
+        "bytes": 48044,
+        "sha256": "e8b957c45a66fffad3f71091a3bd7ed7b73b67dade6240b968639b4d3ebf2661"
+      },
+      {
+        "kind": "master",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/recording-master-48k-stereo.wav",
+        "bytes": 576044,
+        "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+      },
+      {
+        "kind": "multitrack",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source [multi] 音轨.mkv",
+        "bytes": 115100,
+        "sha256": "25de46afa1961c666e1a76bc9faafb0b0b1f17a71e18eed4bf666ae27e1a435b"
+      },
+      {
+        "kind": "video",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/source-karaoke.mov",
+        "bytes": 67129,
+        "sha256": "078b2aa6070883f08d6c9b6f120e383da8373fcfd4616ba8419f8e0cc79cc167"
+      },
+      {
+        "kind": "project",
+        "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/特殊路径 [a], O'Brien: test/歌词 [a], O'Brien.json",
+        "bytes": 955,
+        "sha256": "97828fcb5eba41224469a52e6ca510ce0bc298dd91413726e3bda36615774276"
+      }
+    ]
+  },
+  "generatedFiles": [
+    {
+      "path": "frame-mp4-lyrics.gray",
+      "bytes": 57600,
+      "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+    },
+    {
+      "path": "decoded-recording-flac.s16",
+      "bytes": 576000,
+      "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+    },
+    {
+      "path": "decoded-recording-m4a.s16",
+      "bytes": 577536,
+      "sha256": "3d2293ea62ec9342be1e2ea3cea58fd1b2035079c945d0e5dd572700837d87c6"
+    },
+    {
+      "path": "frame-mp4-before.gray",
+      "bytes": 57600,
+      "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+    },
+    {
+      "path": "frame-mov-lyrics.gray",
+      "bytes": 57600,
+      "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+    },
+    {
+      "path": "decoded-karaoke-mov.s16",
+      "bytes": 65536,
+      "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+    },
+    {
+      "path": "frame-mov-before.gray",
+      "bytes": 57600,
+      "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+    },
+    {
+      "path": "decoded-karaoke-mp4.s16",
+      "bytes": 65536,
+      "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+    },
+    {
+      "path": "decoded-track-2.s16",
+      "bytes": 128000,
+      "sha256": "03a94500e7ec43c1465d6b3f3d7efe9209b633be52f710b69ec8adfa70b0c15c"
+    },
+    {
+      "path": "decoded-track-1.s16",
+      "bytes": 128000,
+      "sha256": "d8e3d6b59b309ba65fdc238f71a77cbfda53244f5934d1e72e57724e9dd4fb6b"
+    },
+    {
+      "path": "fixture-owner.json",
+      "bytes": 123,
+      "sha256": "6af8d06630d753675f50f40f86fc32515395906c5f1f817b4ec0bb2f070db1ac"
+    },
+    {
+      "path": "decoded-recording-wav.s16",
+      "bytes": 576000,
+      "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+      "bytes": 256128,
+      "sha256": "f0486da3e48aec428c1eb861153bd18003462e5bd9685caa31f06c2128731039"
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+      "bytes": 27754,
+      "sha256": "d2e79e70fc9e8eb553a5b869f4594ebd6cd0d114f6f2efbb1ccbb700d15c73ff"
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass",
+      "bytes": 727,
+      "sha256": "bbe88cf88dff15a8293c933d0da0f16e5cb73f1eefb24be7630ffc5085b9a6f6"
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+      "bytes": 10416,
+      "sha256": "9d40a627ebff48ecba0d5e3d3171237fa95a006873539755af24f5732e24f416"
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+      "bytes": 256128,
+      "sha256": "a6ddec708b587e7879cd4467b2e09dd20e0a1b031192158fa1bbaa89ff1578d6"
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+      "bytes": 36384,
+      "sha256": "6d5cda2fa9a2f52c4b4a1182ed1fee4eb27e2a29493d9a49e6d7b61511b0b9a0"
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+      "bytes": 10365,
+      "sha256": "e41c6f746f24998302c51d2799ee2b2d8eef579c2bde388a51e82575e3469611"
+    },
+    {
+      "path": "特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+      "bytes": 576044,
+      "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+    }
+  ],
+  "generatedLogicalBytes": 3521077,
+  "finishedAt": "2026-10-23T21:40:17.476428+08:00"
+}

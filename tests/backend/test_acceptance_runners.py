@@ -1,0 +1,134 @@
+"""Acceptance harness regressions using disposable metadata and short process trees."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import plistlib
+import signal
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from acceptance_runner import ProcessIdentity, process_snapshot, run_command, source_snapshot, validate_bundle_source
+import run_mvp_checks
+from smoke_packaged_app import resolve_bundle_binary
+
+
+class AcceptanceMetadataTests(unittest.TestCase):
+    def test_bundle_uses_plist_executable_even_when_stale_binary_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / "Multi-ASR.app"
+            binaries = app / "Contents/MacOS"
+            binaries.mkdir(parents=True)
+            for name in ("Multi-ASR", "MultiASRApp"):
+                binary = binaries / name
+                binary.write_text("#!/bin/sh\nexit 0\n")
+                binary.chmod(0o755)
+            with (app / "Contents/Info.plist").open("wb") as stream:
+                plistlib.dump({"CFBundleExecutable": "Multi-ASR"}, stream)
+            binary, _ = resolve_bundle_binary(app)
+            self.assertEqual(binary.name, "Multi-ASR")
+
+    def test_stale_revision_or_dirty_marker_cannot_claim_current_build(self) -> None:
+        source = {"revision": "a" * 40, "shortRevision": "a" * 12, "dirty": True, "fingerprint": "content"}
+        metadata = {"MultiASRSourceRevision": "a" * 12, "MultiASRSourceDirty": True, "MultiASRSourceFingerprint": "content"}
+        validate_bundle_source(metadata, source)
+        for change in ({"MultiASRSourceRevision": "b" * 12}, {"MultiASRSourceDirty": False}, {"MultiASRSourceFingerprint": "old"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_bundle_source({**metadata, **change}, source)
+        with self.assertRaises(ValueError):
+            validate_bundle_source({"MultiASRSourceRevision": "a" * 12}, source)
+
+    def test_fingerprint_detects_new_uncommitted_source_content(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "app/Sources/Main.swift"
+            source.parent.mkdir(parents=True)
+            source.write_text("before")
+            def git_output(command: list[str]) -> bytes:
+                if "rev-parse" in command:
+                    return b"a" * 40 + b"\n"
+                if "status" in command:
+                    return b" M app/Sources/Main.swift\n"
+                return b"app/Sources/Main.swift\0"
+            with patch("acceptance_runner.subprocess.check_output", side_effect=git_output):
+                before = source_snapshot(root)
+                source.write_text("after")
+                after = source_snapshot(root)
+            self.assertTrue(before["dirty"])
+            self.assertEqual(before["revision"], after["revision"])
+            self.assertNotEqual(before["fingerprint"], after["fingerprint"])
+
+    def test_mvp_stops_at_first_failure_and_preserves_stage_report(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result_path = Path(directory) / "result.json"
+            def fail_first(*arguments: object) -> dict:
+                pending = json.loads(result_path.read_text())
+                self.assertEqual(pending["pendingCheck"], "backend-unit-tests")
+                return {"name": "backend-unit-tests", "status": "failed", "output": "fixture"}
+            with patch.object(run_mvp_checks, "RESULT_PATH", result_path), patch.object(run_mvp_checks, "source_snapshot", return_value={"revision": "fixture"}), patch.object(run_mvp_checks, "run", side_effect=fail_first) as runner, patch.object(run_mvp_checks.signal, "signal"):
+                self.assertEqual(run_mvp_checks.main(), 1)
+            self.assertEqual(runner.call_count, 1)
+            result = json.loads(result_path.read_text())
+            self.assertEqual(len(result["checks"]), 1)
+            self.assertNotIn("pendingCheck", result)
+
+
+class AcceptanceProcessCleanupTests(unittest.TestCase):
+    def test_pid_reuse_identity_is_not_a_match(self) -> None:
+        recorded = ProcessIdentity(12, 1, 12, "first-start")
+        self.assertFalse(recorded.matches(ProcessIdentity(12, 1, 12, "second-start")))
+        self.assertFalse(recorded.matches(ProcessIdentity(12, 1, 99, "first-start")))
+
+    def test_timeout_cleans_detached_descendant_and_leaves_other_work_running(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            child_pid = root / "child.pid"
+            child_source = f"import os,signal,time; from pathlib import Path; signal.signal(signal.SIGTERM,signal.SIG_IGN); Path({str(child_pid)!r}).write_text(str(os.getpid())); time.sleep(30)"
+            parent_source = f"import subprocess,sys,time; from pathlib import Path; child=subprocess.Popen([sys.executable,'-c',{child_source!r}],start_new_session=True,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);\nwhile not Path({str(child_pid)!r}).exists(): time.sleep(.01)\ntime.sleep(30)"
+            unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                result = run_command([sys.executable, "-c", parent_source], cwd=root, timeout=0.6, termination_grace=0.2, poll_interval=0.05)
+                self.assertEqual(result["status"], "timeout", result)
+                self.assertTrue(child_pid.is_file())
+                pid = int(child_pid.read_text())
+                self.assertIn(pid, result["cleanup"]["recordedPIDs"])
+                self.assertIn(pid, result["cleanup"]["killedPIDs"])
+                self.assertNotIn(pid, process_snapshot())
+                self.assertIsNone(unrelated.poll())
+                self.assertLess(result["elapsedSeconds"], 4)
+            finally:
+                unrelated.terminate()
+                unrelated.wait(timeout=2)
+                if child_pid.is_file():
+                    pid = int(child_pid.read_text())
+                    if pid in process_snapshot():
+                        os.kill(pid, signal.SIGKILL)
+
+    def test_supervisor_gets_time_to_clean_up_before_forced_signals(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            marker = root / "cleaned"
+            parent_source = (
+                "import signal,subprocess,sys,time\nfrom pathlib import Path\n"
+                "child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'],start_new_session=True)\n"
+                "def stop(signum,frame):\n child.terminate()\n child.wait(timeout=1)\n"
+                f" Path({str(marker)!r}).write_text('cleaned')\n raise SystemExit(0)\n"
+                "signal.signal(signal.SIGTERM,stop)\ntime.sleep(30)\n"
+            )
+            result = run_command([sys.executable, "-c", parent_source], cwd=root, timeout=0.5, termination_grace=0.5, poll_interval=0.05)
+            self.assertEqual(result["status"], "timeout", result)
+            self.assertEqual(marker.read_text(), "cleaned")
+            self.assertEqual(result["cleanup"]["killedPIDs"], [])
+            self.assertEqual(result["cleanup"]["terminatedPIDs"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

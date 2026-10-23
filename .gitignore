@@ -32,6 +32,9 @@ outputs/
 logs/
 .tmp/
 *.log
+# Incomplete atomic evidence writes are reproducible; completed JSON stays tracked.
+/data/results/*.json.tmp
 
 # Local packaged application
 dist/
+/__deprecated/app-bundles/

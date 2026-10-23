@@ -5,14 +5,13 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import json
 import os
 import re
-import signal
 import subprocess
-import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from acceptance_runner import atomic_report, run_command
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULT_DIRECTORY = ROOT / "data" / "results"
@@ -20,32 +19,9 @@ SWIFT_FILTER = "ModelSelectionPolicyTests|ModelStartupPolicyTests|PlaybackPrepar
 
 
 def run_check(name: str, command: list[str], timeout: int, environment: dict[str, str]) -> dict:
-    started = time.monotonic()
-    process = subprocess.Popen(
-        command, cwd=ROOT, env=environment, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, text=True, start_new_session=True,
-    )
-    status = "failed"
-    output = ""
-    try:
-        output, _ = process.communicate(timeout=timeout)
-        status = "passed" if process.returncode == 0 else "failed"
-    except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
-        status = "timeout" if isinstance(error, subprocess.TimeoutExpired) else "interrupted"
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        output, _ = process.communicate()
-    finally:
-        if process.poll() is None:
-            process.kill()
-            process.wait()
-    result = {
-        "name": name, "command": command, "status": status,
-        "exitCode": process.returncode, "timeoutSeconds": timeout,
-        "elapsedSeconds": round(time.monotonic() - started, 3), "output": output,
-    }
+    result = {"name": name, **run_command(command, cwd=ROOT, env=environment, timeout=timeout)}
+    status = result["status"]
+    output = result["output"]
     counts = re.findall(r"Executed (\d+) tests?|Ran (\d+) tests?", output)
     result["testCount"] = max((int(left or right) for left, right in counts), default=0)
     if status == "passed" and result["testCount"] == 0:
@@ -88,6 +64,7 @@ def main() -> int:
             "test_transcription_cancel", "test_karaoke.KaraokeOutputTransactionTests",
             "test_recording", "test_finite_inputs", "test_exporters",
             "test_audio_streams", "test_playback", "test_cli", "test_backend_runtime", "test_waveform_cancel",
+            "test_acceptance_runners",
             "test_karaoke.KaraokeFiniteInputTests",
             "test_karaoke.KaraokeExportTests.test_ass_contains_singer_style_ruby_and_karaoke_tags",
             "test_karaoke.KaraokeExportTests.test_enhanced_lrc_contains_line_and_unit_timestamps",
@@ -106,15 +83,13 @@ def main() -> int:
 
     def save_report() -> None:
         RESULT_DIRECTORY.mkdir(parents=True, exist_ok=True)
-        serialized = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         for target in (report_path, RESULT_DIRECTORY / "lightweight-check-latest.json"):
-            temporary = target.with_suffix(".json.tmp")
-            temporary.write_text(serialized, encoding="utf-8")
-            temporary.replace(target)
+            atomic_report(target, report)
 
     def interrupt_check(_signal: int, _frame: object) -> None:
         raise KeyboardInterrupt
 
+    import signal
     signal.signal(signal.SIGTERM, interrupt_check)
 
     for name, command, timeout in plans:

@@ -122,3 +122,12 @@
 - 内存与错误状态
 
 协议格式将在命令行文件原型验证后写入独立文档。
+
+
+## 当前源码验收与磁盘控制
+
+- 最新进度与恢复命令：docs/ACCEPTANCE_PROGRESS.md。
+- 目录/Git大文件审计与净节省边界：docs/DISK_USAGE_AUDIT.md；复现脚本scripts/audit_disk_usage.py。
+- 固定模型来源、精确大小与验证边界：docs/MODEL_RESOURCE_PLAN.md。
+- 模型分阶段真实流程：scripts/run_model_acceptance.py；短媒体真实解码/成片：scripts/run_media_acceptance.py。
+- 完成/失败/超时的唯一原始报告及JSONL：data/results/，模型与可再生媒体本体分别在已忽略的models/、outputs/。

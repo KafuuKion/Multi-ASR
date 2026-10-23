@@ -1,0 +1,23 @@
+{
+  "command": [
+    "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+    "-m",
+    "unittest",
+    "-v",
+    "test_runtime_metrics"
+  ],
+  "timeoutSeconds": 20,
+  "terminationGraceSeconds": 3.0,
+  "status": "passed",
+  "exitCode": 0,
+  "elapsedSeconds": 0.789,
+  "output": "test_all_three_complete_events_include_available_allocator_counters (test_runtime_metrics.CompletionResourceMetricsTests.test_all_three_complete_events_include_available_allocator_counters) ... ok\ntest_fake_implementations_complete_without_importing_mlx_for_metrics (test_runtime_metrics.CompletionResourceMetricsTests.test_fake_implementations_complete_without_importing_mlx_for_metrics) ... ok\ntest_unavailable_telemetry_does_not_fail_any_complete_event (test_runtime_metrics.CompletionResourceMetricsTests.test_unavailable_telemetry_does_not_fail_any_complete_event) ... ok\ntest_absent_runtime_omits_metrics_and_does_not_import_mlx (test_runtime_metrics.RuntimeMetricsTests.test_absent_runtime_omits_metrics_and_does_not_import_mlx) ... ok\ntest_existing_runtime_counters_are_read_once_without_reset (test_runtime_metrics.RuntimeMetricsTests.test_existing_runtime_counters_are_read_once_without_reset) ... ok\ntest_invalid_or_failed_counters_do_not_change_a_completed_event (test_runtime_metrics.RuntimeMetricsTests.test_invalid_or_failed_counters_do_not_change_a_completed_event) ... ok\ntest_missing_or_failed_api_does_not_hide_valid_counters (test_runtime_metrics.RuntimeMetricsTests.test_missing_or_failed_api_does_not_hide_valid_counters) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.220s\n\nOK\n",
+  "cleanup": {
+    "recordedPIDs": [
+      84153
+    ],
+    "terminatedPIDs": [],
+    "killedPIDs": [],
+    "trackingErrors": []
+  }
+}

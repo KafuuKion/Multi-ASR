@@ -85,12 +85,13 @@ class TranscriptionCancellationTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue())["event"], "transcription.canceled")
 
     def _assert_descendant_stops(self, *, cancel: bool) -> None:
-        # Every sleeper has its own five-second deadline; the supervisor also
+        # Every worker sleeper has a five-second deadline; the supervisor also
         # has a hard timeout, and the test cleans its private group on failure.
         with tempfile.TemporaryDirectory(prefix="multi-asr-cancel-test-") as directory:
             root = Path(directory)
             heartbeat = root / "heartbeat"
             worker_pid_file = root / "worker.pid"
+            cleanup_started_file = root / "cleanup-started"
             descendant = (
                 "import pathlib,time; "
                 f"p=pathlib.Path({str(heartbeat)!r}); "
@@ -104,6 +105,7 @@ class TranscriptionCancellationTests(unittest.TestCase):
                 f"child=subprocess.Popen([sys.executable,'-c',{descendant!r}]); "
                 f"heartbeat=pathlib.Path({str(heartbeat)!r}); deadline=time.monotonic()+2; "
                 "\nwhile not heartbeat.exists() and time.monotonic()<deadline: time.sleep(0.01)\n"
+                f"pathlib.Path({str(cleanup_started_file)!r}).write_text(str(time.monotonic()))\n"
                 + (
                     "os.kill(os.getppid(),signal.SIGTERM); time.sleep(5)\n"
                     if cancel else "sys.exit(0)\n"
@@ -117,8 +119,7 @@ class TranscriptionCancellationTests(unittest.TestCase):
                 " sys.exit(main(['transcription.start','/tmp/cancel.wav']))\n"
             )
             environment = dict(os.environ, PYTHONPATH=str(BACKEND_SRC))
-            unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])
-            started_at = time.monotonic()
+            unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(10)"])
             try:
                 completed = subprocess.run(
                     [sys.executable, "-c", supervisor],
@@ -136,7 +137,9 @@ class TranscriptionCancellationTests(unittest.TestCase):
                 time.sleep(0.05)
                 self.assertEqual(heartbeat.read_text(), after_exit)
                 self.assertIsNone(unrelated.poll(), "A separate task must remain running.")
-                self.assertLess(time.monotonic() - started_at, 2.0)
+                # Keep the cleanup deadline independent of interpreter startup
+                # and import scheduling on a busy machine.
+                self.assertLess(time.monotonic() - float(cleanup_started_file.read_text()), 2.0)
             finally:
                 if worker_pid_file.exists():
                     _kill_worker_group(int(worker_pid_file.read_text()))

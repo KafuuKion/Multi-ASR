@@ -17,6 +17,7 @@ import numpy as np
 
 from . import PROTOCOL_VERSION
 from .model_catalog import build_model_list_result
+from .runtime_metrics import attach_runtime_resources
 
 EventWriter = Callable[[dict[str, Any]], None]
 SessionFactory = Callable[[str], Any]
@@ -195,6 +196,7 @@ class RealtimeSession:
             "elapsedSeconds": time.monotonic() - self.started_at,
             "text": "\n".join(segment["text"] for segment in self.segments),
         }
+        attach_runtime_resources(complete)
         self.emit(complete)
         return complete
 

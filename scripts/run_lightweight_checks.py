@@ -68,6 +68,7 @@ def main() -> int:
             "test_audio_streams", "test_playback", "test_cli", "test_backend_runtime", "test_waveform_cancel",
             "test_model_catalog", "test_model_download", "test_model_delete",
             "test_diagnostics",
+            "test_runtime_metrics",
             "test_acceptance_runners",
             "test_karaoke.KaraokeFiniteInputTests",
             "test_karaoke.KaraokeExportTests.test_ass_contains_singer_style_ruby_and_karaoke_tags",

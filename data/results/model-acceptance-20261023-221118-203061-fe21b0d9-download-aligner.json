@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "kind": "model-process-smoke",
+  "runID": "20261023-221118-203061-fe21b0d9",
+  "startedAt": "2026-10-23T22:11:18.206715+08:00",
+  "status": "passed",
+  "stage": "download-aligner",
+  "modelID": "qwen3-forced-aligner-0.6b-fp16",
+  "source": {
+    "revision": "1d4d7a5519f010f7fa3f143d0b9f8ab1b6bdd193",
+    "shortRevision": "1d4d7a5519f0",
+    "dirty": true,
+    "fingerprint": "c744a6e553bc93acae9a84f236e3a2f62fc3499fda0c89bdf80145d426c021dc"
+  },
+  "runtimeEntry": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+  "catalogSHA256": "e2ca4e5eac78a1ec6008d2101b340fbf9e65d489a58581ebcb49f029cf2484a3",
+  "catalogModel": {
+    "id": "qwen3-forced-aligner-0.6b-fp16",
+    "displayName": "Qwen3-ForcedAligner-0.6B · FP16",
+    "family": "Qwen3-ForcedAligner",
+    "kind": "aligner",
+    "source": {
+      "provider": "huggingface",
+      "repoId": "Qwen/Qwen3-ForcedAligner-0.6B",
+      "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B"
+    },
+    "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+    "precision": "FP16",
+    "runtime": {
+      "name": "mlx-qwen3-asr",
+      "version": "0.3.5"
+    },
+    "roles": [
+      "word-timestamps",
+      "subtitle-export"
+    ],
+    "languages": [
+      "Chinese",
+      "Wu Chinese",
+      "English",
+      "Japanese",
+      "Korean"
+    ],
+    "supportsStreaming": false,
+    "supportsTimestamps": true,
+    "expectedDownloadBytes": 1840012323,
+    "localDirectory": "qwen3-forced-aligner-0.6b-fp16",
+    "requiredFiles": [
+      "config.json",
+      "generation_config.json",
+      "merges.txt",
+      "model.safetensors",
+      "preprocessor_config.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "validationState": "smoke_passed",
+    "enabled": false,
+    "fileMetadata": {
+      "config.json": {
+        "size": 5982
+      },
+      "generation_config.json": {
+        "size": 115
+      },
+      "merges.txt": {
+        "size": 1671853
+      },
+      "model.safetensors": {
+        "size": 1835544544,
+        "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7"
+      },
+      "preprocessor_config.json": {
+        "size": 330
+      },
+      "tokenizer_config.json": {
+        "size": 12666
+      },
+      "vocab.json": {
+        "size": 2776833
+      }
+    }
+  },
+  "reportPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-221118-203061-fe21b0d9-download-aligner.json",
+  "rawEvidenceDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-221118-203061-fe21b0d9",
+  "outputDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-221118-203061-fe21b0d9",
+  "modelFilesBefore": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-forced-aligner-0.6b-fp16",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 5982
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 115
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": false,
+        "bytes": null
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12666
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false
+  },
+  "scope": {
+    "realModelExecutionRequested": false,
+    "downloadOnly": true,
+    "qualityClaim": "process smoke only; no real accuracy, language coverage, long-file, or microphone acceptance",
+    "singleModelCommandAtATime": true,
+    "offlineInference": false,
+    "implicitModelDownloads": false,
+    "modelActivationOrCatalogEdits": false,
+    "downloadTimeoutSeconds": 900,
+    "inferenceTimeoutSeconds": 180,
+    "maxSampleSeconds": 20,
+    "threadEnvironmentLimit": 1,
+    "RSSMeasurement": "macOS /usr/bin/time -l for the supervised command and waited children; not total machine memory or a dedicated GPU-memory measurement"
+  },
+  "commands": [
+    {
+      "name": "single model command",
+      "command": [
+        "/usr/bin/time",
+        "-l",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "model.download",
+        "qwen3-forced-aligner-0.6b-fp16"
+      ],
+      "timeoutSeconds": 900,
+      "status": "passed",
+      "stdoutPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-221118-203061-fe21b0d9/backend.stdout.jsonl",
+      "stderrPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-221118-203061-fe21b0d9/backend.stderr.txt",
+      "stdinPath": null,
+      "elapsedSeconds": 208.308,
+      "stdoutBytes": 0,
+      "stderrBytes": 138,
+      "exitCode": 0,
+      "cleanup": {
+        "recordedPIDs": [
+          22596,
+          22599
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "maximumResidentSetSizeBytes": 149864448,
+      "stdoutSHA256": "3d13472f76c9df55114bc6008e2ea347b028ec321d69b714db2353726ef633e1",
+      "stderrSHA256": "6a6fa2aa23e6d904d987bf4cd51c4894e176e5f64110ce649ea90563d45c2409"
+    }
+  ],
+  "checks": [
+    {
+      "name": "project Python runtime is executable",
+      "status": "passed"
+    },
+    {
+      "name": "model command exited successfully and was drained",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "name": "macOS peak RSS available",
+      "status": "passed",
+      "maximumResidentSetSizeBytes": 149864448
+    },
+    {
+      "name": "backend did not report an error or cancellation",
+      "status": "passed",
+      "events": [
+        "model.download.result"
+      ]
+    },
+    {
+      "name": "one model.download.result event",
+      "status": "passed"
+    },
+    {
+      "name": "download result identifies available pinned model without loading",
+      "status": "passed"
+    }
+  ],
+  "modelCommandElapsedSeconds": 208.308,
+  "maximumResidentSetSizeBytes": 149864448,
+  "eventNames": [
+    "model.download.result"
+  ],
+  "downloadResult": {
+    "protocolVersion": 1,
+    "event": "model.download.result",
+    "modelId": "qwen3-forced-aligner-0.6b-fp16",
+    "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+    "localPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-forced-aligner-0.6b-fp16",
+    "downloadState": "available",
+    "downloadedBytes": 1840016119,
+    "expectedDownloadBytes": 1840012323,
+    "alreadyAvailable": false,
+    "downloadedFiles": [
+      "model.safetensors"
+    ],
+    "additionalBytesRequired": 1835544544,
+    "checksumVerifiedFiles": [
+      "model.safetensors"
+    ],
+    "modelLoaded": false
+  },
+  "modelFilesAfter": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-forced-aligner-0.6b-fp16",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 5982
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 115
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": true,
+        "bytes": 1835544544
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12666
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false,
+    "productionIntegrityRecordSHA256": "421934737c39e2c855f2ee921f96b3bcd3e552a8481f311767f7b3f494dfd5e1",
+    "productionIntegrityRecord": {
+      "version": 1,
+      "modelId": "qwen3-forced-aligner-0.6b-fp16",
+      "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+      "files": {
+        "model.safetensors": {
+          "size": 1835544544,
+          "mtimeNs": 1792764883895952186,
+          "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7",
+          "verified": true
+        }
+      }
+    }
+  },
+  "finishedAt": "2026-10-23T22:14:47.530646+08:00",
+  "evidenceFiles": [
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-221118-203061-fe21b0d9/backend.stderr.txt",
+      "bytes": 915,
+      "sha256": "6a6fa2aa23e6d904d987bf4cd51c4894e176e5f64110ce649ea90563d45c2409"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-221118-203061-fe21b0d9/backend.stdout.jsonl",
+      "bytes": 502,
+      "sha256": "3d13472f76c9df55114bc6008e2ea347b028ec321d69b714db2353726ef633e1"
+    }
+  ]
+}

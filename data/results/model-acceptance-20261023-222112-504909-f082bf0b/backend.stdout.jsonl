@@ -1,0 +1,12 @@
+{"protocolVersion":1,"event":"alignment.started","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","sourcePath":"/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff","audioStreamIndex":0,"modelId":"qwen3-forced-aligner-0.6b-fp16","startSeconds":0.0,"endSeconds":4.773061,"language":"English","text":"Multi A S R can transcribe this short English test."}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":0,"text":"Multi","startSeconds":0.0,"endSeconds":0.4}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":1,"text":"A","startSeconds":0.4,"endSeconds":1.04}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":2,"text":"S","startSeconds":1.04,"endSeconds":1.2}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":3,"text":"R","startSeconds":1.6,"endSeconds":1.6}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":4,"text":"can","startSeconds":1.6,"endSeconds":1.76}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":5,"text":"transcribe","startSeconds":1.84,"endSeconds":2.72}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":6,"text":"this","startSeconds":2.8,"endSeconds":3.04}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":7,"text":"short","startSeconds":3.04,"endSeconds":3.44}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":8,"text":"English","startSeconds":3.6,"endSeconds":3.76}
+{"protocolVersion":1,"event":"alignment.word","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","wordIndex":9,"text":"test","startSeconds":4.16,"endSeconds":4.64}
+{"protocolVersion":1,"event":"alignment.complete","taskId":"413c9909-8faa-413f-94eb-2d2228637cbf","modelId":"qwen3-forced-aligner-0.6b-fp16","audioStreamIndex":0,"wordCount":10,"elapsedSeconds":6.936542416005977,"modelLoaded":true,"runtimeResources":{"mlxPeakAllocatedBytes":3670973080,"mlxActiveAllocatedBytes":1841665702,"mlxCacheAllocatedBytes":2538658963,"measurementScope":"currentProcessMLXAllocator","peakWindow":"processStartOrLastReset"}}

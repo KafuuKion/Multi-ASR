@@ -12,6 +12,7 @@ from typing import Any
 from . import PROTOCOL_VERSION
 from .media_probe import MediaProbeError, build_file_probe_result, resolve_audio_stream
 from .model_catalog import build_model_list_result
+from .runtime_metrics import attach_runtime_resources
 from .transcription import TranscriptionError, _extract_selection, _validate_range
 
 EventWriter = Callable[[dict[str, Any]], None]
@@ -160,5 +161,6 @@ def run_alignment(
         "elapsedSeconds": time.monotonic() - started_at,
         "modelLoaded": True,
     }
+    attach_runtime_resources(complete)
     emit(complete)
     return complete

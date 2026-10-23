@@ -1,0 +1,528 @@
+{
+  "schemaVersion": 1,
+  "kind": "model-process-smoke",
+  "runID": "20261023-222112-504909-f082bf0b",
+  "startedAt": "2026-10-23T22:21:12.507900+08:00",
+  "status": "passed",
+  "stage": "align",
+  "modelID": "qwen3-forced-aligner-0.6b-fp16",
+  "source": {
+    "revision": "1d4d7a5519f010f7fa3f143d0b9f8ab1b6bdd193",
+    "shortRevision": "1d4d7a5519f0",
+    "dirty": true,
+    "fingerprint": "3206d968cbce37c8bbc8d9a6d44e7a6f012c8ea2cc279034fc560a6017aa2a5d"
+  },
+  "runtimeEntry": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+  "catalogSHA256": "e2ca4e5eac78a1ec6008d2101b340fbf9e65d489a58581ebcb49f029cf2484a3",
+  "catalogModel": {
+    "id": "qwen3-forced-aligner-0.6b-fp16",
+    "displayName": "Qwen3-ForcedAligner-0.6B · FP16",
+    "family": "Qwen3-ForcedAligner",
+    "kind": "aligner",
+    "source": {
+      "provider": "huggingface",
+      "repoId": "Qwen/Qwen3-ForcedAligner-0.6B",
+      "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B"
+    },
+    "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+    "precision": "FP16",
+    "runtime": {
+      "name": "mlx-qwen3-asr",
+      "version": "0.3.5"
+    },
+    "roles": [
+      "word-timestamps",
+      "subtitle-export"
+    ],
+    "languages": [
+      "Chinese",
+      "Wu Chinese",
+      "English",
+      "Japanese",
+      "Korean"
+    ],
+    "supportsStreaming": false,
+    "supportsTimestamps": true,
+    "expectedDownloadBytes": 1840012323,
+    "localDirectory": "qwen3-forced-aligner-0.6b-fp16",
+    "requiredFiles": [
+      "config.json",
+      "generation_config.json",
+      "merges.txt",
+      "model.safetensors",
+      "preprocessor_config.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "validationState": "smoke_passed",
+    "enabled": false,
+    "fileMetadata": {
+      "config.json": {
+        "size": 5982
+      },
+      "generation_config.json": {
+        "size": 115
+      },
+      "merges.txt": {
+        "size": 1671853
+      },
+      "model.safetensors": {
+        "size": 1835544544,
+        "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7"
+      },
+      "preprocessor_config.json": {
+        "size": 330
+      },
+      "tokenizer_config.json": {
+        "size": 12666
+      },
+      "vocab.json": {
+        "size": 2776833
+      }
+    }
+  },
+  "reportPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222112-504909-f082bf0b-align.json",
+  "rawEvidenceDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222112-504909-f082bf0b",
+  "outputDirectory": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-222112-504909-f082bf0b",
+  "modelFilesBefore": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-forced-aligner-0.6b-fp16",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 5982
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 115
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": true,
+        "bytes": 1835544544
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12666
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false,
+    "productionIntegrityRecordSHA256": "421934737c39e2c855f2ee921f96b3bcd3e552a8481f311767f7b3f494dfd5e1",
+    "productionIntegrityRecord": {
+      "version": 1,
+      "modelId": "qwen3-forced-aligner-0.6b-fp16",
+      "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+      "files": {
+        "model.safetensors": {
+          "size": 1835544544,
+          "mtimeNs": 1792764883895952186,
+          "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7",
+          "verified": true
+        }
+      }
+    }
+  },
+  "scope": {
+    "realModelExecutionRequested": true,
+    "downloadOnly": false,
+    "qualityClaim": "process smoke only; no real accuracy, language coverage, long-file, or microphone acceptance",
+    "singleModelCommandAtATime": true,
+    "offlineInference": true,
+    "implicitModelDownloads": false,
+    "modelActivationOrCatalogEdits": false,
+    "downloadTimeoutSeconds": 900,
+    "inferenceTimeoutSeconds": 180,
+    "maxSampleSeconds": 20,
+    "threadEnvironmentLimit": 1,
+    "RSSMeasurement": "macOS /usr/bin/time -l for the supervised command and waited children; not total machine memory or a dedicated GPU-memory measurement"
+  },
+  "commands": [
+    {
+      "command": [
+        "/opt/homebrew/bin/ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration:stream=index,codec_type,sample_rate,channels",
+        "-of",
+        "json",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff"
+      ],
+      "timeoutSeconds": 10,
+      "terminationGraceSeconds": 2,
+      "status": "passed",
+      "exitCode": 0,
+      "elapsedSeconds": 0.43,
+      "output": "{\n    \"programs\": [\n\n    ],\n    \"stream_groups\": [\n\n    ],\n    \"streams\": [\n        {\n            \"index\": 0,\n            \"codec_type\": \"audio\",\n            \"sample_rate\": \"22050\",\n            \"channels\": 1\n        }\n    ],\n    \"format\": {\n        \"duration\": \"4.773061\"\n    }\n}\n",
+      "cleanup": {
+        "recordedPIDs": [
+          74815
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "name": "probe short sample"
+    },
+    {
+      "name": "single model command",
+      "command": [
+        "/usr/bin/time",
+        "-l",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+        "-m",
+        "multi_asr_backend",
+        "alignment.start",
+        "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+        "--model-id",
+        "qwen3-forced-aligner-0.6b-fp16",
+        "--language",
+        "English",
+        "--text",
+        "Multi A S R can transcribe this short English test."
+      ],
+      "timeoutSeconds": 180,
+      "status": "passed",
+      "stdoutPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222112-504909-f082bf0b/backend.stdout.jsonl",
+      "stderrPath": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222112-504909-f082bf0b/backend.stderr.txt",
+      "stdinPath": null,
+      "elapsedSeconds": 8.018,
+      "stdoutBytes": 363,
+      "stderrBytes": 0,
+      "exitCode": 0,
+      "cleanup": {
+        "recordedPIDs": [
+          74895,
+          74897
+        ],
+        "terminatedPIDs": [],
+        "killedPIDs": [],
+        "trackingErrors": []
+      },
+      "maximumResidentSetSizeBytes": 558628864,
+      "stdoutSHA256": "736fa7df249dc53c9ba363c03fdced0b69fd10642de76775225922256068babd",
+      "stderrSHA256": "1bd6b731858d2f59818607531be46e42e8ae48402025c3fa54a6d562a907aeae"
+    }
+  ],
+  "checks": [
+    {
+      "name": "project Python runtime is executable",
+      "status": "passed"
+    },
+    {
+      "name": "existing scripted sample is small and present",
+      "status": "passed"
+    },
+    {
+      "name": "reference text found in generation script",
+      "status": "passed"
+    },
+    {
+      "name": "ffprobe is already installed",
+      "status": "passed"
+    },
+    {
+      "name": "probe short sample",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "name": "sample is bounded to 20 seconds",
+      "status": "passed",
+      "durationSeconds": 4.773061
+    },
+    {
+      "name": "required local model files are present; no implicit download",
+      "status": "passed"
+    },
+    {
+      "name": "model command exited successfully and was drained",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "name": "macOS peak RSS available",
+      "status": "passed",
+      "maximumResidentSetSizeBytes": 558628864
+    },
+    {
+      "name": "backend did not report an error or cancellation",
+      "status": "passed",
+      "events": [
+        "alignment.started",
+        "alignment.word",
+        "alignment.word",
+        "alignment.word",
+        "alignment.word",
+        "alignment.word",
+        "alignment.word",
+        "alignment.word",
+        "alignment.word",
+        "alignment.word",
+        "alignment.word",
+        "alignment.complete"
+      ]
+    },
+    {
+      "name": "one alignment.complete event",
+      "status": "passed"
+    },
+    {
+      "name": "alignment identifies selected loaded model",
+      "status": "passed"
+    },
+    {
+      "name": "alignment reports bounded ordered words",
+      "status": "passed",
+      "wordCount": 10
+    },
+    {
+      "name": "nonempty text produced",
+      "status": "passed"
+    }
+  ],
+  "sample": {
+    "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/.tmp/smoke-english.aiff",
+    "bytes": 214588,
+    "sha256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+    "durationSeconds": 4.773061,
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "index": 0,
+          "codec_type": "audio",
+          "sample_rate": "22050",
+          "channels": 1
+        }
+      ],
+      "format": {
+        "duration": "4.773061"
+      }
+    },
+    "referenceText": "Multi A S R can transcribe this short English test.",
+    "referenceSource": "/Users/kion_ct/Documents/Dev/Multi-ASR/scripts/generate_smoke_audio.sh",
+    "referenceSourceSHA256": "d111e438233223c54f329840e4a53bc0cb535e5c4ecabe034c4252730c5f8c09",
+    "referenceProvenance": "Expected text from generation script; not an independently transcribed accuracy corpus"
+  },
+  "modelCommandElapsedSeconds": 8.018,
+  "maximumResidentSetSizeBytes": 558628864,
+  "eventNames": [
+    "alignment.started",
+    "alignment.word",
+    "alignment.word",
+    "alignment.word",
+    "alignment.word",
+    "alignment.word",
+    "alignment.word",
+    "alignment.word",
+    "alignment.word",
+    "alignment.word",
+    "alignment.word",
+    "alignment.complete"
+  ],
+  "completion": {
+    "protocolVersion": 1,
+    "event": "alignment.complete",
+    "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+    "modelId": "qwen3-forced-aligner-0.6b-fp16",
+    "audioStreamIndex": 0,
+    "wordCount": 10,
+    "elapsedSeconds": 6.936542416005977,
+    "modelLoaded": true,
+    "runtimeResources": {
+      "mlxPeakAllocatedBytes": 3670973080,
+      "mlxActiveAllocatedBytes": 1841665702,
+      "mlxCacheAllocatedBytes": 2538658963,
+      "measurementScope": "currentProcessMLXAllocator",
+      "peakWindow": "processStartOrLastReset"
+    }
+  },
+  "alignedWords": [
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 0,
+      "text": "Multi",
+      "startSeconds": 0.0,
+      "endSeconds": 0.4
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 1,
+      "text": "A",
+      "startSeconds": 0.4,
+      "endSeconds": 1.04
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 2,
+      "text": "S",
+      "startSeconds": 1.04,
+      "endSeconds": 1.2
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 3,
+      "text": "R",
+      "startSeconds": 1.6,
+      "endSeconds": 1.6
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 4,
+      "text": "can",
+      "startSeconds": 1.6,
+      "endSeconds": 1.76
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 5,
+      "text": "transcribe",
+      "startSeconds": 1.84,
+      "endSeconds": 2.72
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 6,
+      "text": "this",
+      "startSeconds": 2.8,
+      "endSeconds": 3.04
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 7,
+      "text": "short",
+      "startSeconds": 3.04,
+      "endSeconds": 3.44
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 8,
+      "text": "English",
+      "startSeconds": 3.6,
+      "endSeconds": 3.76
+    },
+    {
+      "protocolVersion": 1,
+      "event": "alignment.word",
+      "taskId": "413c9909-8faa-413f-94eb-2d2228637cbf",
+      "wordIndex": 9,
+      "text": "test",
+      "startSeconds": 4.16,
+      "endSeconds": 4.64
+    }
+  ],
+  "actualText": "Multi A S R can transcribe this short English test",
+  "referenceComparison": {
+    "referenceText": "Multi A S R can transcribe this short English test.",
+    "actualText": "Multi A S R can transcribe this short English test",
+    "normalizedExactMatch": true,
+    "normalization": "NFKC, alphanumeric characters and case folding; diagnostic only",
+    "accuracyScore": null,
+    "claim": "Single scripted English process smoke; not real accuracy"
+  },
+  "modelFilesAfter": {
+    "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-forced-aligner-0.6b-fp16",
+    "requiredFiles": [
+      {
+        "name": "config.json",
+        "present": true,
+        "bytes": 5982
+      },
+      {
+        "name": "generation_config.json",
+        "present": true,
+        "bytes": 115
+      },
+      {
+        "name": "merges.txt",
+        "present": true,
+        "bytes": 1671853
+      },
+      {
+        "name": "model.safetensors",
+        "present": true,
+        "bytes": 1835544544
+      },
+      {
+        "name": "preprocessor_config.json",
+        "present": true,
+        "bytes": 330
+      },
+      {
+        "name": "tokenizer_config.json",
+        "present": true,
+        "bytes": 12666
+      },
+      {
+        "name": "vocab.json",
+        "present": true,
+        "bytes": 2776833
+      }
+    ],
+    "weightsContentReadByRunner": false,
+    "productionIntegrityRecordSHA256": "421934737c39e2c855f2ee921f96b3bcd3e552a8481f311767f7b3f494dfd5e1",
+    "productionIntegrityRecord": {
+      "version": 1,
+      "modelId": "qwen3-forced-aligner-0.6b-fp16",
+      "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+      "files": {
+        "model.safetensors": {
+          "size": 1835544544,
+          "mtimeNs": 1792764883895952186,
+          "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7",
+          "verified": true
+        }
+      }
+    }
+  },
+  "finishedAt": "2026-10-23T22:21:21.195281+08:00",
+  "evidenceFiles": [
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222112-504909-f082bf0b/backend.stderr.txt",
+      "bytes": 777,
+      "sha256": "1bd6b731858d2f59818607531be46e42e8ae48402025c3fa54a6d562a907aeae"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222112-504909-f082bf0b/backend.stdout.jsonl",
+      "bytes": 2413,
+      "sha256": "736fa7df249dc53c9ba363c03fdced0b69fd10642de76775225922256068babd"
+    }
+  ]
+}

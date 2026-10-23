@@ -36,7 +36,7 @@ MODEL_IDS = {
     "low-memory": "qwen3-asr-0.6b-8bit", "high-accuracy": "qwen3-asr-1.7b-8bit",
 }
 STAGES = ("download-base", "download-aligner", "download-low-memory", "download-high-accuracy",
-          "file-base", "file-low-memory", "file-high-accuracy", "align", "stream-low-memory")
+          "file-base", "file-low-memory", "file-high-accuracy", "align", "stream-low-memory", "stream-high-accuracy")
 MAX_SMALL_FILE = 5_000_000
 
 

@@ -1,0 +1,33 @@
+{
+  "source": {
+    "revision": "cf27c783e1192370ed41515dce2985f591dea62c",
+    "shortRevision": "cf27c783e119",
+    "dirty": true,
+    "fingerprint": "9613ec910764fdaa48cdd2c4d789fe2639f15e9b69e966cce1fe2b04a037d91c"
+  },
+  "scope": "high accuracy shard completeness and catalog exact sizes",
+  "check": {
+    "command": [
+      "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python",
+      "-m",
+      "unittest",
+      "-v",
+      "test_model_catalog"
+    ],
+    "timeoutSeconds": 20,
+    "terminationGraceSeconds": 3.0,
+    "status": "passed",
+    "exitCode": 0,
+    "elapsedSeconds": 1.204,
+    "output": "test_catalog_distinguishes_incomplete_and_available_directories (test_model_catalog.ModelCatalogTests.test_catalog_distinguishes_incomplete_and_available_directories) ... ok\ntest_catalog_reports_fixed_official_models_without_downloading (test_model_catalog.ModelCatalogTests.test_catalog_reports_fixed_official_models_without_downloading) ... ok\ntest_high_accuracy_catalog_rejects_empty_and_truncated_weight_shards (test_model_catalog.ModelCatalogTests.test_high_accuracy_catalog_rejects_empty_and_truncated_weight_shards) ... ok\ntest_known_weight_size_rejects_empty_and_partial_files_without_hashing (test_model_catalog.ModelCatalogTests.test_known_weight_size_rejects_empty_and_partial_files_without_hashing) ... ok\ntest_module_outputs_one_json_line (test_model_catalog.ModelCatalogTests.test_module_outputs_one_json_line) ... ok\ntest_pinned_metadata_totals_match_required_download_files (test_model_catalog.ModelCatalogTests.test_pinned_metadata_totals_match_required_download_files) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.490s\n\nOK\n",
+    "cleanup": {
+      "recordedPIDs": [
+        73687,
+        73716
+      ],
+      "terminatedPIDs": [],
+      "killedPIDs": [],
+      "trackingErrors": []
+    }
+  }
+}

@@ -98,7 +98,7 @@
       ],
       "supportsStreaming": true,
       "supportsTimestamps": false,
-      "expectedDownloadBytes": 4703055333,
+      "expectedDownloadBytes": 4703054172,
       "localDirectory": "qwen3-asr-1.7b-fp16",
       "requiredFiles": [
         "config.json",
@@ -112,7 +112,38 @@
         "vocab.json"
       ],
       "validationState": "unverified",
-      "enabled": false
+      "enabled": false,
+      "fileMetadata": {
+        "config.json": {
+          "size": 6194
+        },
+        "generation_config.json": {
+          "size": 142
+        },
+        "merges.txt": {
+          "size": 1671853
+        },
+        "model-00001-of-00002.safetensors": {
+          "size": 4220320824,
+          "sha256": "a4cd1f1a04d90b757dc7f7dd26254e69a013b19e80efe590a83c6a3bde8608d6"
+        },
+        "model-00002-of-00002.safetensors": {
+          "size": 478200688,
+          "sha256": "6e0b9d9e09e2e0238e7ef3cc8a484ab387e91b90f1900bedf88bc92d7929ccfc"
+        },
+        "model.safetensors.index.json": {
+          "size": 64821
+        },
+        "preprocessor_config.json": {
+          "size": 330
+        },
+        "tokenizer_config.json": {
+          "size": 12487
+        },
+        "vocab.json": {
+          "size": 2776833
+        }
+      }
     },
     {
       "id": "qwen3-forced-aligner-0.6b-fp16",

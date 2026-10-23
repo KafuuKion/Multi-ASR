@@ -115,6 +115,31 @@ class ModelCatalogTests(unittest.TestCase):
                     if name.endswith(".safetensors"):
                         self.assertEqual(len(item["sha256"]), 64)
 
+    def test_high_accuracy_catalog_rejects_empty_and_truncated_weight_shards(self) -> None:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        model = next(item for item in catalog["models"] if item["id"] == "qwen3-asr-1.7b-fp16")
+        self.assertEqual(len(model["fileMetadata"]), 9)
+        self.assertEqual(model["expectedDownloadBytes"], 4_703_054_172)
+        shards = [name for name in model["requiredFiles"] if name.endswith(".safetensors")]
+        self.assertEqual(len(shards), 2)
+        with tempfile.TemporaryDirectory() as directory:
+            models_root = Path(directory) / "models"
+            model_path = models_root / model["localDirectory"]
+            model_path.mkdir(parents=True)
+            for name in model["requiredFiles"]:
+                path = model_path / name
+                if name in shards:
+                    path.write_bytes(b"" if name == shards[0] else b"x")
+                else:
+                    # Small sparse metadata fixtures; no weight allocation.
+                    with path.open("wb") as handle:
+                        handle.truncate(model["fileMetadata"][name]["size"])
+            result = build_model_list_result(catalog_path=CATALOG_PATH, models_root=models_root)
+            actual = next(item for item in result["models"] if item["id"] == model["id"])
+            self.assertEqual(actual["downloadState"], "incomplete")
+            self.assertEqual(actual["missingFiles"], [])
+            self.assertEqual(actual["invalidFiles"], shards)
+
     def test_module_outputs_one_json_line(self) -> None:
         completed = subprocess.run(
             [sys.executable, "-m", "multi_asr_backend", "model.list"],

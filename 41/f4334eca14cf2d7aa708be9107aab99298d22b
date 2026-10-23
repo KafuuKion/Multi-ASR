@@ -1,0 +1,28 @@
+tests/backend/test_model_catalog.py
+  s_ac3ce0cb4aa87b::t_66d5c80eaf535d 118-142
+backend/model_catalog.json
+  s_ac3ce0cb4aa87b::t_13d3143bdcf384 101,115-146
+scripts/run_model_acceptance.py
+  s_ac3ce0cb4aa87b::t_dba0bcfede6804 1-131,136-280,284-297,299-377
+  s_ac3ce0cb4aa87b::t_816c8528cf7578 132-135,281-283,298
+docs/MODEL_RESOURCE_PLAN.md
+  s_ac3ce0cb4aa87b::t_e34c14866faf48 7,40
+data/results/model-catalog-check-20261023.json
+  s_ac3ce0cb4aa87b::t_d7794e02b11f67 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "41f4334eca14cf2d7aa708be9107aab99298d22b",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

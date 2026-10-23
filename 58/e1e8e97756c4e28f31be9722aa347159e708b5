@@ -1,0 +1,26 @@
+scripts/package_app.sh
+  s_ac3ce0cb4aa87b::t_adade268bc9f7e 27,31,55
+  s_ac3ce0cb4aa87b::t_7ff7b98e6dad30 28-30
+scripts/acceptance_runner.py
+  s_ac3ce0cb4aa87b::t_adade268bc9f7e 189,196-198,215-216,221
+tests/backend/test_acceptance_runners.py
+  s_ac3ce0cb4aa87b::t_adade268bc9f7e 44-86,119-120,130-131
+data/results/acceptance-runner-final-check-20261023.json
+  s_ac3ce0cb4aa87b::t_7f3c97f975a3e6 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "58e1e8e97756c4e28f31be9722aa347159e708b5",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

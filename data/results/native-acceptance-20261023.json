@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "native-process-ui-acceptance",
   "startedAt": "2026-10-23T23:06:31.011593+08:00",
-  "status": "running",
+  "status": "partially_passed_blocked",
   "source": {
     "revision": "3255093c953f94214d416b71dbb665f9a278f5bc",
     "shortRevision": "3255093c953f",
@@ -101,12 +101,13 @@
     }
   ],
   "pending": [
-    "lyrics import fix/retest and roundtrip",
-    "window restore/narrow layout",
-    "formal JSON selection-timeline compatibility fix/retest"
+    "formal source/selection JSON native roundtrip on final bundle",
+    "lyrics JSON roundtrip and unassociated exported snapshot quit; cancellation retest",
+    "window restore and narrow layout",
+    "final metadata timeout/recovery and owned child exit"
   ],
   "evidencePolicy": "AXExcerpt fields are selected actual UI text, not full raw snapshots; screenshots/tool traces remain in the conversation. No unrelated file-panel listing is copied here.",
-  "updatedAt": "2026-10-23T23:13:21.592020+08:00",
+  "updatedAt": "2026-10-24T05:27:39.886827+08:00",
   "generatedFileEvidence": [
     {
       "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-ui-export-20261023.timestamps.txt",
@@ -155,5 +156,41 @@
     },
     "audioContentCopiedOrCommitted": false,
     "scope": "4.300s near-silent capture, pause/resume/stop and persisted original-format WAV. Not speech accuracy, first-install permission, disconnect, or quit-while-recording acceptance."
-  }
+  },
+  "bundleRounds": [
+    {
+      "sourceRevision": "a1b906193915",
+      "kind": "same-signature CUA retry",
+      "checks": [
+        {
+          "name": "top lyrics picker opens and cancels; bottom picker imports ASS",
+          "status": "passed",
+          "AXExcerpt": "TEST AUDIO; TEST; AUDIO; Singer_lead",
+          "observation": "Imported dedicated synthetic ASS; original single-presenter fix works."
+        },
+        {
+          "name": "backend metadata and karaoke export startup",
+          "status": "blocked",
+          "observation": "Interpreter main not reached; owned sample is dyld open. Documents permission displayed on; cause unconfirmed. See native-startup-block-20261024.json."
+        },
+        {
+          "name": "cancel lyrics export before backend events",
+          "status": "failed",
+          "AXExcerpt": "无法完成操作 歌词输出未返回完成结果。",
+          "followup": "Synthetic cancellation routing fix implemented; latest bundle retest pending."
+        },
+        {
+          "name": "quit unassociated lyrics",
+          "status": "failed",
+          "AXExcerpt": "当前歌词尚未保存到媒体记录，已取消退出。请先导出歌词JSON，或关联媒体并保存后再退出。",
+          "followup": "Source also confirms successful JSON export was not recorded as a safe quit snapshot; fix in progress."
+        }
+      ]
+    }
+  ],
+  "scopeLimitations": [
+    "target-language accuracy deferred by user",
+    "long media seam quality not tested",
+    "microphone quit while active, device disconnect and first-install permission not tested"
+  ]
 }

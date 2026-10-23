@@ -1,0 +1,43 @@
+Analysis of sampling python (pid 11622) every 10 milliseconds
+Process:         python3.12 [11622]
+Path:            /Users/USER/Documents/*/python3.12
+Load Address:    0x102dac000
+Identifier:      python3.12
+Version:         ???
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  Multi-ASR [11485]
+Target Type:     live task
+
+Date/Time:       2026-10-23 23:30:43.266 +0800
+Launch Time:     2026-10-23 23:27:49.518 +0800
+OS Version:      macOS 26.5.2 (25F84)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         176K
+Physical footprint (peak):  320K
+Idle exit:                  untracked
+----
+
+Call graph:
+    77 Thread_12376948: Main Thread   DispatchQueue_<multiple>
+      77 start  (in dyld) + 6904  [0x18016bda8]
+        77 dyld4::start(dyld4::KernelArgs*, void*, void*, unsigned long long)::$_1::operator()() const  (in dyld) + 320  [0x18016c44c]
+          77 dyld4::prepare(dyld4::APIs&, mach_o::UnsafeHeader const*)  (in dyld) + 508  [0x18016c664]
+            77 dyld4::JustInTimeLoader::makeLaunchLoader(Diagnostics&, dyld4::RuntimeState&)  (in dyld) + 136  [0x18018da74]
+              77 dyld4::Loader::getOnDiskBinarySliceOffset(dyld4::RuntimeState&, dyld3::MachOFile const*, char const*)  (in dyld) + 256  [0x180197e7c]
+                77 dyld4::SyscallDelegate::withReadOnlyMappedFile(Diagnostics&, char const*, bool, void (void const*, unsigned long, bool, dyld4::FileID const&, char const*, int) block_pointer) const  (in dyld) + 104  [0x18016954c]
+                  77 dyld4::SyscallDelegate::mapFileReadOnly(Diagnostics&, char const*, int*, unsigned long*, dyld4::FileID*, bool*, char*) const  (in dyld) + 108  [0x180169c1c]
+                    77 dyld3::open(char const*, int, int)  (in dyld) + 52  [0x1801a8bdc]
+                      77 open_with_subsystem  (in dyld) + 60  [0x1801c503c]
+                        77 open  (in dyld) + 40  [0x18014e664]
+                          77 __open  (in dyld) + 8  [0x180151f50]
+
+Total number in stack (recursive counted multiple, when >=5):
+
+Sort by top of stack, same collapsed (when >= 5):
+        __open  (in dyld)        77
+
+Binary images description not available
+

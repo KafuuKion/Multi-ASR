@@ -1,0 +1,105 @@
+{
+  "kind": "native-startup-investigation",
+  "generatedAt": "2026-10-24T05:14:16.521350+08:00",
+  "source": {
+    "revision": "a1b906193915aa0c1905c4380ba57adeee8e55cf",
+    "shortRevision": "a1b906193915",
+    "headRevision": "a1b906193915aa0c1905c4380ba57adeee8e55cf",
+    "dirty": false,
+    "fingerprint": "78b834f3d0376af1d5d68967c51a955535476159273f665964f09a08597afb6e"
+  },
+  "status": "retry_also_blocked_app_stopped",
+  "observed": "Owned Python metadata children remained before interpreter main in dyld open; zero CPU and small resident footprint",
+  "permissionObservation": {
+    "tool": "CUA System Settings read only",
+    "AXExcerpt": "Multi-ASR; “書類”フォルダ; スイッチ Value: on, ID: DOCUMENTS_FOLDER_Toggle",
+    "changedPermissions": false,
+    "TCCCauseConfirmed": false,
+    "recordedAt": "2026-10-24T05:14:16.521350+08:00"
+  },
+  "ownedProcessBaseline": [
+    {
+      "pid": 11485,
+      "ppid": 1,
+      "pgid": 11485,
+      "stat": "S",
+      "started": "Fri Oct 23 23:27:36 2026",
+      "command": "/Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app/Contents/MacOS/Multi-ASR"
+    },
+    {
+      "pid": 11561,
+      "ppid": 11485,
+      "pgid": 11561,
+      "stat": "S",
+      "started": "Fri Oct 23 23:27:41 2026",
+      "command": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python -m multi_asr_backend model.list"
+    },
+    {
+      "pid": 11622,
+      "ppid": 11485,
+      "pgid": 11622,
+      "stat": "S",
+      "started": "Fri Oct 23 23:27:49 2026",
+      "command": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python -m multi_asr_backend file.probe /Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-video-20261023.mov"
+    },
+    {
+      "pid": 13726,
+      "ppid": 11485,
+      "pgid": 13726,
+      "stat": "S",
+      "started": "Fri Oct 23 23:28:49 2026",
+      "command": "/Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python -m multi_asr_backend file.probe /Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-video-20261023.mov"
+    }
+  ],
+  "actions": [
+    {
+      "at": "2026-10-24T05:15:25.451974+08:00",
+      "kind": "normal GUI quit followed by exact recorded-child cleanup",
+      "parentAlreadyExited": true,
+      "signals": [
+        {
+          "pid": 11561,
+          "signal": "SIGTERM",
+          "identityMatched": true
+        },
+        {
+          "pid": 11622,
+          "signal": "SIGTERM",
+          "identityMatched": true
+        },
+        {
+          "pid": 13726,
+          "signal": "SIGTERM",
+          "identityMatched": true
+        }
+      ],
+      "remainingOwnedChildren": [],
+      "unrelatedProcessesSignaled": false
+    },
+    {
+      "at": "2026-10-24T05:25:32.867635+08:00",
+      "kind": "single CUA retry remained blocked; GUI quit rejected unassociated fixture lyrics; terminate owned fixture-only App and recorded child",
+      "recoverableFixture": "outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass",
+      "signals": [
+        {
+          "pid": 32083,
+          "signal": "SIGTERM",
+          "identityMatched": true,
+          "observedIdentity": "32083     1 32083 S    Sat Oct 24 05:15:36 2026     /Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app/Contents/MacOS/Multi-ASR"
+        },
+        {
+          "pid": 32110,
+          "signal": "SIGTERM",
+          "identityMatched": true,
+          "observedIdentity": "32110 32083 32110 S    Sat Oct 24 05:15:38 2026     /Users/kion_ct/Documents/Dev/Multi-ASR/backend/.venv/bin/python -m multi_asr_backend model.list"
+        }
+      ],
+      "unrelatedProcessesSignaled": false,
+      "remainingRecordedProcesses": []
+    }
+  ],
+  "boundedDiagnosticNotes": [
+    "1s/10ms sample of owned PID11622 only",
+    "90-second filtered permission-log read exceeded its 8-second limit; no causal log obtained"
+  ]
+}

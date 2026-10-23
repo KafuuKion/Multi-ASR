@@ -1,0 +1,71 @@
+{
+  "kind": "public-cli-real-model-check",
+  "startedAt": "2026-10-23T23:26:02.310455+08:00",
+  "source": {
+    "revision": "a1b906193915aa0c1905c4380ba57adeee8e55cf",
+    "shortRevision": "a1b906193915",
+    "headRevision": "a1b906193915aa0c1905c4380ba57adeee8e55cf",
+    "dirty": false,
+    "fingerprint": "78b834f3d0376af1d5d68967c51a955535476159273f665964f09a08597afb6e"
+  },
+  "status": "passed",
+  "scope": "One offline 4.773s synthetic English file through public transcribe command; process only, no accuracy claim",
+  "command": [
+    "scripts/multi-asr",
+    "transcribe",
+    "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-check-20261023.aiff",
+    "--model-id",
+    "qwen3-asr-0.6b-8bit",
+    "--language",
+    "English",
+    "--chunk-seconds",
+    "20"
+  ],
+  "timeoutSeconds": 180,
+  "terminationGraceSeconds": 3.0,
+  "exitCode": 0,
+  "elapsedSeconds": 3.297,
+  "output": "{\"protocolVersion\":1,\"event\":\"transcription.started\",\"taskId\":\"df537517-aa9b-4711-9dae-d34dcda14bab\",\"sourcePath\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-check-20261023.aiff\",\"audioStreamIndex\":0,\"modelId\":\"qwen3-asr-0.6b-8bit\",\"startSeconds\":0.0,\"endSeconds\":4.773061,\"language\":\"English\",\"chunkSeconds\":20.0,\"totalChunks\":1}\n{\"protocolVersion\":1,\"event\":\"transcription.progress\",\"taskId\":\"df537517-aa9b-4711-9dae-d34dcda14bab\",\"stage\":\"chunks_prepared\",\"progress\":0.0,\"chunkIndex\":0,\"totalChunks\":1,\"processedAudioSeconds\":0.0,\"audioDurationSeconds\":4.773061}\n{\"protocolVersion\":1,\"event\":\"transcription.progress\",\"taskId\":\"df537517-aa9b-4711-9dae-d34dcda14bab\",\"stage\":\"chunk_started\",\"progress\":0.0,\"chunkIndex\":0,\"totalChunks\":1,\"processedAudioSeconds\":0.0,\"audioDurationSeconds\":4.773061}\n{\"protocolVersion\":1,\"event\":\"transcription.progress\",\"taskId\":\"df537517-aa9b-4711-9dae-d34dcda14bab\",\"stage\":\"chunk_completed\",\"progress\":1.0,\"chunkIndex\":0,\"totalChunks\":1,\"processedAudioSeconds\":4.773061,\"audioDurationSeconds\":4.773061}\n{\"protocolVersion\":1,\"event\":\"transcription.progress\",\"taskId\":\"df537517-aa9b-4711-9dae-d34dcda14bab\",\"stage\":\"completed\",\"progress\":1.0,\"chunkIndex\":0,\"totalChunks\":1,\"processedAudioSeconds\":4.773061,\"audioDurationSeconds\":4.773061}\n{\"protocolVersion\":1,\"event\":\"transcription.segment\",\"taskId\":\"df537517-aa9b-4711-9dae-d34dcda14bab\",\"segmentIndex\":0,\"applicationChunkIndex\":0,\"startSeconds\":0.0,\"endSeconds\":4.7730625,\"text\":\"M O D A S R can describe this short English test.\",\"language\":\"English\",\"finishReason\":\"eos\",\"truncated\":false}\n{\"protocolVersion\":1,\"event\":\"transcription.complete\",\"taskId\":\"df537517-aa9b-4711-9dae-d34dcda14bab\",\"modelId\":\"qwen3-asr-0.6b-8bit\",\"audioStreamIndex\":0,\"text\":\"M O D A S R can describe this short English test.\",\"language\":\"English\",\"segmentCount\":1,\"applicationChunkCount\":1,\"elapsedSeconds\":2.181848958993214,\"finishReason\":\"eos\",\"truncated\":false,\"modelLoaded\":true,\"runtimeResources\":{\"mlxPeakAllocatedBytes\":1676556864,\"mlxActiveAllocatedBytes\":1011578924,\"mlxCacheAllocatedBytes\":4,\"measurementScope\":\"currentProcessMLXAllocator\",\"peakWindow\":\"processStartOrLastReset\"}}\n",
+  "cleanup": {
+    "recordedPIDs": [
+      5712,
+      5719,
+      5725
+    ],
+    "terminatedPIDs": [],
+    "killedPIDs": [],
+    "trackingErrors": []
+  },
+  "eventNames": [
+    "transcription.started",
+    "transcription.progress",
+    "transcription.progress",
+    "transcription.progress",
+    "transcription.progress",
+    "transcription.segment",
+    "transcription.complete"
+  ],
+  "finishedAt": "2026-10-23T23:26:05.833452+08:00",
+  "completion": {
+    "protocolVersion": 1,
+    "event": "transcription.complete",
+    "taskId": "df537517-aa9b-4711-9dae-d34dcda14bab",
+    "modelId": "qwen3-asr-0.6b-8bit",
+    "audioStreamIndex": 0,
+    "text": "M O D A S R can describe this short English test.",
+    "language": "English",
+    "segmentCount": 1,
+    "applicationChunkCount": 1,
+    "elapsedSeconds": 2.181848958993214,
+    "finishReason": "eos",
+    "truncated": false,
+    "modelLoaded": true,
+    "runtimeResources": {
+      "mlxPeakAllocatedBytes": 1676556864,
+      "mlxActiveAllocatedBytes": 1011578924,
+      "mlxCacheAllocatedBytes": 4,
+      "measurementScope": "currentProcessMLXAllocator",
+      "peakWindow": "processStartOrLastReset"
+    }
+  }
+}

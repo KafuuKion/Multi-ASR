@@ -1,0 +1,30 @@
+{
+  "command": [
+    "scripts/multi-asr",
+    "project",
+    "export",
+    "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/selection-source.asrproj",
+    "--format",
+    "json",
+    "--timeline",
+    "selection",
+    "--output",
+    "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/selection-export.json"
+  ],
+  "timeoutSeconds": 12,
+  "terminationGraceSeconds": 3.0,
+  "status": "failed",
+  "exitCode": 0,
+  "elapsedSeconds": 0.991,
+  "output": "{\"protocolVersion\":1,\"event\":\"export.result\",\"timeline\":\"selection\",\"files\":[{\"format\":\"json\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/selection-export.json\"}],\"excludedWordCount\":0}\n",
+  "cleanup": {
+    "recordedPIDs": [],
+    "terminatedPIDs": [],
+    "killedPIDs": [],
+    "trackingErrors": [
+      "[Errno 1] Operation not permitted: '/bin/ps'"
+    ]
+  },
+  "kind": "native-acceptance-fixture-preparation",
+  "generatedAt": "2026-10-23T23:24:42.498614+08:00"
+}

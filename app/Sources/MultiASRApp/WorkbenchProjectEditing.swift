@@ -16,14 +16,15 @@ extension AppViewModel {
     }
 
     func markSentenceTimingsStale(paragraphID: String) async {
-        guard let store, let documentID,
-              var structure = try? await store.loadStructure(documentID: documentID) else { return }
-        for index in structure.sentences.indices where structure.sentences[index].paragraphID == paragraphID {
-            structure.sentences[index].boundary.state = structure.sentences[index].boundary.startSeconds == nil
-                ? .unresolved : .stale
-            sentenceBoundaries[structure.sentences[index].id] = structure.sentences[index].boundary
+        guard let store, let documentID else { return }
+        do {
+            let sentences = try await store.markSentenceTimingsStale(documentID: documentID, paragraphID: paragraphID)
+            guard self.documentID == documentID else { return }
+            for sentence in sentences { sentenceBoundaries[sentence.id] = sentence.boundary }
+        } catch {
+            guard self.documentID == documentID else { return }
+            errorMessage = "句子时间状态更新失败：\(error.localizedDescription)"
         }
-        try? await store.replaceStructure(documentID: documentID, structure: structure)
     }
 
     func updateParagraphTiming(id: String, startSeconds: Double, endSeconds: Double) {

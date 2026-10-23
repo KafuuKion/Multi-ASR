@@ -8,6 +8,14 @@ struct RealtimeTranscriptSegment: Identifiable, Sendable {
     let language: String
 }
 
+struct RealtimeArchiveSnapshot: Sendable {
+    let id: String
+    let modelID: String
+    let durationSeconds: Double
+    let segments: [RealtimeTranscriptSegment]
+    let recording: RealtimeRecordingMetadata?
+}
+
 enum RealtimeSessionState: String, Sendable {
     case idle
     case requestingPermission
@@ -51,14 +59,19 @@ final class RealtimeViewModel: ObservableObject {
     @Published private(set) var recordingMetadata: RealtimeRecordingMetadata?
     @Published private(set) var isConvertingRecording = false
     @Published private(set) var convertingRecordingSessionID: String?
+    @Published private(set) var pendingArchive: RealtimeArchiveSnapshot?
+    @Published private(set) var isRetryingArchive = false
+    @Published private(set) var isPreparingToTerminate = false
 
     private let backend: BackendClient?
-    private let store: TranscriptStore?
+    private var store: TranscriptStore?
     private let capture: any MicrophoneCapturing
     private let requestMicrophonePermission: @Sendable () async -> Bool
     private let modelTasks: ModelTaskCoordinator
     private let preferences: AppPreferences
     private let recordingDirectory: URL?
+    private let terminationTimeoutSeconds: TimeInterval
+    private let archiveSession: (@Sendable (RealtimeArchiveSnapshot) async throws -> Void)?
     private var invocation: InteractiveBackendInvocation?
     private var eventTask: Task<Void, Never>?
     private var ownsModelTask = false
@@ -80,6 +93,8 @@ final class RealtimeViewModel: ObservableObject {
         modelTasks: ModelTaskCoordinator,
         preferences: AppPreferences = AppPreferences(),
         recordingDirectory: URL? = nil,
+        terminationTimeoutSeconds: TimeInterval = 15,
+        archiveSession: (@Sendable (RealtimeArchiveSnapshot) async throws -> Void)? = nil,
         requestMicrophonePermission: (@Sendable () async -> Bool)? = nil
     ) {
         self.backend = backend
@@ -91,6 +106,8 @@ final class RealtimeViewModel: ObservableObject {
         self.modelTasks = modelTasks
         self.preferences = preferences
         self.recordingDirectory = recordingDirectory ?? (try? RealtimeRecordingFiles.defaultDirectory())
+        self.terminationTimeoutSeconds = terminationTimeoutSeconds.isFinite && terminationTimeoutSeconds > 0 ? min(15, terminationTimeoutSeconds) : 15
+        self.archiveSession = archiveSession
         Task { await refreshHistory() }
     }
 
@@ -99,8 +116,11 @@ final class RealtimeViewModel: ObservableObject {
     }
 
     var canStart: Bool {
-        (modelSelection.canStart || modelSelection.requiresConfirmation) && (state == .idle || state == .stopped || state == .failed) && modelTasks.isIdle && recordingConversionTask == nil
+        !hasPendingArchive && !isRetryingArchive && !isPreparingToTerminate && (modelSelection.canStart || modelSelection.requiresConfirmation) && (state == .idle || state == .stopped || state == .failed) && modelTasks.isIdle && recordingConversionTask == nil
     }
+
+    var hasPendingArchive: Bool { pendingArchive != nil }
+    var pendingArchiveMessage: String { "当前实时会话尚未保存到历史。文字和录音路径仍保留，请点击「重试保存」；保存成功前不能开始新会话、清空或载入其他历史。" }
 
     var isSessionActive: Bool {
         ownsModelTask || isConvertingRecording || [.requestingPermission, .loading, .listening, .paused, .stopping].contains(state)
@@ -117,6 +137,7 @@ final class RealtimeViewModel: ObservableObject {
     }
 
     func start(confirmedModelID: String? = nil) {
+        guard !hasPendingArchive else { errorMessage = pendingArchiveMessage; return }
         let selection = modelSelection
         guard let taskModelID = selection.modelID,
               selection.canStart || (selection.requiresConfirmation && confirmedModelID == taskModelID) else {
@@ -172,7 +193,7 @@ final class RealtimeViewModel: ObservableObject {
             if let archiveID, let recordingMetadata,
                recordingMetadata.frameCount > 0,
                recordingMetadata.conversionState == .captured,
-               requestedRecordingFormat != "wav", state == .stopped, !Task.isCancelled {
+               requestedRecordingFormat != "wav", state == .stopped, !Task.isCancelled, !isPreparingToTerminate {
                 // Acquire the conversion slot before yielding to another model task.
                 await performRecordingConversion(sessionID: archiveID, metadata: recordingMetadata, format: requestedRecordingFormat, keepMaster: keepRecordingMaster)
             }
@@ -299,6 +320,7 @@ final class RealtimeViewModel: ObservableObject {
     }
 
     func clearTranscript() {
+        guard !hasPendingArchive else { errorMessage = pendingArchiveMessage; return }
         guard !isSessionActive else { return }
         stableText = ""
         partialText = ""
@@ -317,12 +339,13 @@ final class RealtimeViewModel: ObservableObject {
     }
 
     func loadHistory(_ summary: RealtimeSessionSummary) {
+        guard !hasPendingArchive else { errorMessage = pendingArchiveMessage; return }
         guard !isSessionActive, let store else { return }
         let generation = sessionGeneration
         Task {
             do {
                 guard let stored = try await store.loadRealtimeSession(id: summary.id) else { return }
-                guard !isSessionActive, sessionGeneration == generation else { return }
+                guard !isSessionActive, !hasPendingArchive, sessionGeneration == generation else { return }
                 segments = stored.segments
                 stableText = ""
                 partialText = ""
@@ -436,22 +459,84 @@ final class RealtimeViewModel: ObservableObject {
             recordingMetadata = RealtimeRecordingMetadata(masterPath: recording.url.path, exportPath: requestedRecordingFormat == "wav" ? recording.url.path : nil, requestedFormat: requestedRecordingFormat, conversionState: recording.errorMessage == nil ? (requestedRecordingFormat == "wav" ? .completed : .captured) : .failed, conversionError: recording.errorMessage, sampleRate: recording.sampleRate, channelCount: recording.channelCount, frameCount: recording.frameCount)
             elapsedSeconds = max(elapsedSeconds, recordingMetadata?.durationSeconds ?? 0)
         }
-        guard let store, !segments.isEmpty || recordingMetadata != nil else { return nil }
+        guard !segments.isEmpty || recordingMetadata != nil else { return nil }
         let archiveID = sessionID ?? UUID().uuidString
         sessionID = archiveID
+        let snapshot = RealtimeArchiveSnapshot(id: archiveID, modelID: activeModelID, durationSeconds: elapsedSeconds, segments: segments, recording: recordingMetadata)
+        pendingArchive = snapshot
         do {
-            try await store.saveRealtimeSession(id: archiveID, modelID: activeModelID, durationSeconds: elapsedSeconds, segments: segments, recording: recordingMetadata)
+            try await saveArchiveSnapshot(snapshot)
+            pendingArchive = nil
             await refreshHistory()
             return archiveID
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = "实时会话保存失败：\(error.localizedDescription)。\(pendingArchiveMessage)"
             return nil
         }
     }
 
+    @discardableResult
+    func retryPendingArchive() async -> Bool {
+        guard let snapshot = pendingArchive else { return true }
+        guard !isSessionActive, !isRetryingArchive else { return false }
+        isRetryingArchive = true
+        defer { isRetryingArchive = false }
+        do {
+            try await saveArchiveSnapshot(snapshot)
+            pendingArchive = nil
+            errorMessage = nil
+            await refreshHistory()
+            return true
+        } catch {
+            errorMessage = "实时会话保存失败：\(error.localizedDescription)。\(pendingArchiveMessage)"
+            return false
+        }
+    }
+
+    private func saveArchiveSnapshot(_ snapshot: RealtimeArchiveSnapshot) async throws {
+        if let archiveSession {
+            try await archiveSession(snapshot)
+            return
+        }
+        if store == nil { store = try TranscriptStore.openDefault() }
+        guard let store else { throw TranscriptStoreError.database("无法打开实时历史数据库，当前会话尚未保存。") }
+        try await store.saveRealtimeSession(id: snapshot.id, modelID: snapshot.modelID, durationSeconds: snapshot.durationSeconds, segments: snapshot.segments, recording: snapshot.recording)
+    }
+
+    /// Finish the microphone queue and archive before the application can exit.
+    /// The model lock may be released while an unsuccessful archive stays protected.
+    func prepareForTermination() async -> Bool {
+        let alreadyPending = hasPendingArchive
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(terminationTimeoutSeconds))
+        isPreparingToTerminate = true
+        defer { isPreparingToTerminate = false }
+        if isConvertingRecording { cancelRecordingConversion() }
+        if isSessionActive, !isConvertingRecording { stop() }
+        // Awaiting Task.value directly cannot be timed out without waiting for
+        // the same stalled worker again. Observe its actual cleanup instead.
+        while eventTask != nil || recordingConversionTask != nil || isConvertingRecording || ownsModelTask || isRetryingArchive {
+            guard clock.now < deadline else {
+                errorMessage = "实时任务仍在收尾，已取消退出，窗口已恢复操作。音频排空和保存会继续，请稍后重试退出；当前任务结束前不能开始新会话。"
+                return false
+            }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        guard !isSessionActive else {
+            errorMessage = "实时会话尚未结束，已取消退出。请先停止当前会话后重试。"
+            return false
+        }
+        if hasPendingArchive {
+            if alreadyPending { return await retryPendingArchive() }
+            errorMessage = "已取消退出。\(pendingArchiveMessage)"
+            return false
+        }
+        return true
+    }
+
     var currentRecordingURL: URL? { recordingMetadata?.preferredFileURL }
     var canConvertRecordings: Bool {
-        !isSessionActive && modelTasks.isIdle && backend != nil && recordingConversionTask == nil
+        !hasPendingArchive && !isPreparingToTerminate && !isSessionActive && modelTasks.isIdle && backend != nil && recordingConversionTask == nil
     }
 
     func convertRecording(sessionID: String, format: String? = nil) {

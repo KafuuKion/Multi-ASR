@@ -136,8 +136,146 @@ private final class SyntheticMicrophoneCapture: MicrophoneCapturing, @unchecked 
     }
 }
 
+private actor RecordingArchiveRetryFixture {
+    let store: TranscriptStore
+    private var fails = true
+    init(store: TranscriptStore) { self.store = store }
+    func permitSave() { fails = false }
+    func save(_ snapshot: RealtimeArchiveSnapshot) async throws {
+        if fails { throw TranscriptStoreError.database("fixture archive write failed") }
+        try await store.saveRealtimeSession(id: snapshot.id, modelID: snapshot.modelID, durationSeconds: snapshot.durationSeconds, segments: snapshot.segments, recording: snapshot.recording)
+    }
+}
+
 @MainActor
 final class RealtimeRecordingLifecycleTests: XCTestCase {
+    func testTerminationTimeoutReturnsWithoutReleasingModelLockOrAbandoningArchive() async throws {
+        let fixture = try RecordingBackendFixture(emitSegment: true, stopDelay: 0.5)
+        let coordinator = ModelTaskCoordinator()
+        let store = try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3"))
+        let preferences = AppPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: "termination-timeout-\(UUID().uuidString)")))
+        preferences.realtimeRecordingFormat = "wav"
+        let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: SyntheticMicrophoneCapture(), modelTasks: coordinator, preferences: preferences, recordingDirectory: fixture.root.appending(path: "Recordings"), terminationTimeoutSeconds: 0.03)
+        viewModel.models = [verifiedPolicyTestModel()]
+        viewModel.start()
+        try await waitForRecording { viewModel.state == .listening && viewModel.segments.count == 1 }
+        let started = ContinuousClock.now
+        let allowed = await viewModel.prepareForTermination()
+        XCTAssertFalse(allowed)
+        XCTAssertLessThan(started.duration(to: ContinuousClock.now), .seconds(1))
+        XCTAssertFalse(viewModel.isPreparingToTerminate)
+        XCTAssertEqual(coordinator.activeTask, .realtime)
+        XCTAssertFalse(viewModel.canStart)
+        XCTAssertTrue(viewModel.errorMessage?.contains("仍在收尾") == true)
+        try await waitForRecording { coordinator.isIdle }
+        let saved = try await store.loadRealtimeSession(id: "recording-fixture")
+        XCTAssertEqual(saved?.segments.first?.text, "fixture confirmed text")
+        XCTAssertEqual(saved?.summary.recording?.frameCount, 480)
+        XCTAssertFalse(viewModel.hasPendingArchive)
+        let retriedQuit = await viewModel.prepareForTermination()
+        XCTAssertTrue(retriedQuit)
+    }
+
+    func testConversionTimeoutRetainsLockUntilCanceledProcessActuallyExits() async throws {
+        let fixture = try RecordingBackendFixture(conversionDelay: 0.5)
+        let coordinator = ModelTaskCoordinator()
+        let store = try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3"))
+        let master = fixture.root.appending(path: "Recordings/session/master.wav")
+        try FileManager.default.createDirectory(at: master.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("keep master".utf8).write(to: master)
+        let metadata = RealtimeRecordingMetadata(masterPath: master.path, exportPath: nil, requestedFormat: "m4a", conversionState: .captured, conversionError: nil, sampleRate: 48_000, channelCount: 2, frameCount: 480)
+        try await store.saveRealtimeSession(id: "timeout-convert", modelID: "fixture", durationSeconds: 0.01, segments: [], recording: metadata)
+        let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: SyntheticMicrophoneCapture(), modelTasks: coordinator, recordingDirectory: fixture.root.appending(path: "Recordings"), terminationTimeoutSeconds: 0.03)
+        viewModel.convertRecording(sessionID: "timeout-convert", format: "m4a")
+        try await waitForRecording { FileManager.default.fileExists(atPath: fixture.root.appending(path: "conversion-ready").path) }
+        let allowed = await viewModel.prepareForTermination()
+        XCTAssertFalse(allowed)
+        XCTAssertEqual(coordinator.activeTask, .recordingConversion)
+        XCTAssertFalse(viewModel.isPreparingToTerminate)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: master.path))
+        try await waitForRecording { coordinator.isIdle }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.root.appending(path: "conversion-exited").path))
+        let saved = try await store.loadRealtimeSession(id: "timeout-convert")
+        XCTAssertEqual(saved?.summary.recording?.conversionState, .failed)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: master.path))
+    }
+
+    func testFailedArchiveRetainsSnapshotAndBlocksReplacementUntilRetrySucceeds() async throws {
+        let fixture = try RecordingBackendFixture(emitSegment: true)
+        let coordinator = ModelTaskCoordinator()
+        let store = try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3"))
+        let archive = RecordingArchiveRetryFixture(store: store)
+        let preferences = AppPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: "archive-retry-\(UUID().uuidString)")))
+        preferences.realtimeRecordingFormat = "wav"
+        let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: SyntheticMicrophoneCapture(), modelTasks: coordinator, preferences: preferences, recordingDirectory: fixture.root.appending(path: "Recordings"), archiveSession: { try await archive.save($0) })
+        viewModel.models = [verifiedPolicyTestModel()]
+        viewModel.start()
+        try await waitForRecording { viewModel.state == .listening && viewModel.segments.count == 1 }
+        viewModel.stop()
+        try await waitForRecording { coordinator.isIdle && viewModel.hasPendingArchive }
+        XCTAssertFalse(viewModel.canStart)
+        XCTAssertEqual(viewModel.pendingArchive?.segments.first?.text, "fixture confirmed text")
+        let path = try XCTUnwrap(viewModel.pendingArchive?.recording?.masterPath)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+        viewModel.dismissError()
+        viewModel.clearTranscript()
+        viewModel.start()
+        viewModel.loadHistory(RealtimeSessionSummary(id: "older", createdAt: Date(), modelID: "old", durationSeconds: 1, segmentCount: 0, preview: "old"))
+        XCTAssertEqual(viewModel.segments.first?.text, "fixture confirmed text")
+        let blockedQuit = await viewModel.prepareForTermination()
+        XCTAssertFalse(blockedQuit)
+        XCTAssertTrue(viewModel.hasPendingArchive)
+        await archive.permitSave()
+        let retried = await viewModel.retryPendingArchive()
+        XCTAssertTrue(retried)
+        XCTAssertFalse(viewModel.hasPendingArchive)
+        XCTAssertTrue(viewModel.canStart)
+        let saved = try await store.loadRealtimeSession(id: "recording-fixture")
+        XCTAssertEqual(saved?.segments.first?.text, "fixture confirmed text")
+        XCTAssertEqual(saved?.summary.recording?.masterPath, path)
+    }
+
+    func testTerminationStopsCaptureAndArchivesBeforeAllowingExitWithoutStartingConversion() async throws {
+        let fixture = try RecordingBackendFixture(emitSegment: true)
+        let coordinator = ModelTaskCoordinator()
+        let store = try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3"))
+        let preferences = AppPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: "termination-recording-\(UUID().uuidString)")))
+        preferences.realtimeRecordingFormat = "m4a"
+        let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: SyntheticMicrophoneCapture(), modelTasks: coordinator, preferences: preferences, recordingDirectory: fixture.root.appending(path: "Recordings"))
+        viewModel.models = [verifiedPolicyTestModel()]
+        viewModel.start()
+        try await waitForRecording { viewModel.state == .listening && viewModel.segments.count == 1 }
+        let allowed = await viewModel.prepareForTermination()
+        XCTAssertTrue(allowed)
+        XCTAssertTrue(coordinator.isIdle)
+        XCTAssertEqual(viewModel.state, .stopped)
+        XCTAssertFalse(viewModel.hasPendingArchive)
+        let saved = try await store.loadRealtimeSession(id: "recording-fixture")
+        XCTAssertEqual(saved?.segments.first?.text, "fixture confirmed text")
+        XCTAssertEqual(saved?.summary.recording?.frameCount, 480)
+        XCTAssertEqual(saved?.summary.recording?.conversionState, .captured)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.root.appending(path: "conversion-exited").path))
+    }
+
+    func testTerminationArchiveFailureCancelsExitAndKeepsMicrophoneMaster() async throws {
+        let fixture = try RecordingBackendFixture(emitSegment: true)
+        let coordinator = ModelTaskCoordinator()
+        let store = try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3"))
+        let preferences = AppPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: "termination-failure-\(UUID().uuidString)")))
+        preferences.realtimeRecordingFormat = "wav"
+        let viewModel = RealtimeViewModel(backend: fixture.client, store: store, capture: SyntheticMicrophoneCapture(), modelTasks: coordinator, preferences: preferences, recordingDirectory: fixture.root.appending(path: "Recordings"), archiveSession: { _ in throw TranscriptStoreError.database("fixture archive write failed") })
+        viewModel.models = [verifiedPolicyTestModel()]
+        viewModel.start()
+        try await waitForRecording { viewModel.state == .listening && viewModel.segments.count == 1 }
+        let allowed = await viewModel.prepareForTermination()
+        XCTAssertFalse(allowed)
+        XCTAssertTrue(coordinator.isIdle)
+        XCTAssertTrue(viewModel.hasPendingArchive)
+        XCTAssertEqual(viewModel.segments.first?.text, "fixture confirmed text")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(viewModel.pendingArchive?.recording?.masterPath)))
+        XCTAssertTrue(viewModel.errorMessage?.contains("已取消退出") == true)
+    }
+
     func testStoppingPausedSessionResumesOnlyBackendBeforeSendingTail() async throws {
         let fixture = try RecordingBackendFixture()
         let capture = SyntheticMicrophoneCapture()
@@ -291,7 +429,7 @@ private struct RecordingBackendFixture {
     let root: URL
     let client: BackendClient
 
-    init(conversionDelay: Double = 0) throws {
+    init(conversionDelay: Double = 0, emitSegment: Bool = false, stopDelay: Double = 0) throws {
         root = temporaryRecordingRoot()
         let package = root.appending(path: "src/multi_asr_backend", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
@@ -323,16 +461,21 @@ private struct RecordingBackendFixture {
             (root / 'conversion-exited').write_text('done')
         else:
             print(json.dumps({'event': 'realtime.started', 'sessionId': 'recording-fixture'}), flush=True)
+            if EMIT_SEGMENT:
+                print(json.dumps({'event': 'realtime.segment', 'segmentIndex': 0, 'startSeconds': 0, 'endSeconds': 0.01, 'audioSeconds': 0.01, 'text': 'fixture confirmed text', 'language': 'English'}), flush=True)
             with (root / 'commands').open('w') as commands:
                 for line in sys.stdin:
                     command = json.loads(line)['command']
                     commands.write(command + '\n')
                     commands.flush()
                     if command == 'realtime.stop':
+                        time.sleep(STOP_DELAY)
                         print(json.dumps({'event': 'realtime.complete', 'audioSeconds': 0.01}), flush=True)
                         break
         """#
         script = script.replacingOccurrences(of: "CONVERSION_DELAY", with: String(conversionDelay))
+        script = script.replacingOccurrences(of: "EMIT_SEGMENT", with: emitSegment ? "True" : "False")
+        script = script.replacingOccurrences(of: "STOP_DELAY", with: String(stopDelay))
         try Data(script.utf8).write(to: package.appending(path: "__main__.py"))
         let projectRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         client = BackendClient(configuration: BackendConfiguration(projectRoot: root, pythonURL: projectRoot.appending(path: "backend/.venv/bin/python"), pythonPath: root.appending(path: "src").path))

@@ -25,6 +25,18 @@ struct RealtimeWorkspaceView: View {
             }
             .cardStyle()
 
+            if realtime.hasPendingArchive {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(realtime.pendingArchiveMessage).font(.caption).foregroundStyle(.orange)
+                    Button(realtime.isRetryingArchive ? "正在保存" : "重试保存") {
+                        Task { await realtime.retryPendingArchive() }
+                    }
+                    .disabled(realtime.isRetryingArchive || realtime.isSessionActive)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardStyle()
+            }
+
             Group {
                 if realtime.segments.isEmpty && realtime.partialText.isEmpty {
                     ContentUnavailableView(

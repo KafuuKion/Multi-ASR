@@ -71,7 +71,7 @@ python3 scripts/run_model_acceptance.py --stage file-low-memory
 python3 scripts/run_model_acceptance.py --stage stream-low-memory
 ```
 
-高精度采用独立1.7B预量化候选qwen3-asr-1.7b-8bit，仍禁用/未验证。，避免FP16副本；必须先核对catalog固定版本与启用状态，再运行download-high-accuracy/file-high-accuracy。不把下载成功当作启用验收。每个阶段会在data/results生成唯一报告和原始JSONL，推理180秒、下载900秒硬上限。
+高精度采用独立1.7B预量化候选qwen3-asr-1.7b-8bit，仍禁用/未验证，避免FP16副本；必须先核对catalog固定版本与启用状态，再运行download-high-accuracy/file-high-accuracy。不把下载成功当作启用验收。每个阶段会在data/results生成唯一报告和原始JSONL，推理180秒、下载900秒硬上限。
 
 
 ## 2026-10-23模型恢复检查点
@@ -79,3 +79,11 @@ python3 scripts/run_model_acceptance.py --stage stream-low-memory
 - 完整依赖已恢复，当前无安装任务。正在运行download-base，开始时间22:03:03，报告model-acceptance-20261023-220303-187537-8e82c321-download-base.json。模型权重未加载；原始stderr仅有公共Hub匿名下载限速提示，不需要用户提供令牌。
 - 高精度采用1.7B8-bit解码器/BF16编码器的独立固定候选，未启用；原FP16目录条目保留，不下载重复副本。四套计划必需文件合计7,199,046,497字节，较高精度FP16方案少2,235,277,798字节；这是计划占用差，不能称为本次已释放空间。
 - 两套量化候选的精确metadata和未启用状态7项目录回归通过，报告model-catalog-candidates-check-20261023.json。对应主来源摘录保存在model-high-accuracy-candidate-20261023.json，正文未完整留存的部分已明示，不冒充完整原始响应。
+
+
+## 2026-10-23保存保护与模型首轮实测
+
+- 退出、失败重试和局部句子失效更新已完成，15项定向原生检查最终通过，报告termination-idle-recheck-20261023.json。原来首次正文读回空的真实竞争已修复。编译/下载并发负载下曾有一项既有转换测试的3秒启动等待超时，未放宽生产或测试限制；空闲后复用构建7.831秒通过，测试实际2.541秒。
+- download-base通过240.818秒，下载权重仅单份并通过SHA256；file-base通过25.373秒，RSS峰值804,831,232字节，参考与输出不完全一致，明示仅为流程烟雾。下载和推理的原始JSONL/stderr分别留在data/results/model-acceptance-*独立目录。
+- download-aligner已通过；真实对齐开始执行。当前新增可选MLX分配器指标，读取已导入运行时，不为诊断/假模型导入MLX；不能将其与RSS相加或视为整机物理内存。
+- 153项后端一轮仅取消测试整段含启动耗时超过2秒，现保留2秒实际清理上限并从清理信号时刻计时。随后160项一轮仅新增遥测测试的sys.modules回滚引发NumPy重复导入，正在修正测试隔离，生产遥测未据此放宽。所有失败报告保留。

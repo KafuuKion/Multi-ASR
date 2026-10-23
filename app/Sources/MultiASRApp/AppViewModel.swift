@@ -1518,6 +1518,42 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func flushForTermination() async -> Bool {
+        guard !isWorking, !isAligning, !isExporting else {
+            errorMessage = "文件任务尚未结束，已取消退出。请先取消当前任务或等待完成。"
+            return false
+        }
+        guard let documentID else {
+            guard segments.isEmpty else {
+                errorMessage = "当前正文尚未保存到媒体记录，已取消退出。请先保存或导出工程。"
+                return false
+            }
+            return true
+        }
+        guard let store else {
+            saveState = "保存失败"
+            errorMessage = "无法打开历史数据库，已取消退出。当前编辑仍保留，请恢复数据库访问后重试。"
+            return false
+        }
+        autosaveTask?.cancel()
+        revisionTask?.cancel()
+        saveState = "正在保存"
+        do {
+            let structure = try await projectStructureSnapshot()
+            try await store.replaceStructure(documentID: documentID, structure: structure)
+            if hasUserEdits, !segments.isEmpty {
+                let revision = try await store.createRevision(documentID: documentID, segments: segments, reason: "退出前保存")
+                revisions.insert(revision, at: 0)
+            }
+            saveState = "已保存"
+            return true
+        } catch {
+            saveState = "保存失败"
+            errorMessage = "退出前保存失败，已取消退出，当前编辑仍保留：\(error.localizedDescription)"
+            return false
+        }
+    }
+
     func saveWords(_ snapshot: [WordTiming]? = nil) async {
         guard let store, let documentID else { return }
         do {

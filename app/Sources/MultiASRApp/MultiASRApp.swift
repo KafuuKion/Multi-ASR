@@ -3,6 +3,17 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private lazy var terminationCoordinator = ApplicationTerminationCoordinator {
+        await AppRuntime.shared.prepareForTermination()
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        _ = sender.keyWindow?.makeFirstResponder(nil)
+        return terminationCoordinator.requestTermination { allowed in
+            sender.reply(toApplicationShouldTerminate: allowed)
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)

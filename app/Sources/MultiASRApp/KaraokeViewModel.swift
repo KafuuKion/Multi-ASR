@@ -657,6 +657,29 @@ final class KaraokeViewModel: ObservableObject {
         }
     }
 
+    func flushForTermination() async -> Bool {
+        guard !isOutputting else {
+            fileViewModel.errorMessage = "歌词输出仍在运行，已取消退出。请先取消当前任务或等待完成。"
+            return false
+        }
+        guard !project.lines.isEmpty || saveState == "保存中" || saveState == "保存失败" else { return true }
+        guard let store = fileViewModel.store, let documentID = fileViewModel.documentID else {
+            fileViewModel.errorMessage = "当前歌词尚未保存到媒体记录，已取消退出。请先导出歌词JSON，或关联媒体并保存后再退出。"
+            return false
+        }
+        saveTask?.cancel()
+        revisionTask?.cancel()
+        do {
+            try await store.saveKaraokeProject(documentID: documentID, project: project)
+            saveState = "已保存"
+            return true
+        } catch {
+            saveState = "保存失败"
+            fileViewModel.errorMessage = "退出前歌词保存失败，已取消退出，当前歌词仍保留：\(error.localizedDescription)"
+            return false
+        }
+    }
+
     private func refreshRevisions() async {
         guard let store = fileViewModel.store,
               let documentID = fileViewModel.documentID else { return }

@@ -208,6 +208,19 @@ actor TranscriptStore {
         }
     }
 
+    /// Invalidate only sentence boundaries. Replacing a previously read full
+    /// structure here could overwrite newer text, new paragraphs or word edits.
+    func markSentenceTimingsStale(documentID: String, paragraphID: String) throws -> [ProjectSentence] {
+        try transaction {
+            let update = try prepare("UPDATE sentences SET timing_state = CASE WHEN start_seconds IS NULL THEN 'unresolved' ELSE 'stale' END WHERE document_id = ? AND paragraph_id = ?")
+            defer { sqlite3_finalize(update) }
+            bind(documentID, to: update, at: 1)
+            bind(paragraphID, to: update, at: 2)
+            try stepDone(update)
+            return try loadProjectSentences(documentID: documentID).filter { $0.paragraphID == paragraphID }
+        }
+    }
+
     func updateParagraphTiming(
         documentID: String,
         paragraphID: String,

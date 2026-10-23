@@ -88,6 +88,13 @@ struct MenuBarPanelView: View {
                 Text(message).font(.caption).foregroundStyle(.orange)
                 Button("关闭提示") { realtime.dismissError() }
             }
+            if realtime.hasPendingArchive {
+                Text(realtime.pendingArchiveMessage).font(.caption).foregroundStyle(.orange)
+                Button(realtime.isRetryingArchive ? "正在保存" : "重试保存") {
+                    Task { await realtime.retryPendingArchive() }
+                }
+                .disabled(realtime.isRetryingArchive || realtime.isSessionActive)
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text("最近转录").font(.caption.bold())
                 Text(realtime.latestText.isEmpty ? "尚无实时转录文字" : realtime.latestText)

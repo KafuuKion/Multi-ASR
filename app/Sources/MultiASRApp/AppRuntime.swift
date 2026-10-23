@@ -44,6 +44,7 @@ final class AppRuntime: ObservableObject {
 
     @Published var selectedSection = WorkspaceSection.fileTranscription
     @Published private(set) var catalogDownloadingModelID: String?
+    @Published private(set) var isPreparingToTerminate = false
 
     private weak var mainWindow: NSWindow?
     private var openMainWindowAction: (() -> Void)?
@@ -108,6 +109,53 @@ final class AppRuntime: ObservableObject {
             self?.perform(action.commandEvent)
         }
         commandShortcuts.install()
+    }
+
+    func prepareForTermination() async -> Bool {
+        isPreparingToTerminate = true
+        defer { isPreparingToTerminate = false }
+        guard await realtimeViewModel.prepareForTermination() else {
+            showMainWindow(section: .realtime)
+            return false
+        }
+        if let reason = terminationBlockReason {
+            fileViewModel.errorMessage = reason
+            showMainWindow(section: karaokeViewModel.isOutputting ? .karaoke : .fileTranscription)
+            return false
+        }
+        guard await fileViewModel.flushForTermination(), await karaokeViewModel.flushForTermination() else {
+            showMainWindow(section: .fileTranscription)
+            return false
+        }
+        // A shortcut can arrive while awaiting SQLite. Never quit if it started
+        // another task after the first check.
+        if let reason = terminationBlockReason {
+            fileViewModel.errorMessage = reason
+            showMainWindow()
+            return false
+        }
+        return true
+    }
+
+    private var terminationBlockReason: String? {
+        if karaokeViewModel.isOutputting { return "歌词导出或成片仍在运行，已取消退出。请先取消当前任务或等待完成，再退出应用。" }
+        if fileViewModel.isWorking || fileViewModel.isAligning || fileViewModel.isExporting {
+            return "文件转录、对齐或导出仍在运行，已取消退出。请先取消当前任务或等待完成，再退出应用。"
+        }
+        if let task = modelTasks.activeTask {
+            let name: String
+            switch task {
+            case .fileTranscription: name = "文件转录"
+            case .alignment: name = "字词对齐"
+            case .realtime: name = "实时转录"
+            case .modelDownload: name = "模型下载"
+            case .modelDelete: name = "模型删除"
+            case .recordingConversion: name = "录音转换"
+            case .playbackPreparation: name = "兼容播放准备"
+            }
+            return "\(name)仍在运行，已取消退出。请先取消当前任务或等待完成，再退出应用。"
+        }
+        return nil
     }
 
     func registerMainWindowOpener(_ action: @escaping () -> Void) {
@@ -211,6 +259,7 @@ final class AppRuntime: ObservableObject {
     }
 
     private func toggleRealtimeFromShortcut() {
+        guard !isPreparingToTerminate else { return }
         if realtimeViewModel.isSessionActive {
             realtimeViewModel.stop()
             return

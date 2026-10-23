@@ -206,6 +206,7 @@ struct ContentView: View {
         .onReceive(runtime.commandEvents) { command in
             handleApplicationCommand(command)
         }
+        .disabled(runtime.isPreparingToTerminate)
         .alert(
             "无法完成操作",
             isPresented: Binding(

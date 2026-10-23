@@ -1,0 +1,42 @@
+data/results/package-acceptance-20261023.json
+  s_ac3ce0cb4aa87b::t_b16b0909a70158 11-60
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_426c77fba40d86 18
+app/Sources/MultiASRApp/KaraokeWorkspaceView.swift
+  s_ac3ce0cb4aa87b::t_abdd0152d16d98 6-17,26-27,69-70,75-79,119-123,142,156,198,202,239
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_d8fc943e1d85df 501-507
+data/results/native-acceptance-20261023.json
+  s_ac3ce0cb4aa87b::t_486c853f238639 31,90-100,104,124-158
+  s_ac3ce0cb4aa87b::t_044fd2a897aeda 1-30,32-49,101-103,107,159
+  s_ac3ce0cb4aa87b::t_8450a61e2bc7e4 50-89,105-106,108-123
+app/Sources/MultiASRApp/ProjectDocument.swift
+  s_ac3ce0cb4aa87b::t_716b9ad1d38ad5 206-244,258-259,262-263,267,281-282,284,295
+app/Sources/MultiASRApp/TranscriptImport.swift
+  s_ac3ce0cb4aa87b::t_716b9ad1d38ad5 34-39
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_95040ef720c0ed 127-136
+app/Tests/MultiASRAppTests/CLIProjectInterchangeTests.swift
+  s_ac3ce0cb4aa87b::t_e97386ce95d990 7-42
+app/Tests/MultiASRAppTests/TranscriptImportTests.swift
+  s_ac3ce0cb4aa87b::t_e97386ce95d990 60-62,64-69,72-90,93-112
+  s_ac3ce0cb4aa87b::t_03513955bd9e8a 63,70-71,91-92
+data/fixtures/native-ui-20261023.srt
+  s_ac3ce0cb4aa87b::t_8510aa61ffecaf 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "a1b906193915aa0c1905c4380ba57adeee8e55cf",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

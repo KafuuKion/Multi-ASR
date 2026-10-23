@@ -123,8 +123,12 @@ final class AppRuntime: ObservableObject {
             showMainWindow(section: karaokeViewModel.isOutputting ? .karaoke : .fileTranscription)
             return false
         }
-        guard await fileViewModel.flushForTermination(), await karaokeViewModel.flushForTermination() else {
+        guard await fileViewModel.flushForTermination() else {
             showMainWindow(section: .fileTranscription)
+            return false
+        }
+        guard await karaokeViewModel.flushForTermination() else {
+            showMainWindow(section: .karaoke)
             return false
         }
         // A shortcut can arrive while awaiting SQLite. Never quit if it started

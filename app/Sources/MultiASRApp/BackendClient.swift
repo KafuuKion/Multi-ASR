@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 enum JSONValue: Decodable, Sendable {
@@ -131,6 +132,7 @@ enum BackendClientError: LocalizedError, Sendable {
     case configurationMissing
     case invalidJSON(String)
     case processFailed(Int32, String)
+    case metadataTimeout(String)
 
     var errorDescription: String? {
         switch self {
@@ -140,6 +142,13 @@ enum BackendClientError: LocalizedError, Sendable {
             return "后端返回了无法解析的数据：\(line)"
         case let .processFailed(status, diagnostic):
             return diagnostic.isEmpty ? "后端进程退出，状态码 \(status)。" : diagnostic
+        case let .metadataTimeout(command):
+            let operation = switch command {
+            case "doctor": "运行环境"
+            case "model.list": "模型目录"
+            default: "媒体信息"
+            }
+            return "读取\(operation)时后端启动或读取超时。请检查是否有系统提示，然后重试。"
         }
     }
 }
@@ -150,6 +159,9 @@ final class BackendProcessHandle: @unchecked Sendable {
     private var cancellationRequested = false
     private var hasFinished = false
     private var exitWaiters: [CheckedContinuation<Void, Never>] = []
+    private var metadataTimeoutCommand: String?
+    private var metadataDeadline: DispatchWorkItem?
+    private var metadataKill: DispatchWorkItem?
 
     func attach(_ process: Process) {
         lock.lock()
@@ -165,6 +177,10 @@ final class BackendProcessHandle: @unchecked Sendable {
 
     func detach() {
         lock.lock()
+        metadataDeadline?.cancel()
+        metadataKill?.cancel()
+        metadataDeadline = nil
+        metadataKill = nil
         process = nil
         hasFinished = true
         let waiters = exitWaiters
@@ -188,7 +204,12 @@ final class BackendProcessHandle: @unchecked Sendable {
 
     func cancel() {
         lock.lock()
-        cancellationRequested = true
+        // Cleanup after a deadline must not turn that failure into a user cancellation.
+        if metadataTimeoutCommand == nil {
+            cancellationRequested = true
+            metadataDeadline?.cancel()
+            metadataDeadline = nil
+        }
         let runningProcess = process
         lock.unlock()
         if let runningProcess {
@@ -202,6 +223,59 @@ final class BackendProcessHandle: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return cancellationRequested
+    }
+
+    var timedOutMetadataCommand: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return metadataTimeoutCommand
+    }
+
+    func scheduleMetadataTimeout(
+        for process: Process,
+        command: String,
+        after timeout: TimeInterval,
+        terminationGrace: TimeInterval
+    ) {
+        let deadline = DispatchWorkItem { [weak self, weak process] in
+            guard let self, let process else { return }
+            self.expireMetadata(process, command: command, terminationGrace: terminationGrace)
+        }
+        lock.lock()
+        guard !hasFinished, self.process === process, !cancellationRequested else {
+            lock.unlock()
+            return
+        }
+        metadataDeadline = deadline
+        lock.unlock()
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: deadline)
+    }
+
+    private func expireMetadata(_ process: Process, command: String, terminationGrace: TimeInterval) {
+        lock.lock()
+        guard !hasFinished, self.process === process, !cancellationRequested,
+              metadataTimeoutCommand == nil, process.isRunning else {
+            lock.unlock()
+            return
+        }
+        metadataTimeoutCommand = command
+        let escalation = DispatchWorkItem { [weak self, weak process] in
+            guard let self, let process else { return }
+            self.killTimedOutMetadataIfStillRunning(process)
+        }
+        metadataKill = escalation
+        // Check ownership and signal on the same lock boundary as detach/cancel.
+        process.terminate()
+        lock.unlock()
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + terminationGrace, execute: escalation)
+    }
+
+    private func killTimedOutMetadataIfStillRunning(_ process: Process) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !hasFinished, self.process === process,
+              metadataTimeoutCommand != nil, process.isRunning else { return }
+        _ = Darwin.kill(process.processIdentifier, SIGKILL)
     }
 }
 
@@ -228,13 +302,22 @@ struct BackendInvocation: Sendable {
 
 struct BackendClient: Sendable {
     let configuration: BackendConfiguration
+    private let metadataTimeoutSeconds: TimeInterval
+    private let metadataTerminationGraceSeconds: TimeInterval
+    private static let metadataCommands: Set<String> = ["doctor", "model.list", "file.probe"]
 
-    init(configuration: BackendConfiguration) {
+    init(
+        configuration: BackendConfiguration,
+        metadataTimeoutSeconds: TimeInterval = 15,
+        metadataTerminationGraceSeconds: TimeInterval = 0.5
+    ) {
         self.configuration = configuration
+        self.metadataTimeoutSeconds = metadataTimeoutSeconds.isFinite && metadataTimeoutSeconds > 0 ? metadataTimeoutSeconds : 15
+        self.metadataTerminationGraceSeconds = metadataTerminationGraceSeconds.isFinite && metadataTerminationGraceSeconds > 0 ? metadataTerminationGraceSeconds : 0.5
     }
 
     init() throws {
-        configuration = try .discover()
+        self.init(configuration: try .discover())
     }
 
     func events(arguments: [String]) -> AsyncThrowingStream<BackendMessage, Error> {
@@ -245,6 +328,8 @@ struct BackendClient: Sendable {
         let processHandle = BackendProcessHandle()
         let configuration = configuration
         let command = arguments.first
+        let metadataTimeoutSeconds = metadataTimeoutSeconds
+        let metadataTerminationGraceSeconds = metadataTerminationGraceSeconds
         let stream = AsyncThrowingStream<BackendMessage, Error> { continuation in
             continuation.onTermination = { termination in
                 if case .cancelled = termination {
@@ -271,6 +356,14 @@ struct BackendClient: Sendable {
                     try process.run()
                     processLaunched = true
                     processHandle.attach(process)
+                    if let command, Self.metadataCommands.contains(command) {
+                        processHandle.scheduleMetadataTimeout(
+                            for: process,
+                            command: command,
+                            after: metadataTimeoutSeconds,
+                            terminationGrace: metadataTerminationGraceSeconds
+                        )
+                    }
                     diagnosticTask = Task.detached {
                         stderr.fileHandleForReading.readDataToEndOfFile()
                     }
@@ -307,12 +400,16 @@ struct BackendClient: Sendable {
 
                     process.waitUntilExit()
                     let diagnosticData = await diagnosticTask?.value ?? Data()
+                    if let command = processHandle.timedOutMetadataCommand {
+                        throw BackendClientError.metadataTimeout(command)
+                    }
                     if processHandle.wasCancellationRequested, !receivedCancellation {
+                        let isKaraokeCommand = command == "karaoke.export" || command == "karaoke.render"
                         continuation.yield(
                             BackendMessage(
                                 values: [
                                     "protocolVersion": .number(1),
-                                    "event": .string(command == "karaoke.render" ? "karaoke.canceled" : "transcription.canceled"),
+                                    "event": .string(isKaraokeCommand ? "karaoke.canceled" : "transcription.canceled"),
                                     "reason": .string("user"),
                                 ]
                             )
@@ -337,7 +434,13 @@ struct BackendClient: Sendable {
                         await stdoutDrain.value
                         _ = await diagnosticTask?.value
                     }
-                    continuation.finish(throwing: error)
+                    let reportedError: Error
+                    if let command = processHandle.timedOutMetadataCommand {
+                        reportedError = BackendClientError.metadataTimeout(command)
+                    } else {
+                        reportedError = error
+                    }
+                    continuation.finish(throwing: reportedError)
                 }
             }
         }

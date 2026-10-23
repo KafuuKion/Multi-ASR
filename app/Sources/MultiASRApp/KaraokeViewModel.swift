@@ -2,6 +2,7 @@ import Foundation
 
 @MainActor
 final class KaraokeViewModel: ObservableObject {
+    typealias OutputEventSource = @MainActor ([String]) -> AsyncThrowingStream<BackendMessage, Error>
     @Published var project = KaraokeProject.empty
     @Published var selectedLineID: String?
     @Published var selectedUnitID: String?
@@ -13,18 +14,26 @@ final class KaraokeViewModel: ObservableObject {
     private unowned let fileViewModel: AppViewModel
     private let undoManager: UndoManager
     private let backend: BackendClient?
+    private let outputEventSource: OutputEventSource?
     private var saveTask: Task<Void, Never>?
     private var revisionTask: Task<Void, Never>?
     private var outputInvocation: BackendInvocation?
     private var hasPendingMediaAttachment = false
+    private var exportedJSONSnapshot: KaraokeProject?
 
     init(
         fileViewModel: AppViewModel,
-        undoManager: UndoManager = UndoManager()
+        undoManager: UndoManager = UndoManager(),
+        outputEventSource: OutputEventSource? = nil
     ) {
         self.fileViewModel = fileViewModel
         self.undoManager = undoManager
-        backend = try? BackendClient()
+        self.outputEventSource = outputEventSource
+        if outputEventSource == nil {
+            backend = try? BackendClient()
+        } else {
+            backend = nil
+        }
     }
 
     var selectedLine: KaraokeLine? {
@@ -56,12 +65,14 @@ final class KaraokeViewModel: ObservableObject {
         saveState = "尚无歌词"
         outputState = "尚未导出"
         hasPendingMediaAttachment = false
+        exportedJSONSnapshot = nil
     }
 
     func load(project: KaraokeProject?) async {
         saveTask?.cancel()
         revisionTask?.cancel()
         self.project = project ?? .empty
+        exportedJSONSnapshot = nil
         selectedLineID = self.project.lines.first?.id
         selectedUnitID = selectedLineID.flatMap { self.project.units(for: $0).first?.id }
         saveState = self.project.lines.isEmpty ? "尚无歌词" : "工程已载入"
@@ -522,12 +533,15 @@ final class KaraokeViewModel: ObservableObject {
     }
 
     func export(to url: URL, format: String, overwrite: Bool) {
+        guard !isOutputting else { return }
+        let snapshot = project
         runBackendOutput(
-            arguments: ["karaoke.export", temporaryInputPath, "--format", format, "--output", url.path]
+            arguments: ["karaoke.export", temporaryInputPath(for: snapshot), "--format", format, "--output", url.path]
                 + (overwrite ? ["--overwrite"] : []),
             successEvent: "karaoke.export.result",
             workingLabel: "正在导出歌词",
-            successLabel: "歌词已导出"
+            successLabel: "歌词已导出",
+            completeJSONSnapshot: format == "json" ? snapshot : nil
         )
     }
 
@@ -537,13 +551,14 @@ final class KaraokeViewModel: ObservableObject {
     }
 
     func renderVideo(to url: URL, overwrite: Bool) {
+        guard !isOutputting else { return }
         guard let mediaURL = fileViewModel.importedURL else {
             fileViewModel.errorMessage = "请先导入带画面的视频。"
             return
         }
         runBackendOutput(
             arguments: [
-                "karaoke.render", temporaryInputPath,
+                "karaoke.render", temporaryInputPath(for: project),
                 "--media", mediaURL.path,
                 "--output", url.path,
             ] + (overwrite ? ["--overwrite"] : []),
@@ -554,13 +569,13 @@ final class KaraokeViewModel: ObservableObject {
         )
     }
 
-    private var temporaryInputPath: String {
+    private func temporaryInputPath(for snapshot: KaraokeProject) -> String {
         let url = FileManager.default.temporaryDirectory
             .appending(path: "multi-asr-karaoke-\(UUID().uuidString).json")
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try encoder.encode(project).write(to: url, options: .atomic)
+            try encoder.encode(snapshot).write(to: url, options: .atomic)
             return url.path
         } catch {
             fileViewModel.errorMessage = "无法准备歌词导出：\(error.localizedDescription)"
@@ -573,10 +588,11 @@ final class KaraokeViewModel: ObservableObject {
         successEvent: String,
         workingLabel: String,
         successLabel: String,
-        securityScopedURL: URL? = nil
+        securityScopedURL: URL? = nil,
+        completeJSONSnapshot: KaraokeProject? = nil
     ) {
-        guard let backend, arguments.count > 1, !arguments[1].isEmpty else {
-            if self.backend == nil { fileViewModel.errorMessage = "本地后端不可用。" }
+        guard backend != nil || outputEventSource != nil, arguments.count > 1, !arguments[1].isEmpty else {
+            if backend == nil, outputEventSource == nil { fileViewModel.errorMessage = "本地后端不可用。" }
             return
         }
         isOutputting = true
@@ -592,17 +608,30 @@ final class KaraokeViewModel: ObservableObject {
             defer { if accessed { securityScopedURL?.stopAccessingSecurityScopedResource() } }
             do {
                 var completed = false
-                let invocation = backend.start(arguments: arguments)
+                var wasCanceled = false
+                var receivedFailure = false
+                let invocation = outputEventSource == nil ? backend?.start(arguments: arguments) : nil
                 outputInvocation = invocation
-                for try await message in invocation.events {
+                guard let events = outputEventSource?(arguments) ?? invocation?.events else { return }
+                for try await message in events {
                     if message.event == successEvent {
                         completed = true
                         outputState = successLabel
                     } else if message.event == "karaoke.canceled" {
                         completed = true
+                        wasCanceled = true
                         outputState = "已取消"
-                    } else if message.event == "karaoke.error" {
+                    } else if message.event.hasSuffix(".error") {
+                        receivedFailure = true
                         fileViewModel.errorMessage = message.errorMessage ?? "歌词输出失败。"
+                    }
+                }
+                await invocation?.waitUntilExit()
+                if completed, !wasCanceled, !receivedFailure, let completeJSONSnapshot {
+                    // The backend exported this input, not any edits made while it was running.
+                    exportedJSONSnapshot = completeJSONSnapshot
+                    if fileViewModel.documentID == nil, project == completeJSONSnapshot {
+                        saveState = "歌词JSON已保存"
                     }
                 }
                 if !completed, fileViewModel.errorMessage == nil {
@@ -662,7 +691,8 @@ final class KaraokeViewModel: ObservableObject {
             fileViewModel.errorMessage = "歌词输出仍在运行，已取消退出。请先取消当前任务或等待完成。"
             return false
         }
-        guard !project.lines.isEmpty || saveState == "保存中" || saveState == "保存失败" else { return true }
+        guard project != .empty || saveState == "保存中" || saveState == "保存失败" else { return true }
+        if fileViewModel.documentID == nil, exportedJSONSnapshot == project { return true }
         guard let store = fileViewModel.store, let documentID = fileViewModel.documentID else {
             fileViewModel.errorMessage = "当前歌词尚未保存到媒体记录，已取消退出。请先导出歌词JSON，或关联媒体并保存后再退出。"
             return false

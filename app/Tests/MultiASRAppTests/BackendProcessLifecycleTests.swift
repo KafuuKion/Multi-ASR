@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import XCTest
 @testable import MultiASRApp
@@ -59,8 +60,146 @@ private struct BackendLifecycleFixture {
     }
 }
 
+private struct MetadataProcessFixture {
+    let root: URL
+    let client: BackendClient
+
+    init(delay: Double? = nil, ignoreTermination: Bool = false, timeout: Double = 0.05, grace: Double = 0.05) throws {
+        root = FileManager.default.temporaryDirectory.appending(path: "multi-asr-metadata-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let executable = root.appending(path: "fake-python")
+        let pidPath = root.appending(path: "pid").path.replacingOccurrences(of: "'", with: "'\\''")
+        let behavior = delay.map { "exec /bin/sleep \($0)" } ?? #"printf '{"event":"%s.result"}\n' "$3""#
+        let script = """
+        #!/bin/sh
+        \(ignoreTermination ? "trap '' TERM" : "")
+        printf '%s\\n' "$$" > '\(pidPath)'
+        \(behavior)
+        """
+        try Data(script.utf8).write(to: executable)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
+        client = BackendClient(
+            configuration: BackendConfiguration(projectRoot: root, pythonURL: executable, pythonPath: root.path),
+            metadataTimeoutSeconds: timeout,
+            metadataTerminationGraceSeconds: grace
+        )
+    }
+
+    func processID() throws -> Int32 {
+        let value = try String(contentsOf: root.appending(path: "pid"), encoding: .utf8)
+        return try XCTUnwrap(Int32(value.trimmingCharacters(in: .whitespacesAndNewlines)))
+    }
+}
+
 @MainActor
 final class BackendProcessLifecycleTests: XCTestCase {
+    func testMetadataCommandsTimeoutWithoutReportingUserCancellation() async throws {
+        for command in ["doctor", "model.list", "file.probe"] {
+            let fixture = try MetadataProcessFixture(delay: 2)
+            let invocation = fixture.client.start(arguments: [command])
+            var eventNames: [String] = []
+            do {
+                for try await event in invocation.events { eventNames.append(event.event) }
+                XCTFail("\(command) must time out")
+            } catch BackendClientError.metadataTimeout(let timedOutCommand) {
+                XCTAssertEqual(timedOutCommand, command)
+            }
+            await invocation.waitUntilExit()
+            XCTAssertFalse(eventNames.contains(where: { $0.hasSuffix(".canceled") }))
+        }
+    }
+
+    func testFastMetadataCommandsCompleteAndCancelTheirWatchdogs() async throws {
+        let fixture = try MetadataProcessFixture(timeout: 1)
+        for command in ["doctor", "model.list", "file.probe"] {
+            let invocation = fixture.client.start(arguments: [command])
+            var eventNames: [String] = []
+            for try await event in invocation.events { eventNames.append(event.event) }
+            await invocation.waitUntilExit()
+            XCTAssertEqual(eventNames, ["\(command).result"])
+        }
+        try await Task.sleep(for: .milliseconds(1100))
+    }
+
+    func testMetadataTimeoutWaitsForKillGraceAndLeavesAnotherInvocationRunning() async throws {
+        let companionFixture = try MetadataProcessFixture(delay: 10, timeout: 0.01)
+        let companion = companionFixture.client.start(arguments: ["transcription.start"])
+        defer { companion.cancel() }
+        try await waitUntil { FileManager.default.fileExists(atPath: companionFixture.root.appending(path: "pid").path) }
+        let companionPID = try companionFixture.processID()
+
+        // Start the ignored-TERM child before arming this focused grace-period check.
+        // Separate end-to-end tests cover deadlines that expire before the child is ready.
+        let fixture = try MetadataProcessFixture(delay: 10, ignoreTermination: true)
+        let process = Process()
+        process.executableURL = fixture.root.appending(path: "fake-python")
+        let handle = BackendProcessHandle()
+        try process.run()
+        handle.attach(process)
+        let reap = Task.detached {
+            process.waitUntilExit()
+            handle.detach()
+        }
+        try await waitUntil { FileManager.default.fileExists(atPath: fixture.root.appending(path: "pid").path) }
+        let started = Date()
+        handle.scheduleMetadataTimeout(for: process, command: "file.probe", after: 0.05, terminationGrace: 0.15)
+        await handle.waitUntilExit()
+        await reap.value
+        XCTAssertEqual(handle.timedOutMetadataCommand, "file.probe")
+        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), 0.18, "waitUntilExit must include the TERM grace and actual exit")
+        XCTAssertFalse(isProcessRunning(try fixture.processID()))
+        XCTAssertTrue(isProcessRunning(companionPID), "A metadata deadline must not terminate another invocation")
+        companion.cancel()
+        await companion.waitUntilExit()
+    }
+
+    func testLongRunningTasksDoNotReceiveMetadataDeadline() async throws {
+        let fixture = try MetadataProcessFixture(delay: 0.12, timeout: 0.01, grace: 0.01)
+        for command in ["waveform.extract", "transcription.start", "alignment.start", "model.download"] {
+            let invocation = fixture.client.start(arguments: [command])
+            for try await _ in invocation.events {}
+            await invocation.waitUntilExit()
+        }
+        let realtime = fixture.client.startInteractive(arguments: ["realtime.start"])
+        for try await _ in realtime.events {}
+        await realtime.waitUntilExit()
+    }
+
+    func testUserCanceledMetadataRemainsAUserCancellation() async throws {
+        let fixture = try MetadataProcessFixture(delay: 10, timeout: 15)
+        let invocation = fixture.client.start(arguments: ["model.list"])
+        try await waitUntil { FileManager.default.fileExists(atPath: fixture.root.appending(path: "pid").path) }
+        invocation.cancel()
+        var cancellationReason: String?
+        for try await event in invocation.events {
+            if event.event.hasSuffix(".canceled") { cancellationReason = event["reason"]?.stringValue }
+        }
+        await invocation.waitUntilExit()
+        XCTAssertEqual(cancellationReason, "user")
+    }
+
+    func testKaraokeCommandsCanceledBeforeAnyBackendEventUseKaraokeCancellation() async throws {
+        for command in ["karaoke.export", "karaoke.render"] {
+            let fixture = try MetadataProcessFixture(delay: 2)
+            let invocation = fixture.client.start(arguments: [command])
+            // Cancel immediately, including when the invocation has not attached its Process yet.
+            invocation.cancel()
+            var eventNames: [String] = []
+            var reason: String?
+            for try await event in invocation.events {
+                eventNames.append(event.event)
+                reason = event["reason"]?.stringValue
+            }
+            await invocation.waitUntilExit()
+            XCTAssertEqual(eventNames, ["karaoke.canceled"], command)
+            XCTAssertEqual(reason, "user", command)
+            // A canceled child can exit before its shell body gets as far as writing this marker.
+            if FileManager.default.fileExists(atPath: fixture.root.appending(path: "pid").path) {
+                XCTAssertFalse(isProcessRunning(try fixture.processID()), command)
+            }
+        }
+    }
+
     func testMalformedJSONTerminatesRegularProcessBeforeFinishingStream() async throws {
         let fixture = try BackendLifecycleFixture(firstEvent: "not-json")
         let invocation = fixture.client.start(arguments: ["transcription.start"])
@@ -143,6 +282,10 @@ final class BackendProcessLifecycleTests: XCTestCase {
             guard Date() < deadline else { throw WaitError.timedOut }
             try await Task.sleep(for: .milliseconds(10))
         }
+    }
+
+    private func isProcessRunning(_ pid: Int32) -> Bool {
+        Darwin.kill(pid, 0) == 0 || errno == EPERM
     }
 
     private enum WaitError: Error { case timedOut }

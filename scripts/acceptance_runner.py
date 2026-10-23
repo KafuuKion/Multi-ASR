@@ -10,7 +10,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 @dataclass(frozen=True)
@@ -24,11 +24,11 @@ class ProcessIdentity:
         return other is not None and (self.pid, self.pgid, self.started) == (other.pid, other.pgid, other.started)
 
 
-def process_snapshot() -> dict[int, ProcessIdentity]:
+def process_snapshot(timeout: float = 3) -> dict[int, ProcessIdentity]:
     """Read only process metadata; zombies have already stopped executing."""
     completed = subprocess.run(
         ["/bin/ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart="],
-        capture_output=True, text=True, check=True, timeout=3,
+        capture_output=True, text=True, check=True, timeout=timeout,
     )
     result = {}
     for line in completed.stdout.splitlines():
@@ -50,8 +50,9 @@ class CommandProcessTree:
     after checking their start identity again, never an entire shared group.
     """
 
-    def __init__(self, process: subprocess.Popen[str]) -> None:
+    def __init__(self, process: subprocess.Popen[str], *, snapshot_reader: Callable[[], dict[int, ProcessIdentity]] | None = None) -> None:
         self.process = process
+        self.snapshot_reader = snapshot_reader
         self.identities: dict[int, ProcessIdentity] = {}
         self.tracking_errors: list[str] = []
         self.term_pids: list[int] = []
@@ -59,7 +60,7 @@ class CommandProcessTree:
 
     def capture(self) -> dict[int, ProcessIdentity]:
         try:
-            snapshot = process_snapshot()
+            snapshot = (self.snapshot_reader or process_snapshot)()
         except (OSError, subprocess.SubprocessError) as error:
             if not self.tracking_errors:
                 self.tracking_errors.append(str(error))

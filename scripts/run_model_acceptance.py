@@ -2,7 +2,7 @@
 """Explicit, serial model download or short English process-smoke acceptance.
 
 Examples: --stage download-low-memory; --stage file-low-memory;
---stage stream-low-memory. No default stage, all-mode, microphone, model
+--stage stream-low-memory; --stage cancel-low-memory. No default stage, all-mode, microphone, model
 activation, quantization, package installation, or implicit model download.
 """
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from dataclasses import asdict
 import datetime
 import fcntl
 import hashlib
@@ -25,7 +26,7 @@ import time
 import unicodedata
 import uuid
 
-from acceptance_runner import CommandProcessTree, atomic_report, run_command, source_snapshot
+from acceptance_runner import CommandProcessTree, atomic_report, process_snapshot, run_command, source_snapshot
 
 ROOT = Path(__file__).resolve().parent.parent
 PYTHON = ROOT / "backend/.venv/bin/python"
@@ -36,8 +37,9 @@ MODEL_IDS = {
     "low-memory": "qwen3-asr-0.6b-8bit", "high-accuracy": "qwen3-asr-1.7b-8bit",
 }
 STAGES = ("download-base", "download-aligner", "download-low-memory", "download-high-accuracy",
-          "file-base", "file-low-memory", "file-high-accuracy", "align", "stream-low-memory", "stream-high-accuracy")
+          "file-base", "file-low-memory", "file-high-accuracy", "align", "stream-low-memory", "stream-high-accuracy", "cancel-low-memory")
 MAX_SMALL_FILE = 5_000_000
+CANCEL_TIMEOUT = 30
 
 
 class AcceptanceFailure(RuntimeError):
@@ -73,6 +75,7 @@ def read_events(path: Path) -> list[dict]:
 class Acceptance:
     def __init__(self, args: argparse.Namespace) -> None:
         self.args = args
+        self.stage_started = time.monotonic()
         self.download = args.stage.startswith("download-")
         role = "aligner" if args.stage == "align" else args.stage.split("-", 1)[1]
         self.model_id = MODEL_IDS[role]
@@ -109,6 +112,10 @@ class Acceptance:
                       "RSSMeasurement": "macOS /usr/bin/time -l for the supervised command and waited children; not total machine memory or a dedicated GPU-memory measurement"},
             "commands": [], "checks": [],
         }
+        if args.stage == "cancel-low-memory":
+            self.report["scope"].update({"inferenceTimeoutSeconds": CANCEL_TIMEOUT,
+                                         "cancellationStageTimeoutSeconds": CANCEL_TIMEOUT,
+                                         "RSSMeasurement": "Not collected for cancellation: the command directly owns the backend supervisor, without a time wrapper."})
         self.save()
 
     def save(self) -> None:
@@ -233,6 +240,169 @@ class Acceptance:
         self.save()
         return events
 
+    def cancel_model(self) -> None:
+        """Cancel the real supervisor after model loading, before helper cleanup."""
+        deadline = self.stage_started + CANCEL_TIMEOUT
+        stdout, stderr = self.evidence / "backend.stdout.jsonl", self.evidence / "backend.stderr.txt"
+        command = [str(PYTHON), "-m", "multi_asr_backend", "transcription.start", str(SAMPLE),
+                   "--model-id", self.model_id, "--language", "English", "--chunk-seconds", "20"]
+        result = {"name": "cancel actual backend supervisor", "command": command, "timeoutSeconds": CANCEL_TIMEOUT,
+                  "status": "running", "stdoutPath": str(stdout), "stderrPath": str(stderr), "rawEvents": [], "eventObservations": [],
+                  "triggerCondition": "transcription.started for the selected model, followed by the same task's transcription.progress stage=chunk_started, with a live recorded worker",
+                  "triggerMeaning": "Model loading and chunk preparation completed; chunk processing has started. This does not establish first-token generation.",
+                  "startedAt": now(), "stageElapsedBeforeCommandSeconds": round(time.monotonic() - self.stage_started, 3)}
+        self.report["commands"].append(result)
+        self.save()
+        process = tree = None
+        signal_sent = False
+        interrupted = False
+        failure = None
+        task_id = None
+        trigger = None
+        pre_cleanup = None
+
+        def snapshot_reader():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Cancellation stage reached its 30-second deadline.")
+            return process_snapshot(timeout=min(0.5, remaining))
+
+        def elapsed() -> float:
+            return round(time.monotonic() - self.stage_started, 3)
+
+        def live(snapshot):
+            return [identity for pid, identity in tree.identities.items() if identity.matches(snapshot.get(pid))]
+
+        def record_exit_before_cleanup() -> None:
+            nonlocal pre_cleanup
+            snapshot = tree.capture()
+            descendants = [identity for identity in tree.identities.values() if identity.pid != process.pid]
+            remaining = [identity for identity in live(snapshot) if identity.pid != process.pid]
+            pre_cleanup = {"checkedAt": now(), "elapsedSeconds": elapsed(), "supervisorExitCode": process.poll(),
+                           "recordedDescendants": [asdict(identity) for identity in descendants],
+                           "liveDescendants": [asdict(identity) for identity in remaining],
+                           "trackingErrors": list(tree.tracking_errors),
+                           "allRecordedDescendantsStopped": bool(descendants) and not remaining and not tree.tracking_errors}
+            result["beforeHelperCleanup"] = pre_cleanup
+            # Persist the production outcome before any fallback signal is sent.
+            self.save()
+
+        with stdout.open("xb") as output_stream, stderr.open("xb") as error_stream:
+            try:
+                if deadline - time.monotonic() <= 3:
+                    raise AcceptanceFailure("Insufficient cancellation-stage budget after preflight")
+                process = subprocess.Popen(command, cwd=ROOT, env=self.env, stdin=subprocess.DEVNULL,
+                                           stdout=output_stream, stderr=error_stream, start_new_session=True)
+                tree = CommandProcessTree(process, snapshot_reader=snapshot_reader)
+                result["supervisorPID"] = process.pid
+                offset, pending = 0, b""
+                # Reserve three seconds for identity-checked cleanup within the same deadline.
+                while time.monotonic() < deadline - 3:
+                    snapshot = tree.capture()
+                    with stdout.open("rb") as reader:
+                        reader.seek(offset)
+                        chunk = reader.read(MAX_SMALL_FILE + 1)
+                    offset += len(chunk)
+                    pending += chunk
+                    lines = pending.split(b"\n")
+                    pending = lines.pop()
+                    for line in lines:
+                        try:
+                            item = json.loads(line)
+                        except ValueError:
+                            continue
+                        if not isinstance(item, dict) or not isinstance(item.get("event"), str):
+                            continue
+                        result["rawEvents"].append(item)
+                        result["eventObservations"].append({"index": len(result["rawEvents"]) - 1, "observedAt": now(), "elapsedSeconds": elapsed()})
+                        if item["event"] == "transcription.started" and item.get("modelId") == self.model_id:
+                            task_id = item.get("taskId")
+                        if task_id and item.get("taskId") == task_id and item["event"] == "transcription.progress" and item.get("stage") == "chunk_started":
+                            trigger = item
+                    terminal_seen = any(item["event"] in {"transcription.complete", "transcription.error", "transcription.canceled"}
+                                        or (item["event"] == "transcription.progress" and item.get("stage") in {"chunk_completed", "completed"})
+                                        for item in result["rawEvents"])
+                    if trigger is not None and not signal_sent and not terminal_seen:
+                        supervisor = tree.identities.get(process.pid)
+                        workers = [identity for identity in live(snapshot) if identity.ppid == process.pid]
+                        if supervisor is not None and supervisor.matches(snapshot.get(process.pid)) and workers and not tree.tracking_errors and process.poll() is None:
+                            result["cancelSignal"] = {"signal": "SIGTERM", "target": "actual backend supervisor", "supervisor": asdict(supervisor),
+                                                      "recordedWorkers": [asdict(identity) for identity in workers], "triggerEvent": trigger,
+                                                      "requestedAt": now(), "elapsedSeconds": elapsed()}
+                            tree.signal_recorded([supervisor], signal.SIGTERM)
+                            signal_sent = process.pid in tree.term_pids
+                            result["cancelSignal"]["sent"] = signal_sent
+                            self.save()
+                    if process.poll() is not None:
+                        record_exit_before_cleanup()
+                        break
+                    if max(stdout.stat().st_size, stderr.stat().st_size) > MAX_SMALL_FILE:
+                        failure = "Output exceeded the bounded evidence limit"
+                        break
+                    if terminal_seen and not signal_sent:
+                        failure = "The task finished before a safe cancellation trigger was observed"
+                        break
+                    try:
+                        process.wait(timeout=min(0.025, max(0, deadline - 3 - time.monotonic())))
+                    except subprocess.TimeoutExpired:
+                        pass
+                else:
+                    failure = "Cancellation did not finish before the cleanup reserve of the 30-second stage deadline"
+            except KeyboardInterrupt:
+                interrupted = True
+            except Exception as exc:
+                failure = f"{type(exc).__name__}: {exc}"
+            finally:
+                if tree is not None:
+                    if pre_cleanup is None and process.poll() is not None:
+                        record_exit_before_cleanup()
+                    snapshot = tree.capture()
+                    survivors = live(snapshot)
+                    fallback = {"attempted": bool(survivors), "startedAt": now(), "elapsedSeconds": elapsed(), "terminatedPIDs": [], "killedPIDs": []}
+                    result["helperCleanup"] = fallback
+                    if survivors:
+                        term_count, kill_count = len(tree.term_pids), len(tree.kill_pids)
+                        tree.signal_recorded(survivors, signal.SIGTERM)
+                        until = min(deadline - 0.5, time.monotonic() + 0.3)
+                        while time.monotonic() < until:
+                            if not live(tree.capture()):
+                                break
+                            time.sleep(min(0.025, max(0, until - time.monotonic())))
+                        survivors = live(tree.capture())
+                        if survivors:
+                            tree.signal_recorded(survivors, signal.SIGKILL)
+                        fallback["terminatedPIDs"], fallback["killedPIDs"] = tree.term_pids[term_count:], tree.kill_pids[kill_count:]
+                    try:
+                        process.wait(timeout=max(0, deadline - time.monotonic()))
+                    except subprocess.TimeoutExpired:
+                        failure = failure or "Supervisor did not stop within the stage deadline"
+                    final_snapshot = tree.capture()
+                    fallback["livenessVerified"] = not tree.tracking_errors
+                    fallback["remainingRecordedProcesses"] = None if tree.tracking_errors else [asdict(identity) for identity in live(final_snapshot)]
+                    result["recordedProcesses"] = [asdict(identity) for identity in tree.identities.values()]
+                    result["trackingErrors"] = list(tree.tracking_errors)
+                result.update({"exitCode": None if process is None else process.returncode, "finishedAt": now(), "elapsedSeconds": elapsed(),
+                               "signalSent": signal_sent, "failure": failure, "status": "interrupted" if interrupted else "finished"})
+                self.save()
+        result["rawEvents"] = read_events(stdout)
+        for index in range(len(result["eventObservations"]), len(result["rawEvents"])):
+            result["eventObservations"].append({"index": index, "observedAt": now(), "elapsedSeconds": elapsed(), "observation": "final output drain"})
+        result["stdoutSHA256"], result["stderrSHA256"] = sha256(stdout), sha256(stderr)
+        self.report["eventNames"] = [item["event"] for item in result["rawEvents"]]
+        self.report["cancellation"] = result
+        self.save()
+        if interrupted:
+            raise KeyboardInterrupt
+        self.check("loaded model chunk processing was observed and supervisor received SIGTERM", signal_sent, trigger=trigger)
+        self.check("supervisor exited 130 with one matching canceled event", result["exitCode"] == 130
+                   and len([item for item in result["rawEvents"] if item["event"] == "transcription.canceled" and item.get("taskId") == task_id]) == 1
+                   and not any(item["event"] in {"transcription.complete", "transcription.error"} for item in result["rawEvents"]), exitCode=result["exitCode"])
+        self.check("recorded workers stopped before helper cleanup", pre_cleanup is not None and pre_cleanup["allRecordedDescendantsStopped"], observation=pre_cleanup)
+        self.check("cancellation passed without helper fallback within 30 seconds", not failure and not result.get("helperCleanup", {}).get("attempted", True)
+                   and not result.get("trackingErrors") and result["elapsedSeconds"] <= CANCEL_TIMEOUT)
+        result["status"] = "passed"
+        self.save()
+
     def complete(self, events: list[dict], name: str) -> dict:
         matches = [item for item in events if item["event"] == name]
         self.check(f"one {name} event", len(matches) == 1)
@@ -284,7 +454,9 @@ class Acceptance:
             else:
                 duration = self.sample()
                 self.check("required local model files are present; no implicit download", all(item["present"] for item in self.report["modelFilesBefore"]["requiredFiles"]))
-                if self.args.stage.startswith("file-"):
+                if self.args.stage == "cancel-low-memory":
+                    self.cancel_model()
+                elif self.args.stage.startswith("file-"):
                     events = self.run_model(["transcription.start", str(SAMPLE), "--model-id", self.model_id, "--language", "English", "--chunk-seconds", "20"])
                     result = self.complete(events, "transcription.complete")
                     self.check("file completion identifies loaded model", result.get("modelId") == self.model_id and result.get("modelLoaded") is True)

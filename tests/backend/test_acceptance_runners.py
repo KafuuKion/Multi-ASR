@@ -10,14 +10,16 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from acceptance_runner import ProcessIdentity, process_snapshot, run_command, source_snapshot, validate_bundle_source
+from acceptance_runner import CommandProcessTree, ProcessIdentity, process_snapshot, run_command, source_snapshot, validate_bundle_source
 import run_mvp_checks
+import run_model_acceptance
 from smoke_packaged_app import resolve_bundle_binary
 
 
@@ -148,6 +150,19 @@ class AcceptanceMetadataTests(unittest.TestCase):
 
 
 class AcceptanceProcessCleanupTests(unittest.TestCase):
+    def test_custom_snapshot_reader_preserves_identity_checks(self) -> None:
+        class Process:
+            pid = 12
+            def poll(self):
+                return None
+        original = ProcessIdentity(12, 1, 12, "first-start")
+        snapshots = iter(({12: original}, {12: ProcessIdentity(12, 1, 12, "reused-start")}))
+        tree = CommandProcessTree(Process(), snapshot_reader=lambda: next(snapshots))
+        tree.capture()
+        with patch("acceptance_runner.os.kill") as kill:
+            tree.signal_recorded([original], signal.SIGTERM)
+        kill.assert_not_called()
+
     def test_pid_reuse_identity_is_not_a_match(self) -> None:
         recorded = ProcessIdentity(12, 1, 12, "first-start")
         self.assertFalse(recorded.matches(ProcessIdentity(12, 1, 12, "second-start")))
@@ -194,6 +209,100 @@ class AcceptanceProcessCleanupTests(unittest.TestCase):
             self.assertEqual(marker.read_text(), "cleaned")
             self.assertEqual(result["cleanup"]["killedPIDs"], [])
             self.assertEqual(result["cleanup"]["terminatedPIDs"], [])
+
+
+class ModelCancellationEvidenceTests(unittest.TestCase):
+    """Protocol/ownership fixtures only; no backend command or model is run."""
+
+    def cancellation(self, directory: Path, *, lingering_worker=False, finished_before_signal=False):
+        acceptance = run_model_acceptance.Acceptance.__new__(run_model_acceptance.Acceptance)
+        acceptance.stage_started = time.monotonic()
+        acceptance.evidence, acceptance.env = directory, {}
+        acceptance.model_id = "fixture-8bit"
+        acceptance.report = {"commands": [], "checks": []}
+        acceptance.save = lambda: None
+        task = "fixture-task"
+
+        class Process:
+            pid = 130001
+            def __init__(self, command, **kwargs):
+                self.command, self.stdout = command, kwargs["stdout"]
+                self.returncode = 0 if finished_before_signal else None
+                self.worker_alive = not finished_before_signal
+                self.emit({"event": "transcription.started", "modelId": acceptance.model_id, "taskId": task})
+                self.emit({"event": "transcription.progress", "stage": "chunk_started", "taskId": task})
+                if finished_before_signal:
+                    self.emit({"event": "transcription.progress", "stage": "chunk_completed", "taskId": task})
+            def emit(self, event):
+                self.stdout.write((json.dumps(event) + "\n").encode())
+                self.stdout.flush()
+            def poll(self):
+                return self.returncode
+            def wait(self, timeout=None):
+                if self.returncode is None:
+                    raise subprocess.TimeoutExpired(self.command, timeout)
+                return self.returncode
+
+        class Tree:
+            def __init__(self, process, **kwargs):
+                self.process = process
+                self.identities = {process.pid: ProcessIdentity(process.pid, 1, process.pid, "supervisor-start"),
+                                   130002: ProcessIdentity(130002, process.pid, 130002, "worker-start")}
+                self.tracking_errors, self.term_pids, self.kill_pids = [], [], []
+            def capture(self):
+                return {pid: identity for pid, identity in self.identities.items()
+                        if (pid == self.process.pid and self.process.returncode is None) or (pid == 130002 and self.process.worker_alive)}
+            def signal_recorded(self, identities, sig):
+                snapshot = self.capture()
+                for identity in identities:
+                    if not identity.matches(snapshot.get(identity.pid)):
+                        continue
+                    (self.kill_pids if sig == signal.SIGKILL else self.term_pids).append(identity.pid)
+                    if identity.pid == self.process.pid:
+                        self.process.emit({"event": "transcription.canceled", "taskId": task})
+                        self.process.returncode = 130
+                        self.process.worker_alive = lingering_worker
+                    else:
+                        self.process.worker_alive = False
+
+        return acceptance, Process, Tree
+
+    def test_cancellation_targets_supervisor_after_chunk_started_and_keeps_raw_events(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            acceptance, process, tree = self.cancellation(Path(directory))
+            with patch.object(run_model_acceptance.subprocess, "Popen", process), patch.object(run_model_acceptance, "CommandProcessTree", tree):
+                acceptance.cancel_model()
+            result = acceptance.report["cancellation"]
+            self.assertEqual(result["status"], "passed")
+            self.assertNotIn("/usr/bin/time", result["command"])
+            self.assertEqual(result["cancelSignal"]["supervisor"]["pid"], 130001)
+            self.assertEqual(result["cancelSignal"]["triggerEvent"]["stage"], "chunk_started")
+            self.assertTrue(result["beforeHelperCleanup"]["allRecordedDescendantsStopped"])
+            self.assertFalse(result["helperCleanup"]["attempted"])
+            self.assertEqual(result["rawEvents"][-1]["event"], "transcription.canceled")
+            self.assertEqual(len(result["eventObservations"]), len(result["rawEvents"]))
+
+    def test_helper_cleanup_cannot_turn_a_live_worker_into_production_success(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            acceptance, process, tree = self.cancellation(Path(directory), lingering_worker=True)
+            with patch.object(run_model_acceptance.subprocess, "Popen", process), patch.object(run_model_acceptance, "CommandProcessTree", tree):
+                with self.assertRaisesRegex(run_model_acceptance.AcceptanceFailure, "workers stopped before helper"):
+                    acceptance.cancel_model()
+            result = acceptance.report["cancellation"]
+            self.assertFalse(result["beforeHelperCleanup"]["allRecordedDescendantsStopped"])
+            self.assertEqual(result["beforeHelperCleanup"]["liveDescendants"][0]["pid"], 130002)
+            self.assertEqual(result["helperCleanup"]["terminatedPIDs"], [130002])
+            self.assertNotEqual(result["status"], "passed")
+
+    def test_a_completed_chunk_is_not_reported_as_an_actual_cancellation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            acceptance, process, tree = self.cancellation(Path(directory), finished_before_signal=True)
+            with patch.object(run_model_acceptance.subprocess, "Popen", process), patch.object(run_model_acceptance, "CommandProcessTree", tree):
+                with self.assertRaisesRegex(run_model_acceptance.AcceptanceFailure, "supervisor received SIGTERM"):
+                    acceptance.cancel_model()
+            result = acceptance.report["cancellation"]
+            self.assertFalse(result["signalSent"])
+            self.assertNotIn("cancelSignal", result)
 
 
 if __name__ == "__main__":

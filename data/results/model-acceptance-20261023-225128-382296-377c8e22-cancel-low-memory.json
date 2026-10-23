@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "kind": "model-process-smoke",
+  "runID": "20261023-225128-382296-377c8e22",
+  "stage": "cancel-low-memory",
+  "status": "failed",
+  "startedAt": "2026-10-23T22:51:28.382650+08:00",
+  "fatalError": "BlockingIOError: [Errno 35] Resource temporarily unavailable",
+  "finishedAt": "2026-10-23T22:51:28.383854+08:00"
+}

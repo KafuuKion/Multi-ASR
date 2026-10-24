@@ -71,6 +71,8 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend file.probe "/absolute/pat
 - `ffprobe_failed`
 - `ffprobe_invalid_output`
 
+`file.probe`独立入口收到SIGTERM后回收自己启动的ffprobe，覆盖进程创建与登记之间的取消窗口；随后返回`file.probe.canceled`、`reason:user`并退出130。ffprobe内部默认10秒期限，超时返回`ffprobe_timeout`，先kill、排空并等待真实退出。嵌套探测保留调用方的信号语义。原生doctor/model.list/file.probe另有15秒读取期限；取消或协议错误也保留独立0.5秒清理宽限，不误报为读取超时。
+
 ### `waveform.extract`
 
 用途：通过 FFmpeg 流式读取媒体音轨，返回固定数量的归一化峰值，用于原生波形和拖动选区；不加载 ASR 模型。
@@ -322,3 +324,6 @@ PYTHONPATH=backend/src backend/.venv/bin/python -m multi_asr_backend media.prepa
 该命令不调用ASR，使用单线程FFmpeg准备全长PCM WAV，保留原采样率、声道和时间轴。默认拒绝覆盖，`--overwrite`显式允许替换。输出先放目标目录，验证WAV、时长、采样率和声道后原子发布。成功事件为`media.prepare-playback.result`，包括`path/sourcePath/audioStreamIndex/sampleRateHz/channels/durationSeconds/timeline`；失败为`.error`，取消为`.canceled`并退出130。取消须等子进程实际退出。没有实际运行或原生验收时，不能据此声称所有容器均同步正确。
 
 公开用户CLI见`docs/CLI.md`，它复用本协议；内部worker不属于公开入口。
+
+
+歌词ASS/LRC/JSON输出在目标目录同卷暂存，完整写入、flush/fsync后原子替换。失败或中断不会截断先前成功副本。原生只把成功的完整JSON当作未关联歌词的可退出保存快照；ASS/LRC/视频输出不替代完整工程保存。

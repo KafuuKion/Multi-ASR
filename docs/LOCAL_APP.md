@@ -1,6 +1,6 @@
 # Multi-ASR 本机 App 使用说明
 
-更新日期：2026-10-15
+更新日期：2026-10-24
 
 ## 构建
 
@@ -14,6 +14,16 @@
 
 `/Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app`
 
+## 当前已验证启动方式
+
+先按MANUAL_ACCEPTANCE.md校验包的源码指纹，再在项目根目录运行：
+
+```bash
+MULTI_ASR_PROJECT_ROOT="$PWD" dist/Multi-ASR.app/Contents/MacOS/Multi-ASR
+```
+
+最终包源码为7b9a502。此方式已通过本轮原生短流程；原生工具直接启动曾出现Python在dyld阻塞，系统原因未证实。应用对短元数据提供有界超时和可重试提示，不需要重置系统权限。最终包的构建与原生范围见ACCEPTANCE_PROGRESS.md。
+
 ## 运行条件
 
 - 当前版本面向本机开发使用，不含正式签名、公证和自动更新。
@@ -25,7 +35,7 @@
 
 项目使用`backend/.runtime/`中的独立CPython3.12.15，来源和固定SHA256在`backend/python-runtime.json`，不依赖其他应用内部文件。`scripts/bootstrap_backend.sh --runtime-only --offline`只修复/核验解释器并保留已安装依赖，不下载模型；无本地运行时归档时会报错。去掉`--offline`可下载约24MB校验后的解释器；去掉`--runtime-only`会要求uv同步锁定依赖，这些操作应按资源条件决定。
 
-本轮已迁移本机解释器，旧配置/链接归档在`__deprecated/backend-runtime/`，该目录和运行时不进入Git。仅doctor成功不能证明模型权重存在或推理正常。当前ASR/对齐缺少权重文件，未重新下载或加载。CLI入口为`scripts/multi-asr`，使用见`docs/CLI.md`，不会自动安装或下载。
+本轮已迁移本机解释器，旧配置/链接归档在`__deprecated/backend-runtime/`，该目录和运行时不进入Git。仅doctor成功不能证明模型权重存在或推理正常。2026-10-24四套计划权重已恢复并有短样本流程记录；两套量化候选只经流程验证，仍需手动确认，目标语言准确率待验。CLI入口为`scripts/multi-asr`，使用见`docs/CLI.md`，不会自动安装或下载。
 
 ## 验证
 

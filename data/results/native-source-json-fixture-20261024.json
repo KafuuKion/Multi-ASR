@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-10-24T09:27:03.332367+08:00",
+  "scope": "public CLI source-timeline JSON fixture; no model",
+  "source": {
+    "revision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+    "shortRevision": "2c0e5dc76b3a",
+    "headRevision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+    "dirty": false,
+    "fingerprint": "b329f7b65a95299ee930e272a926b9ebc4ab800299eb806b9d42f1e0e19719e6"
+  },
+  "command": [
+    "scripts/multi-asr",
+    "project",
+    "export",
+    "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/selection-source.asrproj",
+    "--format",
+    "json",
+    "--timeline",
+    "source",
+    "--output",
+    "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/source-export-20261024.json"
+  ],
+  "timeoutSeconds": 15,
+  "terminationGraceSeconds": 3.0,
+  "status": "passed",
+  "exitCode": 0,
+  "elapsedSeconds": 0.44,
+  "output": "{\"protocolVersion\":1,\"event\":\"export.result\",\"timeline\":\"source\",\"files\":[{\"format\":\"json\",\"path\":\"/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/source-export-20261024.json\"}],\"excludedWordCount\":0}\n",
+  "cleanup": {
+    "recordedPIDs": [
+      77112
+    ],
+    "terminatedPIDs": [],
+    "killedPIDs": [],
+    "trackingErrors": []
+  }
+}

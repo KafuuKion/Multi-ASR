@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "native-process-ui-acceptance",
   "startedAt": "2026-10-23T23:06:31.011593+08:00",
-  "status": "partially_passed_blocked",
+  "status": "completed_with_remaining_acceptance",
   "source": {
     "revision": "3255093c953f94214d416b71dbb665f9a278f5bc",
     "shortRevision": "3255093c953f",
@@ -100,14 +100,8 @@
       "observation": "Both visible lyrics buttons did not open a picker; source had two fileImporter modifiers on one host. Unified picker fix awaits rebuilt verification."
     }
   ],
-  "pending": [
-    "formal source/selection JSON native roundtrip on final bundle",
-    "lyrics JSON roundtrip and unassociated exported snapshot quit; cancellation retest",
-    "window restore and narrow layout",
-    "final metadata timeout/recovery and owned child exit"
-  ],
   "evidencePolicy": "AXExcerpt fields are selected actual UI text, not full raw snapshots; screenshots/tool traces remain in the conversation. No unrelated file-panel listing is copied here.",
-  "updatedAt": "2026-10-24T05:27:39.886827+08:00",
+  "updatedAt": "2026-10-24T09:46:01.550162+08:00",
   "generatedFileEvidence": [
     {
       "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-ui-export-20261023.timestamps.txt",
@@ -121,6 +115,18 @@
       "present": true,
       "bytes": 1870,
       "sha256": "c6e1912983633f6c87c74fa2658fde817ee9a06631270f3d6164d3073776a94e"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-lyrics-final-20261024.json",
+      "present": true,
+      "bytes": 2898,
+      "sha256": "cd7a35825e98a5c58b323b7e5841a53abf0ca65c7af3ba47bfa0ba977b609c36"
+    },
+    {
+      "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/source-export-20261024.json",
+      "present": true,
+      "bytes": 492,
+      "sha256": "5996a5371be1021e26927c96bd2bc0593fd819e450513e7fa27cc9ee3978596d"
     }
   ],
   "microphone": {
@@ -186,11 +192,107 @@
           "followup": "Source also confirms successful JSON export was not recorded as a safe quit snapshot; fix in progress."
         }
       ]
+    },
+    {
+      "sourceRevision": "9254569f3612",
+      "checks": [
+        {
+          "name": "native metadata startup bounded wait",
+          "status": "passed",
+          "AXExcerpt": "无法完成操作 读取模型目录时后端启动或读取超时。请检查是否有系统提示，然后重试。",
+          "observation": "CUA launch of freshly signed package; showed bounded error instead of indefinite loading. Parent normal GUI quit; process read afterward found no matching App or Python metadata process. Startup cause remains unconfirmed."
+        }
+      ],
+      "remaining": "Independent code review subsequently found cancellation/parse-error cleanup composition and ffprobe subtree risks; final hardening/rebuild pending."
+    },
+    {
+      "sourceRevision": "2c0e5dc76b3a",
+      "launchMethod": "documented command-line binary launch with MULTI_ASR_PROJECT_ROOT; explicitly authorized by user",
+      "checks": [
+        {
+          "name": "local model metadata after command-line launch",
+          "status": "passed",
+          "AXExcerpt": "识别模型 本地可用; 实际模型 Qwen3-ASR-0.6B · FP16",
+          "limitation": "This does not establish why the earlier CUA launch child stalled in dyld."
+        },
+        {
+          "name": "native formal selection JSON restores paragraph and word source times",
+          "status": "passed",
+          "AXExcerpt": "00:00:01.000; 00:00:04.000; 00:00:01.500、00:00:03.000; 00:00:01.500 → 00:00:01.800; Selection timeline native check.",
+          "observation": "Opened the dedicated source media before importing formal transcript JSON; initial no-media import correctly refused with the prerequisite message."
+        },
+        {
+          "name": "native formal source JSON does not double-add selection offset",
+          "status": "passed",
+          "AXExcerpt": "00:00:01.000; 00:00:04.000; 00:00:01.500、00:00:03.000; Selection timeline native check."
+        },
+        {
+          "name": "both lyrics pickers and ASS import on final code",
+          "status": "passed",
+          "AXExcerpt": "open-panel; CancelButton; TEST AUDIO; Singer_lead; 00:00:00.800; 00:00:02.800"
+        },
+        {
+          "name": "unattached lyrics complete JSON export and quit protection",
+          "status": "passed",
+          "AXExcerpt": "歌词JSON已保存; 歌词已导出; 显示罗马字 Value: 1; Native ruby",
+          "observation": "Changed ruby and preview setting, exported full JSON. Toggled safe area then Command-Q: quit refused and stayed in lyrics workspace. Restored safe area to exported false, Command-Q exited normally with exit0. No media was associated."
+        },
+        {
+          "name": "native lyrics JSON reimport and video source association preserve contents",
+          "status": "passed",
+          "AXExcerpt": "Native ruby; 显示罗马字 Value: 1; Singer_lead; TEST AUDIO; native-video-20261023.mov; 歌词附着媒体、9:32:27、1 行; 歌词版本 已保存",
+          "observation": "Reimported actual native JSON after process restart, then associated dedicated 4-second video using the unified video picker; actual colored video frame and ruby/lyrics preview inspected."
+        },
+        {
+          "name": "half-width lyrics workspace",
+          "status": "failed",
+          "observation": "Native Window > Move and Resize > Left produced a1688x2114-pixel window. Editing pane narrowed to332pt while line/unit splitter remained400pt; units were unreachable and header/playback controls truncated. Local horizontal-scroll fix in progress."
+        },
+        {
+          "name": "main window close and reactivation",
+          "status": "partially_observed",
+          "observation": "Closed the main window; subsequent app accessibility query showed it reopened with the same lyric content and loaded autosave. The tool may reactivate the app. Direct Dock target timed out, so this is not claimed as explicit Dock or menu-bar-button acceptance."
+        }
+      ]
+    },
+    {
+      "sourceRevision": "7b9a502f79ce",
+      "checks": [
+        {
+          "name": "narrow lyrics horizontal canvas is reachable and wide layout restores",
+          "status": "passed",
+          "observation": "Repeated native Window > Move and Resize > Left. The outer horizontal scrollbar changed0 to1 through its native accessible control. Both units and the inspector were visible; clicking AUDIO showed AUDIO in the editable unit field, TEST restored Native ruby. Native horizontal wheel gesture over video did not move the canvas, so only scrollbar access is certified. Restored previous window size and inspected wide layout without horizontal overflow.",
+          "AXExcerpt": "滚动区 Secondary Actions: Scroll Left, Scroll Right; 滚动条 (settable, float) 1; Value: AUDIO, Placeholder: 文字; Native ruby"
+        },
+        {
+          "name": "half-width file workspace and temporary inspector",
+          "status": "passed",
+          "AXExcerpt": "段首; 后退5秒; 播放; 段尾; 倍速1.00×; 临时展开右侧边栏; 弹出窗口; 开始转录; 选择名称与格式并导出"
+        },
+        {
+          "name": "three main-window close/reactivation cycles preserve lyrics",
+          "status": "passed",
+          "observation": "Each native close was followed by the existing Command-6 workspace action and a fresh UI observation; all3 cycles showed the main window and Native ruby content. This is activation/keyboard recovery coverage, not a direct Dock/menu-bar-button click."
+        },
+        {
+          "name": "normal final quit and owned-process check",
+          "status": "passed",
+          "observation": "Restored original window width, normal Command-Q returned process exit0. Read-only process query afterward found no matching project App or Python backend."
+        }
+      ]
     }
   ],
   "scopeLimitations": [
     "target-language accuracy deferred by user",
     "long media seam quality not tested",
     "microphone quit while active, device disconnect and first-install permission not tested"
-  ]
+  ],
+  "finishedAt": "2026-10-24T09:46:01.550162+08:00",
+  "activeAcceptanceProcesses": false,
+  "remainingAcceptance": [
+    "direct menu-bar/Dock window recovery and global shortcut registration across other apps",
+    "native cancellation before first backend event (process and view-model fake regressions passed)",
+    "target language accuracy and long media, microphone quit while active, permission refusal/device loss and archival failure recovery"
+  ],
+  "checkCollectionScope": "Top-level checks preserve the first bundle observations, including historical failures; later bundleRounds record repairs and actual retests. Do not treat an early failed lyrics picker as the final outcome."
 }

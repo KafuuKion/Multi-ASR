@@ -1,0 +1,61 @@
+{
+  "kind": "release-package-check",
+  "startedAt": "2026-10-24T09:38:24.327168+08:00",
+  "source": {
+    "revision": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+    "shortRevision": "7b9a502f79ce",
+    "headRevision": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+    "dirty": false,
+    "fingerprint": "da924adacd5790ba8f55b3a3f9c7d57ad5694db6fd080c7be746b1b18dc91a53"
+  },
+  "status": "passed",
+  "scope": "UI-only horizontal canvas follow-up; core317 checks remain scoped to 2c0e5dc",
+  "command": [
+    "bash",
+    "scripts/package_app.sh"
+  ],
+  "timeoutSeconds": 300,
+  "terminationGraceSeconds": 3.0,
+  "exitCode": 0,
+  "elapsedSeconds": 21.878,
+  "output": "[0/1] Planning build\nBuilding for production...\n[0/3] Write swift-version--58304C5D6DBC2206.txt\n[1/3] Write sources\n[3/4] Compiling MultiASRApp AppPreferences.swift\n[3/5] Write Objects.LinkFileList\n[4/5] Linking Multi-ASR\nBuild complete! (19.64s)\n/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/multi-asr-package-xsi1ma15/Multi-ASR.app: replacing existing signature\n/Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app (7b9a502f79ce)\n",
+  "cleanup": {
+    "recordedPIDs": [
+      821,
+      823,
+      824,
+      826,
+      831,
+      843,
+      889,
+      892,
+      894,
+      903,
+      904,
+      930,
+      960,
+      1201,
+      1212,
+      1214,
+      1621,
+      1624,
+      1627,
+      1632,
+      1664,
+      1678,
+      1726,
+      1740
+    ],
+    "terminatedPIDs": [],
+    "killedPIDs": [],
+    "trackingErrors": []
+  },
+  "sourceAfter": {
+    "revision": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+    "shortRevision": "7b9a502f79ce",
+    "headRevision": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+    "dirty": false,
+    "fingerprint": "da924adacd5790ba8f55b3a3f9c7d57ad5694db6fd080c7be746b1b18dc91a53"
+  },
+  "finishedAt": "2026-10-24T09:38:46.506849+08:00"
+}

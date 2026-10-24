@@ -1,0 +1,4350 @@
+{
+  "schemaVersion": 1,
+  "kind": "acceptance-evidence-summary",
+  "generatedAt": "2026-10-24T09:48:50.372222+08:00",
+  "source": {
+    "revision": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+    "shortRevision": "7b9a502f79ce",
+    "headRevision": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+    "dirty": false,
+    "fingerprint": "da924adacd5790ba8f55b3a3f9c7d57ad5694db6fd080c7be746b1b18dc91a53"
+  },
+  "catalog": {
+    "path": "backend/model_catalog.json",
+    "sha256": "9f079c982968d0613a6a0f09e87d80bd7f84d16f33fa790b24026c1ee7880932"
+  },
+  "selectionPolicy": "Newest attempted report by recorded start/generated timestamp, filename timestamp, then mtime; no fallback to older success. No overall pass/fail conclusion is produced.",
+  "readScope": "Existing small reports, source metadata, Info.plist and model file sizes; no weight reads, tests, downloads, models or app launches",
+  "rawHashPolicy": "Report SHA256 is computed now; raw media/JSONL hashes are copied from their producer reports without re-reading artifacts",
+  "regressions": {
+    "backend": {
+      "latestAttempt": {
+        "evidence": {
+          "path": "data/results/lightweight-check-20261024-054000.json",
+          "sha256": "a62998d7dfdba1b25b6f04e7cf7f6e6139a95fbb3dcfb507921df36dd1c75b8e"
+        },
+        "executionStatus": "passed",
+        "testCount": 187,
+        "elapsedSeconds": 8.923,
+        "sourcesUnchangedDuringRun": true,
+        "readError": null,
+        "source": {
+          "recordedSource": {
+            "revision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+            "shortRevision": "2c0e5dc76b3a",
+            "headRevision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+            "dirty": false,
+            "fingerprint": "b329f7b65a95299ee930e272a926b9ebc4ab800299eb806b9d42f1e0e19719e6"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        }
+      },
+      "latestFinishedAttempt": {
+        "evidence": {
+          "path": "data/results/lightweight-check-20261024-054000.json",
+          "sha256": "a62998d7dfdba1b25b6f04e7cf7f6e6139a95fbb3dcfb507921df36dd1c75b8e"
+        },
+        "executionStatus": "passed",
+        "testCount": 187,
+        "elapsedSeconds": 8.923,
+        "sourcesUnchangedDuringRun": true,
+        "readError": null,
+        "source": {
+          "recordedSource": {
+            "revision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+            "shortRevision": "2c0e5dc76b3a",
+            "headRevision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+            "dirty": false,
+            "fingerprint": "b329f7b65a95299ee930e272a926b9ebc4ab800299eb806b9d42f1e0e19719e6"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        }
+      },
+      "attemptsNewestFirst": [
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261024-054000.json",
+            "sha256": "a62998d7dfdba1b25b6f04e7cf7f6e6139a95fbb3dcfb507921df36dd1c75b8e"
+          },
+          "executionStatus": "passed",
+          "testCount": 187,
+          "elapsedSeconds": 8.923,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+              "shortRevision": "2c0e5dc76b3a",
+              "headRevision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+              "dirty": false,
+              "fingerprint": "b329f7b65a95299ee930e272a926b9ebc4ab800299eb806b9d42f1e0e19719e6"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-225605.json",
+            "sha256": "0985d74cef4df880330b8d9977ebd516c6f47e56c3b43edf920b90e9c90a61f9"
+          },
+          "executionStatus": "passed",
+          "testCount": 175,
+          "elapsedSeconds": 9.348,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+              "shortRevision": "0d2b54e5f74e",
+              "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+              "dirty": true,
+              "fingerprint": "466195189df860bef9f5c27e21bcc7b6466b15713e1e3ec4fd4c681b0cbec5bd"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-222321.json",
+            "sha256": "b5f082d2131a526ca94939618256b4012e8b304e7af4b255803d0fb1d6e9e895"
+          },
+          "executionStatus": "passed",
+          "testCount": 160,
+          "elapsedSeconds": 9.596,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "ac141cf19986f03cadc98917ea2bcbca3eeef8a7",
+              "shortRevision": "ac141cf19986",
+              "dirty": true,
+              "fingerprint": "3206d968cbce37c8bbc8d9a6d44e7a6f012c8ea2cc279034fc560a6017aa2a5d"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-221751.json",
+            "sha256": "fbaa75c813fc573e435cc97213a021d2d9066eabf191c0ceff8aecf0fb887297"
+          },
+          "executionStatus": "failed",
+          "testCount": 160,
+          "elapsedSeconds": 15.39,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "1d4d7a5519f010f7fa3f143d0b9f8ab1b6bdd193",
+              "shortRevision": "1d4d7a5519f0",
+              "dirty": true,
+              "fingerprint": "3206d968cbce37c8bbc8d9a6d44e7a6f012c8ea2cc279034fc560a6017aa2a5d"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-220711.json",
+            "sha256": "a272c86b58af60bc75ef82ee0d9347c6ed14f06e3cbb4645c0577849a594a94e"
+          },
+          "executionStatus": "failed",
+          "testCount": 153,
+          "elapsedSeconds": 24.4,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "1d4d7a5519f010f7fa3f143d0b9f8ab1b6bdd193",
+              "shortRevision": "1d4d7a5519f0",
+              "dirty": true,
+              "fingerprint": "c744a6e553bc93acae9a84f236e3a2f62fc3499fda0c89bdf80145d426c021dc"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261015-132600.json",
+            "sha256": "2130cb30a3788563e65628a52caab991f468f7fd53754200a0e92dca1dbd2594"
+          },
+          "executionStatus": "passed",
+          "testCount": 115,
+          "elapsedSeconds": 2.485,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261015-131900.json",
+            "sha256": "5adfe3fc62b9250730152108df33ba6718d27b5a40e53c382970e2d9d7fd9a52"
+          },
+          "executionStatus": "failed",
+          "testCount": 99,
+          "elapsedSeconds": 3.077,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-120806.json",
+            "sha256": "bfcf5fd0e5b11a6ee625ed09b1159db346131096335794c908ccebdf9ca830b3"
+          },
+          "executionStatus": "passed",
+          "testCount": 51,
+          "elapsedSeconds": 1.253,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-120003.json",
+            "sha256": "486eabad4efd747054650d746daf42904f66907808877c9dc77d8ade2d3bc8ef"
+          },
+          "executionStatus": "passed",
+          "testCount": 48,
+          "elapsedSeconds": 1.095,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-115916.json",
+            "sha256": "64453e1bab3a0bf7cad2e3357a03cbb2179dc708a8a40d39c68bcf3293a03b19"
+          },
+          "executionStatus": "failed",
+          "testCount": 0,
+          "elapsedSeconds": 0.192,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-112834.json",
+            "sha256": "8ddc77da590320f4039de8ad5772204f25ff6722dd7f85c90b6fa6512dc7e1e5"
+          },
+          "executionStatus": "passed",
+          "testCount": 11,
+          "elapsedSeconds": 1.218,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-112234.json",
+            "sha256": "08917ba4724a06f43ade3a14f668dc0b5df933a402bec38ddb46c68ba0ca4549"
+          },
+          "executionStatus": "passed",
+          "testCount": 9,
+          "elapsedSeconds": 1.633,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        }
+      ],
+      "selection": "Latest attempted full allowlist; no fallback to an older success. CLI-only Swift subsets are excluded."
+    },
+    "swift": {
+      "latestAttempt": {
+        "evidence": {
+          "path": "data/results/lightweight-check-20261024-054000.json",
+          "sha256": "a62998d7dfdba1b25b6f04e7cf7f6e6139a95fbb3dcfb507921df36dd1c75b8e"
+        },
+        "executionStatus": "passed",
+        "testCount": 130,
+        "elapsedSeconds": 66.623,
+        "sourcesUnchangedDuringRun": true,
+        "readError": null,
+        "source": {
+          "recordedSource": {
+            "revision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+            "shortRevision": "2c0e5dc76b3a",
+            "headRevision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+            "dirty": false,
+            "fingerprint": "b329f7b65a95299ee930e272a926b9ebc4ab800299eb806b9d42f1e0e19719e6"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        }
+      },
+      "latestFinishedAttempt": {
+        "evidence": {
+          "path": "data/results/lightweight-check-20261024-054000.json",
+          "sha256": "a62998d7dfdba1b25b6f04e7cf7f6e6139a95fbb3dcfb507921df36dd1c75b8e"
+        },
+        "executionStatus": "passed",
+        "testCount": 130,
+        "elapsedSeconds": 66.623,
+        "sourcesUnchangedDuringRun": true,
+        "readError": null,
+        "source": {
+          "recordedSource": {
+            "revision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+            "shortRevision": "2c0e5dc76b3a",
+            "headRevision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+            "dirty": false,
+            "fingerprint": "b329f7b65a95299ee930e272a926b9ebc4ab800299eb806b9d42f1e0e19719e6"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        }
+      },
+      "attemptsNewestFirst": [
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261024-054000.json",
+            "sha256": "a62998d7dfdba1b25b6f04e7cf7f6e6139a95fbb3dcfb507921df36dd1c75b8e"
+          },
+          "executionStatus": "passed",
+          "testCount": 130,
+          "elapsedSeconds": 66.623,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+              "shortRevision": "2c0e5dc76b3a",
+              "headRevision": "2c0e5dc76b3a1416d51208387d02e195c7cdbb53",
+              "dirty": false,
+              "fingerprint": "b329f7b65a95299ee930e272a926b9ebc4ab800299eb806b9d42f1e0e19719e6"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261024-053140.json",
+            "sha256": "95352a211354e39340c59387a771d2474b2e0f0917e59c05391d30b1fd34b519"
+          },
+          "executionStatus": "passed",
+          "testCount": 127,
+          "elapsedSeconds": 66.299,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "9254569f361234217b7cafd5cca8ac3dae2f7e34",
+              "shortRevision": "9254569f3612",
+              "headRevision": "9254569f361234217b7cafd5cca8ac3dae2f7e34",
+              "dirty": false,
+              "fingerprint": "dc5e0cc7bb0901d0e056ecda5a9e6b9997a30fc6547a6872756c2f0587a494c5"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-231953.json",
+            "sha256": "e4ec0007a7f5e8569583bf7a29462439aa73d8f5c7b1d1f169179bd620e32266"
+          },
+          "executionStatus": "passed",
+          "testCount": 114,
+          "elapsedSeconds": 78.773,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "3255093c953f94214d416b71dbb665f9a278f5bc",
+              "shortRevision": "3255093c953f",
+              "headRevision": "3255093c953f94214d416b71dbb665f9a278f5bc",
+              "dirty": true,
+              "fingerprint": "78b834f3d0376af1d5d68967c51a955535476159273f665964f09a08597afb6e"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-225900.json",
+            "sha256": "5f3cea5c84fd0f99e5194d8d3705e67f95391d1427b32363ddf1f712d86e561a"
+          },
+          "executionStatus": "passed",
+          "testCount": 105,
+          "elapsedSeconds": 22.168,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+              "shortRevision": "0d2b54e5f74e",
+              "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+              "dirty": true,
+              "fingerprint": "d94f93a7b15acf7a8ee478068a7b3ceaa07948aeb42de3737afca63e781b5b4f"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-225646.json",
+            "sha256": "a9498172d42aa6b41bbd6dec6f1205ab932bb3c3f1f6984e2b71f8eaebf13c2f"
+          },
+          "executionStatus": "failed",
+          "testCount": 105,
+          "elapsedSeconds": 68.516,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+              "shortRevision": "0d2b54e5f74e",
+              "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+              "dirty": true,
+              "fingerprint": "466195189df860bef9f5c27e21bcc7b6466b15713e1e3ec4fd4c681b0cbec5bd"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-222432.json",
+            "sha256": "f2dbd03d072863b033a1cadd8bed159eae816219f4ef7946c47bc52d81897211"
+          },
+          "executionStatus": "passed",
+          "testCount": 105,
+          "elapsedSeconds": 22.075,
+          "sourcesUnchangedDuringRun": true,
+          "readError": null,
+          "source": {
+            "recordedSource": {
+              "revision": "ac141cf19986f03cadc98917ea2bcbca3eeef8a7",
+              "shortRevision": "ac141cf19986",
+              "dirty": true,
+              "fingerprint": "3206d968cbce37c8bbc8d9a6d44e7a6f012c8ea2cc279034fc560a6017aa2a5d"
+            },
+            "fingerprintMatchesCurrent": false,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261023-214650.json",
+            "sha256": "929e04e4d4e6a96d25ad6e0cf4c0fe33f4302dda498990f3ced5044d9de0976d"
+          },
+          "executionStatus": "failed",
+          "testCount": 102,
+          "elapsedSeconds": 167.816,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261015-133138.json",
+            "sha256": "07ea399b61defad7cc5aa722efa40413c8b67278a62dfbfd600f9ae6132a3a73"
+          },
+          "executionStatus": "passed",
+          "testCount": 92,
+          "elapsedSeconds": 7.098,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261015-132737.json",
+            "sha256": "36e0a62bf5ba97696457be0909171e883fdb03ae62d210de13b67e249bfe216d"
+          },
+          "executionStatus": "timeout",
+          "testCount": 0,
+          "elapsedSeconds": 120.011,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261015-132220.json",
+            "sha256": "f0a37b5d07e594894028991fe6884333b83ee6e5836ac50a071375096956adba"
+          },
+          "executionStatus": "passed",
+          "testCount": 88,
+          "elapsedSeconds": 17.952,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261015-132041.json",
+            "sha256": "7652d24faa1a7f09935ff635529e4f72858526cb70ceb22924048d0921235a89"
+          },
+          "executionStatus": "failed",
+          "testCount": 86,
+          "elapsedSeconds": 29.824,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261015-132008.json",
+            "sha256": "094b7e741976ce6350416d73e6e8f43dc410bac106ff6db5ca43bb5ddd1b418f"
+          },
+          "executionStatus": "failed",
+          "testCount": 0,
+          "elapsedSeconds": 5.88,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-120540.json",
+            "sha256": "e0e1556b7cf4cfe55ce2ff18b7db4c9d7501cad5f22babc0e43977be76feabaa"
+          },
+          "executionStatus": "passed",
+          "testCount": 42,
+          "elapsedSeconds": 11.133,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-120155.json",
+            "sha256": "73d66a8533f89f6debc073752b8bbad9331736ab5e26ea470602f97a4caffe0d"
+          },
+          "executionStatus": "failed",
+          "testCount": 42,
+          "elapsedSeconds": 26.651,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-112749.json",
+            "sha256": "01139cfa04d4726a6f42335ea56d5d09d5906b4e0342daeb24eea8bd86da4a26"
+          },
+          "executionStatus": "passed",
+          "testCount": 15,
+          "elapsedSeconds": 14.663,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-112303.json",
+            "sha256": "fb76baeb29fe9314e4e374c95cf4d6b25a3571e990620b6da8a6636f3d11bdea"
+          },
+          "executionStatus": "passed",
+          "testCount": 14,
+          "elapsedSeconds": 56.928,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        },
+        {
+          "evidence": {
+            "path": "data/results/lightweight-check-20261013-112234.json",
+            "sha256": "08917ba4724a06f43ade3a14f668dc0b5df933a402bec38ddb46c68ba0ca4549"
+          },
+          "executionStatus": "failed",
+          "testCount": 0,
+          "elapsedSeconds": 4.207,
+          "sourcesUnchangedDuringRun": null,
+          "readError": null,
+          "source": {
+            "recordedSource": null,
+            "fingerprintMatchesCurrent": null,
+            "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+          }
+        }
+      ],
+      "selection": "Latest attempted full allowlist; no fallback to an older success. CLI-only Swift subsets are excluded."
+    }
+  },
+  "media": {
+    "latestFullRun": {
+      "evidence": {
+        "path": "data/results/media-acceptance-20261023-213933-684665-04d078b5-all.json",
+        "sha256": "91da5877e18c7e97f60bb58c11b27773fc6979c05cb522a5cc01b816b51c25cd"
+      },
+      "executionStatus": "passed",
+      "startedAt": "2026-10-23T21:39:33.695315+08:00",
+      "finishedAt": "2026-10-23T21:40:17.476428+08:00",
+      "checkCount": 68,
+      "failedChecks": [],
+      "error": null,
+      "source": {
+        "recordedSource": {
+          "revision": "979a365f52ed0dacba5b7962da9c2e2ebc661f6b",
+          "shortRevision": "979a365f52ed",
+          "dirty": true,
+          "fingerprint": "695be5b0920878ee424bcb7660efae125599671d0907b7d71b57d34bc99e2997"
+        },
+        "fingerprintMatchesCurrent": false,
+        "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+      },
+      "rawEvidence": [
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-lyrics.gray",
+          "bytes": 57600,
+          "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-flac.s16",
+          "bytes": 576000,
+          "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-m4a.s16",
+          "bytes": 577536,
+          "sha256": "3d2293ea62ec9342be1e2ea3cea58fd1b2035079c945d0e5dd572700837d87c6"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-before.gray",
+          "bytes": 57600,
+          "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-lyrics.gray",
+          "bytes": 57600,
+          "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mov.s16",
+          "bytes": 65536,
+          "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-before.gray",
+          "bytes": 57600,
+          "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mp4.s16",
+          "bytes": 65536,
+          "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-2.s16",
+          "bytes": 128000,
+          "sha256": "03a94500e7ec43c1465d6b3f3d7efe9209b633be52f710b69ec8adfa70b0c15c"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-1.s16",
+          "bytes": 128000,
+          "sha256": "d8e3d6b59b309ba65fdc238f71a77cbfda53244f5934d1e72e57724e9dd4fb6b"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/fixture-owner.json",
+          "bytes": 123,
+          "sha256": "6af8d06630d753675f50f40f86fc32515395906c5f1f817b4ec0bb2f070db1ac"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-wav.s16",
+          "bytes": 576000,
+          "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+          "bytes": 256128,
+          "sha256": "f0486da3e48aec428c1eb861153bd18003462e5bd9685caa31f06c2128731039"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+          "bytes": 27754,
+          "sha256": "d2e79e70fc9e8eb553a5b869f4594ebd6cd0d114f6f2efbb1ccbb700d15c73ff"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass",
+          "bytes": 727,
+          "sha256": "bbe88cf88dff15a8293c933d0da0f16e5cb73f1eefb24be7630ffc5085b9a6f6"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+          "bytes": 10416,
+          "sha256": "9d40a627ebff48ecba0d5e3d3171237fa95a006873539755af24f5732e24f416"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+          "bytes": 256128,
+          "sha256": "a6ddec708b587e7879cd4467b2e09dd20e0a1b031192158fa1bbaa89ff1578d6"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+          "bytes": 36384,
+          "sha256": "6d5cda2fa9a2f52c4b4a1182ed1fee4eb27e2a29493d9a49e6d7b61511b0b9a0"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+          "bytes": 10365,
+          "sha256": "e41c6f746f24998302c51d2799ee2b2d8eef579c2bde388a51e82575e3469611"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+          "bytes": 576044,
+          "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+        }
+      ]
+    },
+    "latestStageAttempts": {
+      "fixtures": {
+        "evidence": {
+          "path": "data/results/media-acceptance-20261023-213933-684665-04d078b5-all.json",
+          "sha256": "91da5877e18c7e97f60bb58c11b27773fc6979c05cb522a5cc01b816b51c25cd"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T21:39:33.695315+08:00",
+        "finishedAt": "2026-10-23T21:40:17.476428+08:00",
+        "checkCount": 68,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "979a365f52ed0dacba5b7962da9c2e2ebc661f6b",
+            "shortRevision": "979a365f52ed",
+            "dirty": true,
+            "fingerprint": "695be5b0920878ee424bcb7660efae125599671d0907b7d71b57d34bc99e2997"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-lyrics.gray",
+            "bytes": 57600,
+            "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-flac.s16",
+            "bytes": 576000,
+            "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-m4a.s16",
+            "bytes": 577536,
+            "sha256": "3d2293ea62ec9342be1e2ea3cea58fd1b2035079c945d0e5dd572700837d87c6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-before.gray",
+            "bytes": 57600,
+            "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-lyrics.gray",
+            "bytes": 57600,
+            "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mov.s16",
+            "bytes": 65536,
+            "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-before.gray",
+            "bytes": 57600,
+            "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mp4.s16",
+            "bytes": 65536,
+            "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-2.s16",
+            "bytes": 128000,
+            "sha256": "03a94500e7ec43c1465d6b3f3d7efe9209b633be52f710b69ec8adfa70b0c15c"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-1.s16",
+            "bytes": 128000,
+            "sha256": "d8e3d6b59b309ba65fdc238f71a77cbfda53244f5934d1e72e57724e9dd4fb6b"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/fixture-owner.json",
+            "bytes": 123,
+            "sha256": "6af8d06630d753675f50f40f86fc32515395906c5f1f817b4ec0bb2f070db1ac"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-wav.s16",
+            "bytes": 576000,
+            "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+            "bytes": 256128,
+            "sha256": "f0486da3e48aec428c1eb861153bd18003462e5bd9685caa31f06c2128731039"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+            "bytes": 27754,
+            "sha256": "d2e79e70fc9e8eb553a5b869f4594ebd6cd0d114f6f2efbb1ccbb700d15c73ff"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass",
+            "bytes": 727,
+            "sha256": "bbe88cf88dff15a8293c933d0da0f16e5cb73f1eefb24be7630ffc5085b9a6f6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+            "bytes": 10416,
+            "sha256": "9d40a627ebff48ecba0d5e3d3171237fa95a006873539755af24f5732e24f416"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+            "bytes": 256128,
+            "sha256": "a6ddec708b587e7879cd4467b2e09dd20e0a1b031192158fa1bbaa89ff1578d6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+            "bytes": 36384,
+            "sha256": "6d5cda2fa9a2f52c4b4a1182ed1fee4eb27e2a29493d9a49e6d7b61511b0b9a0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+            "bytes": 10365,
+            "sha256": "e41c6f746f24998302c51d2799ee2b2d8eef579c2bde388a51e82575e3469611"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+            "bytes": 576044,
+            "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+          }
+        ],
+        "stage": {
+          "name": "fixtures",
+          "status": "passed",
+          "timeoutSeconds": 35,
+          "fixtureAction": "reused-read-only-verified-fixtures",
+          "elapsedSeconds": 0.017
+        }
+      },
+      "tracks": {
+        "evidence": {
+          "path": "data/results/media-acceptance-20261023-213933-684665-04d078b5-all.json",
+          "sha256": "91da5877e18c7e97f60bb58c11b27773fc6979c05cb522a5cc01b816b51c25cd"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T21:39:33.695315+08:00",
+        "finishedAt": "2026-10-23T21:40:17.476428+08:00",
+        "checkCount": 68,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "979a365f52ed0dacba5b7962da9c2e2ebc661f6b",
+            "shortRevision": "979a365f52ed",
+            "dirty": true,
+            "fingerprint": "695be5b0920878ee424bcb7660efae125599671d0907b7d71b57d34bc99e2997"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-lyrics.gray",
+            "bytes": 57600,
+            "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-flac.s16",
+            "bytes": 576000,
+            "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-m4a.s16",
+            "bytes": 577536,
+            "sha256": "3d2293ea62ec9342be1e2ea3cea58fd1b2035079c945d0e5dd572700837d87c6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-before.gray",
+            "bytes": 57600,
+            "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-lyrics.gray",
+            "bytes": 57600,
+            "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mov.s16",
+            "bytes": 65536,
+            "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-before.gray",
+            "bytes": 57600,
+            "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mp4.s16",
+            "bytes": 65536,
+            "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-2.s16",
+            "bytes": 128000,
+            "sha256": "03a94500e7ec43c1465d6b3f3d7efe9209b633be52f710b69ec8adfa70b0c15c"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-1.s16",
+            "bytes": 128000,
+            "sha256": "d8e3d6b59b309ba65fdc238f71a77cbfda53244f5934d1e72e57724e9dd4fb6b"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/fixture-owner.json",
+            "bytes": 123,
+            "sha256": "6af8d06630d753675f50f40f86fc32515395906c5f1f817b4ec0bb2f070db1ac"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-wav.s16",
+            "bytes": 576000,
+            "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+            "bytes": 256128,
+            "sha256": "f0486da3e48aec428c1eb861153bd18003462e5bd9685caa31f06c2128731039"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+            "bytes": 27754,
+            "sha256": "d2e79e70fc9e8eb553a5b869f4594ebd6cd0d114f6f2efbb1ccbb700d15c73ff"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass",
+            "bytes": 727,
+            "sha256": "bbe88cf88dff15a8293c933d0da0f16e5cb73f1eefb24be7630ffc5085b9a6f6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+            "bytes": 10416,
+            "sha256": "9d40a627ebff48ecba0d5e3d3171237fa95a006873539755af24f5732e24f416"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+            "bytes": 256128,
+            "sha256": "a6ddec708b587e7879cd4467b2e09dd20e0a1b031192158fa1bbaa89ff1578d6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+            "bytes": 36384,
+            "sha256": "6d5cda2fa9a2f52c4b4a1182ed1fee4eb27e2a29493d9a49e6d7b61511b0b9a0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+            "bytes": 10365,
+            "sha256": "e41c6f746f24998302c51d2799ee2b2d8eef579c2bde388a51e82575e3469611"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+            "bytes": 576044,
+            "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+          }
+        ],
+        "stage": {
+          "name": "tracks",
+          "status": "passed",
+          "timeoutSeconds": 80,
+          "elapsedSeconds": 19.389
+        }
+      },
+      "recording": {
+        "evidence": {
+          "path": "data/results/media-acceptance-20261023-213933-684665-04d078b5-all.json",
+          "sha256": "91da5877e18c7e97f60bb58c11b27773fc6979c05cb522a5cc01b816b51c25cd"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T21:39:33.695315+08:00",
+        "finishedAt": "2026-10-23T21:40:17.476428+08:00",
+        "checkCount": 68,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "979a365f52ed0dacba5b7962da9c2e2ebc661f6b",
+            "shortRevision": "979a365f52ed",
+            "dirty": true,
+            "fingerprint": "695be5b0920878ee424bcb7660efae125599671d0907b7d71b57d34bc99e2997"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-lyrics.gray",
+            "bytes": 57600,
+            "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-flac.s16",
+            "bytes": 576000,
+            "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-m4a.s16",
+            "bytes": 577536,
+            "sha256": "3d2293ea62ec9342be1e2ea3cea58fd1b2035079c945d0e5dd572700837d87c6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-before.gray",
+            "bytes": 57600,
+            "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-lyrics.gray",
+            "bytes": 57600,
+            "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mov.s16",
+            "bytes": 65536,
+            "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-before.gray",
+            "bytes": 57600,
+            "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mp4.s16",
+            "bytes": 65536,
+            "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-2.s16",
+            "bytes": 128000,
+            "sha256": "03a94500e7ec43c1465d6b3f3d7efe9209b633be52f710b69ec8adfa70b0c15c"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-1.s16",
+            "bytes": 128000,
+            "sha256": "d8e3d6b59b309ba65fdc238f71a77cbfda53244f5934d1e72e57724e9dd4fb6b"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/fixture-owner.json",
+            "bytes": 123,
+            "sha256": "6af8d06630d753675f50f40f86fc32515395906c5f1f817b4ec0bb2f070db1ac"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-wav.s16",
+            "bytes": 576000,
+            "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+            "bytes": 256128,
+            "sha256": "f0486da3e48aec428c1eb861153bd18003462e5bd9685caa31f06c2128731039"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+            "bytes": 27754,
+            "sha256": "d2e79e70fc9e8eb553a5b869f4594ebd6cd0d114f6f2efbb1ccbb700d15c73ff"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass",
+            "bytes": 727,
+            "sha256": "bbe88cf88dff15a8293c933d0da0f16e5cb73f1eefb24be7630ffc5085b9a6f6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+            "bytes": 10416,
+            "sha256": "9d40a627ebff48ecba0d5e3d3171237fa95a006873539755af24f5732e24f416"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+            "bytes": 256128,
+            "sha256": "a6ddec708b587e7879cd4467b2e09dd20e0a1b031192158fa1bbaa89ff1578d6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+            "bytes": 36384,
+            "sha256": "6d5cda2fa9a2f52c4b4a1182ed1fee4eb27e2a29493d9a49e6d7b61511b0b9a0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+            "bytes": 10365,
+            "sha256": "e41c6f746f24998302c51d2799ee2b2d8eef579c2bde388a51e82575e3469611"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+            "bytes": 576044,
+            "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+          }
+        ],
+        "stage": {
+          "name": "recording",
+          "status": "passed",
+          "timeoutSeconds": 55,
+          "elapsedSeconds": 9.898
+        }
+      },
+      "karaoke": {
+        "evidence": {
+          "path": "data/results/media-acceptance-20261023-213933-684665-04d078b5-all.json",
+          "sha256": "91da5877e18c7e97f60bb58c11b27773fc6979c05cb522a5cc01b816b51c25cd"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T21:39:33.695315+08:00",
+        "finishedAt": "2026-10-23T21:40:17.476428+08:00",
+        "checkCount": 68,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "979a365f52ed0dacba5b7962da9c2e2ebc661f6b",
+            "shortRevision": "979a365f52ed",
+            "dirty": true,
+            "fingerprint": "695be5b0920878ee424bcb7660efae125599671d0907b7d71b57d34bc99e2997"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-lyrics.gray",
+            "bytes": 57600,
+            "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-flac.s16",
+            "bytes": 576000,
+            "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-m4a.s16",
+            "bytes": 577536,
+            "sha256": "3d2293ea62ec9342be1e2ea3cea58fd1b2035079c945d0e5dd572700837d87c6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mp4-before.gray",
+            "bytes": 57600,
+            "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-lyrics.gray",
+            "bytes": 57600,
+            "sha256": "daa101d51ae9847d8a4d15dff30f4aacf8c50ff86616342c1e20b0bde534beee"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mov.s16",
+            "bytes": 65536,
+            "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/frame-mov-before.gray",
+            "bytes": 57600,
+            "sha256": "62419165ed484fc88da55692f4ec93966ac8193c9c91c92a4141890653da5cef"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-karaoke-mp4.s16",
+            "bytes": 65536,
+            "sha256": "b7bd9a3f6f13b9023fde7be6eabc8989806082a243a6bccfbb3d1e5f41d50e6e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-2.s16",
+            "bytes": 128000,
+            "sha256": "03a94500e7ec43c1465d6b3f3d7efe9209b633be52f710b69ec8adfa70b0c15c"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-track-1.s16",
+            "bytes": 128000,
+            "sha256": "d8e3d6b59b309ba65fdc238f71a77cbfda53244f5934d1e72e57724e9dd4fb6b"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/fixture-owner.json",
+            "bytes": 123,
+            "sha256": "6af8d06630d753675f50f40f86fc32515395906c5f1f817b4ec0bb2f070db1ac"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/decoded-recording-wav.s16",
+            "bytes": 576000,
+            "sha256": "26cab6d374fee1b46716656498ba7518aae3c0ea2629f2f62d51de264276aea0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [2].wav",
+            "bytes": 256128,
+            "sha256": "f0486da3e48aec428c1eb861153bd18003462e5bd9685caa31f06c2128731039"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [flac].flac",
+            "bytes": 27754,
+            "sha256": "d2e79e70fc9e8eb553a5b869f4594ebd6cd0d114f6f2efbb1ccbb700d15c73ff"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/lyrics [a], O'Brien.ass",
+            "bytes": 727,
+            "sha256": "bbe88cf88dff15a8293c933d0da0f16e5cb73f1eefb24be7630ffc5085b9a6f6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mov",
+            "bytes": 10416,
+            "sha256": "9d40a627ebff48ecba0d5e3d3171237fa95a006873539755af24f5732e24f416"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/prepared selected [1].wav",
+            "bytes": 256128,
+            "sha256": "a6ddec708b587e7879cd4467b2e09dd20e0a1b031192158fa1bbaa89ff1578d6"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [m4a].m4a",
+            "bytes": 36384,
+            "sha256": "6d5cda2fa9a2f52c4b4a1182ed1fee4eb27e2a29493d9a49e6d7b61511b0b9a0"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/karaoke [a], O'Brien.mp4",
+            "bytes": 10365,
+            "sha256": "e41c6f746f24998302c51d2799ee2b2d8eef579c2bde388a51e82575e3469611"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/media/runs/20261023-213933-684665-04d078b5/特殊路径 [a], O'Brien: test/recording converted [wav].wav",
+            "bytes": 576044,
+            "sha256": "c50de52a94c3d6396bb614727e565c5c4ca3187454e08a1a94b842ec53101cfc"
+          }
+        ],
+        "stage": {
+          "name": "karaoke",
+          "status": "passed",
+          "timeoutSeconds": 85,
+          "elapsedSeconds": 14.069
+        }
+      }
+    },
+    "historicalExpectedFullAssertionCount": 68,
+    "scope": "Actual synthetic-media decoding, conversion, waveform and encoded-video assertions; not microphone, native GUI or real accuracy acceptance"
+  },
+  "acceptanceEntry": {
+    "evidence": {
+      "path": "data/results/acceptance-runner-cancel-check-20261023.json",
+      "sha256": "5827cf478974eb3965adddafd4abbd1f1c8b374a361b8375293dac4e8b4f463b"
+    },
+    "executionStatus": "passed",
+    "startedAt": "2026-10-23T22:51:11.537269+08:00",
+    "finishedAt": null,
+    "checkCount": 0,
+    "failedChecks": [],
+    "error": null,
+    "source": {
+      "recordedSource": {
+        "revision": "635f783510c97bb0c4d65c91dd63b96d4e230dfd",
+        "shortRevision": "635f783510c9",
+        "headRevision": "635f783510c97bb0c4d65c91dd63b96d4e230dfd",
+        "dirty": true,
+        "fingerprint": "2c9664c42752516271693c896a6d6ace93816aea80efcfaa36648a27aca47893"
+      },
+      "fingerprintMatchesCurrent": false,
+      "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+    },
+    "rawEvidence": [],
+    "testCount": 13,
+    "historicalExpectedCount": 9,
+    "elapsedSeconds": 6.238,
+    "exitCode": 0
+  },
+  "models": {
+    "stages": {
+      "download-base": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-220303-187537-8e82c321-download-base.json",
+          "sha256": "7874c02a8dd4d1f689fd258cddd0931f921552ae297479652d8d2e171d0c1ffa"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:03:03.203454+08:00",
+        "finishedAt": "2026-10-23T22:07:06.453255+08:00",
+        "checkCount": 6,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "740906816bd93a87f8f641a2ac29e0cae6d7fa90",
+            "shortRevision": "740906816bd9",
+            "dirty": true,
+            "fingerprint": "0aaaf4d582c972b8fa5dddc7eff11a30b0c2c95b2e631e420c5d2cc64692e982"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-220303-187537-8e82c321/backend.stderr.txt",
+            "bytes": 915,
+            "sha256": "5904f81b52c0a924e347724fbb36a761a0c777197a7018b4e02311cd97ff9216"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-220303-187537-8e82c321/backend.stdout.jsonl",
+            "bytes": 480,
+            "sha256": "146be6d823d4aab0f53434a504225265507773ad5e1558900d8de4c43f300676"
+          }
+        ],
+        "modelID": "qwen3-asr-0.6b-fp16",
+        "expectedModelID": "qwen3-asr-0.6b-fp16",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-fp16",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ASR-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+          },
+          "revision": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 6193
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1876091704,
+              "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-fp16",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ASR-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+          },
+          "revision": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 6193
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1876091704,
+              "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-fp16",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 6193,
+              "expectedBytes": 6193,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 1876091704,
+              "expectedBytes": 1876091704,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": null,
+        "sampleDurationSeconds": null,
+        "actualText": null,
+        "referenceText": null,
+        "referenceMatchesLiteral": null,
+        "referenceMatchesNormalized": null,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 240.818,
+          "backendReportedSeconds": null,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 122109952,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "availability": "not_recorded",
+          "bytes": null
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "download-aligner": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-221118-203061-fe21b0d9-download-aligner.json",
+          "sha256": "8fb5516384818b2a962d3e830a385c70a5a932c1e12ceda6258e36237186d6f5"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:11:18.206715+08:00",
+        "finishedAt": "2026-10-23T22:14:47.530646+08:00",
+        "checkCount": 6,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "1d4d7a5519f010f7fa3f143d0b9f8ab1b6bdd193",
+            "shortRevision": "1d4d7a5519f0",
+            "dirty": true,
+            "fingerprint": "c744a6e553bc93acae9a84f236e3a2f62fc3499fda0c89bdf80145d426c021dc"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-221118-203061-fe21b0d9/backend.stderr.txt",
+            "bytes": 915,
+            "sha256": "6a6fa2aa23e6d904d987bf4cd51c4894e176e5f64110ce649ea90563d45c2409"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-221118-203061-fe21b0d9/backend.stdout.jsonl",
+            "bytes": 502,
+            "sha256": "3d13472f76c9df55114bc6008e2ea347b028ec321d69b714db2353726ef633e1"
+          }
+        ],
+        "modelID": "qwen3-forced-aligner-0.6b-fp16",
+        "expectedModelID": "qwen3-forced-aligner-0.6b-fp16",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-forced-aligner-0.6b-fp16",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ForcedAligner-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B"
+          },
+          "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 5982
+            },
+            "generation_config.json": {
+              "size": 115
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1835544544,
+              "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12666
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-forced-aligner-0.6b-fp16",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ForcedAligner-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B"
+          },
+          "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 5982
+            },
+            "generation_config.json": {
+              "size": 115
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1835544544,
+              "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12666
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-forced-aligner-0.6b-fp16",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 5982,
+              "expectedBytes": 5982,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 115,
+              "expectedBytes": 115,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 1835544544,
+              "expectedBytes": 1835544544,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12666,
+              "expectedBytes": 12666,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": null,
+        "sampleDurationSeconds": null,
+        "actualText": null,
+        "referenceText": null,
+        "referenceMatchesLiteral": null,
+        "referenceMatchesNormalized": null,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 208.308,
+          "backendReportedSeconds": null,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 149864448,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "availability": "not_recorded",
+          "bytes": null
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "download-low-memory": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-222652-978893-7eaabe6d-download-low-memory.json",
+          "sha256": "27dbdede37010b42dd20704475042614d0c9457e3f47f33316580c1ae9a30219"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:26:52.980901+08:00",
+        "finishedAt": "2026-10-23T22:30:38.070474+08:00",
+        "checkCount": 6,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "ac141cf19986f03cadc98917ea2bcbca3eeef8a7",
+            "shortRevision": "ac141cf19986",
+            "dirty": true,
+            "fingerprint": "3206d968cbce37c8bbc8d9a6d44e7a6f012c8ea2cc279034fc560a6017aa2a5d"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222652-978893-7eaabe6d/backend.stderr.txt",
+            "bytes": 915,
+            "sha256": "8e39e09d9fb4add198fef2017cc8f6eeaddd92cde2eaaf1c69361fbf46a3fe09"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222652-978893-7eaabe6d/backend.stdout.jsonl",
+            "bytes": 596,
+            "sha256": "b0f3c1108417e669ead680ef3429420e4a81591c98b5c9ceaabfa803dd42134c"
+          }
+        ],
+        "modelID": "qwen3-asr-0.6b-8bit",
+        "expectedModelID": "qwen3-asr-0.6b-8bit",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+          },
+          "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7187
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1006229426,
+              "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+          },
+          "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7187
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1006229426,
+              "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-8bit",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 7187,
+              "expectedBytes": 7187,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 1006229426,
+              "expectedBytes": 1006229426,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": null,
+        "sampleDurationSeconds": null,
+        "actualText": null,
+        "referenceText": null,
+        "referenceMatchesLiteral": null,
+        "referenceMatchesNormalized": null,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 224.884,
+          "backendReportedSeconds": null,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 287883264,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "availability": "not_recorded",
+          "bytes": null
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "download-high-accuracy": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-224826-470823-8b716209-download-high-accuracy.json",
+          "sha256": "3398ce691ea346669dfe0cfd7c2b51d1f73ad3806ea6d624054aa2c226f8f375"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:48:26.472734+08:00",
+        "finishedAt": "2026-10-23T22:53:02.728692+08:00",
+        "checkCount": 6,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "635f783510c97bb0c4d65c91dd63b96d4e230dfd",
+            "shortRevision": "635f783510c9",
+            "headRevision": "635f783510c97bb0c4d65c91dd63b96d4e230dfd",
+            "dirty": true,
+            "fingerprint": "5e96b535465b9958907049564febee29363b5b311720b2116f6e5f58779ae387"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224826-470823-8b716209/backend.stderr.txt",
+            "bytes": 915,
+            "sha256": "f3e636a1854cb9e5306f0ffd34ec45cab07483dfce0ed4fd030776b481166f4e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224826-470823-8b716209/backend.stdout.jsonl",
+            "bytes": 596,
+            "sha256": "8e5eb4c22146e68382a7fc22fb4b50f05f2f1c344f37a4d1bae5accb63c11746"
+          }
+        ],
+        "modelID": "qwen3-asr-1.7b-8bit",
+        "expectedModelID": "qwen3-asr-1.7b-8bit",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-1.7b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+          },
+          "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7188
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 2463307541,
+              "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-1.7b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+          },
+          "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7188
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 2463307541,
+              "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-8bit",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 7188,
+              "expectedBytes": 7188,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 2463307541,
+              "expectedBytes": 2463307541,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": null,
+        "sampleDurationSeconds": null,
+        "actualText": null,
+        "referenceText": null,
+        "referenceMatchesLiteral": null,
+        "referenceMatchesNormalized": null,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 276.004,
+          "backendReportedSeconds": null,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 349978624,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "availability": "not_recorded",
+          "bytes": null
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "file-base": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-225524-971854-6dbec513-file-base.json",
+          "sha256": "4ac505187773dd4b8a785fabef6674f1909444d85392a3c81184c23e2d2ff68e"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:55:24.973845+08:00",
+        "finishedAt": "2026-10-23T22:55:31.625758+08:00",
+        "checkCount": 13,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+            "shortRevision": "0d2b54e5f74e",
+            "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+            "dirty": true,
+            "fingerprint": "5ab98c31bd64640dd83cc36b44251bad446207646745389ebd8df65fbb2882f4"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225524-971854-6dbec513/backend.stderr.txt",
+            "bytes": 777,
+            "sha256": "fc60b851bdc547caa4c527c4adb2595063fc3101a6f64a594b204a2f5d9f53bc"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225524-971854-6dbec513/backend.stdout.jsonl",
+            "bytes": 2157,
+            "sha256": "2422b51feb2990cf7b6799b2bf2558c0bb8de18b7906edc7a89bc4fb9d5d2a40"
+          }
+        ],
+        "modelID": "qwen3-asr-0.6b-fp16",
+        "expectedModelID": "qwen3-asr-0.6b-fp16",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-fp16",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ASR-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+          },
+          "revision": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 6193
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1876091704,
+              "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-fp16",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ASR-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+          },
+          "revision": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 6193
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1876091704,
+              "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-fp16",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 6193,
+              "expectedBytes": 6193,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 1876091704,
+              "expectedBytes": 1876091704,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "sampleDurationSeconds": 4.773061,
+        "actualText": "M O D A S R can describe this short English test.",
+        "referenceText": "Multi A S R can transcribe this short English test.",
+        "referenceMatchesLiteral": false,
+        "referenceMatchesNormalized": false,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 6.058,
+          "backendReportedSeconds": 5.13687120800023,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 912326656,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "mlxPeakAllocatedBytes": 3752091800,
+          "mlxActiveAllocatedBytes": 1881471142,
+          "mlxCacheAllocatedBytes": 4,
+          "measurementScope": "currentProcessMLXAllocator",
+          "peakWindow": "processStartOrLastReset"
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "file-low-memory": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-223157-276156-18ccbe20-file-low-memory.json",
+          "sha256": "b0a663b95e0ddddc5a30028cc6df1b9b8b045a3edc6ad890e3cc3896a61bb144"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:31:57.417096+08:00",
+        "finishedAt": "2026-10-23T22:32:07.851030+08:00",
+        "checkCount": 13,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "297888bfb2588449156c6c6eab58d6d3b5635b77",
+            "shortRevision": "297888bfb258",
+            "headRevision": "297888bfb2588449156c6c6eab58d6d3b5635b77",
+            "dirty": true,
+            "fingerprint": "2c93d2e48e771211b7c7f48e533553c06be8d70b3af9175a5c46377fa4668fef"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-223157-276156-18ccbe20/backend.stderr.txt",
+            "bytes": 777,
+            "sha256": "40a877d3953f28203b9b8cb30e147fd638d890aefb93e57e1850298a016f5efc"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-223157-276156-18ccbe20/backend.stdout.jsonl",
+            "bytes": 2158,
+            "sha256": "f984c75a0e1b7bd2ba26c78414d795720764dd1f0742c20065b4a292cd4ca7ff"
+          }
+        ],
+        "modelID": "qwen3-asr-0.6b-8bit",
+        "expectedModelID": "qwen3-asr-0.6b-8bit",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+          },
+          "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7187
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1006229426,
+              "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+          },
+          "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7187
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1006229426,
+              "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-8bit",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 7187,
+              "expectedBytes": 7187,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 1006229426,
+              "expectedBytes": 1006229426,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "sampleDurationSeconds": 4.773061,
+        "actualText": "M O D A S R can describe this short English test.",
+        "referenceText": "Multi A S R can transcribe this short English test.",
+        "referenceMatchesLiteral": false,
+        "referenceMatchesNormalized": false,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 7.924,
+          "backendReportedSeconds": 4.615372917003697,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 568098816,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "mlxPeakAllocatedBytes": 1676556864,
+          "mlxActiveAllocatedBytes": 1011578924,
+          "mlxCacheAllocatedBytes": 4,
+          "measurementScope": "currentProcessMLXAllocator",
+          "peakWindow": "processStartOrLastReset"
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "file-high-accuracy": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-225353-203025-472a1bd4-file-high-accuracy.json",
+          "sha256": "e1c13ee13bfcff09723af4a5704a1a7d33d2abccc4a7aa917ed68d457f4b7098"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:53:53.204677+08:00",
+        "finishedAt": "2026-10-23T22:53:58.743369+08:00",
+        "checkCount": 13,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+            "shortRevision": "0d2b54e5f74e",
+            "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+            "dirty": true,
+            "fingerprint": "5ab98c31bd64640dd83cc36b44251bad446207646745389ebd8df65fbb2882f4"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225353-203025-472a1bd4/backend.stderr.txt",
+            "bytes": 777,
+            "sha256": "ce5d175faf030cbea8661a9fff53d67de2457abacb88eafd360a475f0beb6b3b"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225353-203025-472a1bd4/backend.stdout.jsonl",
+            "bytes": 2148,
+            "sha256": "f99f4e752195e60d8e73fdbff9534857f3bfdf3a8cfde16a7ef7464d60f4e2b5"
+          }
+        ],
+        "modelID": "qwen3-asr-1.7b-8bit",
+        "expectedModelID": "qwen3-asr-1.7b-8bit",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-1.7b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+          },
+          "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7188
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 2463307541,
+              "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-1.7b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+          },
+          "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7188
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 2463307541,
+              "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-8bit",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 7188,
+              "expectedBytes": 7188,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 2463307541,
+              "expectedBytes": 2463307541,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "sampleDurationSeconds": 4.773061,
+        "actualText": "M O T A S R to transcribe your English test.",
+        "referenceText": "Multi A S R can transcribe this short English test.",
+        "referenceMatchesLiteral": false,
+        "referenceMatchesNormalized": false,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 5.057,
+          "backendReportedSeconds": 4.045408500009216,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 870432768,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "mlxPeakAllocatedBytes": 3280248640,
+          "mlxActiveAllocatedBytes": 2469405996,
+          "mlxCacheAllocatedBytes": 4,
+          "measurementScope": "currentProcessMLXAllocator",
+          "peakWindow": "processStartOrLastReset"
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "align": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-222112-504909-f082bf0b-align.json",
+          "sha256": "3b7bbdc2a53f0898df7ba1ffcd353377f0b75421a7afa934cf0b7d260cbc93c4"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:21:12.507900+08:00",
+        "finishedAt": "2026-10-23T22:21:21.195281+08:00",
+        "checkCount": 14,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "1d4d7a5519f010f7fa3f143d0b9f8ab1b6bdd193",
+            "shortRevision": "1d4d7a5519f0",
+            "dirty": true,
+            "fingerprint": "3206d968cbce37c8bbc8d9a6d44e7a6f012c8ea2cc279034fc560a6017aa2a5d"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222112-504909-f082bf0b/backend.stderr.txt",
+            "bytes": 777,
+            "sha256": "1bd6b731858d2f59818607531be46e42e8ae48402025c3fa54a6d562a907aeae"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-222112-504909-f082bf0b/backend.stdout.jsonl",
+            "bytes": 2413,
+            "sha256": "736fa7df249dc53c9ba363c03fdced0b69fd10642de76775225922256068babd"
+          }
+        ],
+        "modelID": "qwen3-forced-aligner-0.6b-fp16",
+        "expectedModelID": "qwen3-forced-aligner-0.6b-fp16",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-forced-aligner-0.6b-fp16",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ForcedAligner-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B"
+          },
+          "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 5982
+            },
+            "generation_config.json": {
+              "size": 115
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1835544544,
+              "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12666
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-forced-aligner-0.6b-fp16",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "Qwen/Qwen3-ForcedAligner-0.6B",
+            "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B"
+          },
+          "revision": "c7cbfc2048c462b0d63a45797104fc9db3ad62b7",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 5982
+            },
+            "generation_config.json": {
+              "size": 115
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1835544544,
+              "sha256": "47831d0e82f96b20e9034dba01a075ee06436654719f6a68289e49f1b65ce0e7"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12666
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-forced-aligner-0.6b-fp16",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 5982,
+              "expectedBytes": 5982,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 115,
+              "expectedBytes": 115,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 1835544544,
+              "expectedBytes": 1835544544,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12666,
+              "expectedBytes": 12666,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "sampleDurationSeconds": 4.773061,
+        "actualText": "Multi A S R can transcribe this short English test",
+        "referenceText": "Multi A S R can transcribe this short English test.",
+        "referenceMatchesLiteral": false,
+        "referenceMatchesNormalized": true,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 8.018,
+          "backendReportedSeconds": 6.936542416005977,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 558628864,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "mlxPeakAllocatedBytes": 3670973080,
+          "mlxActiveAllocatedBytes": 1841665702,
+          "mlxCacheAllocatedBytes": 2538658963,
+          "measurementScope": "currentProcessMLXAllocator",
+          "peakWindow": "processStartOrLastReset"
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "stream-low-memory": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-224623-469984-2f171f6b-stream-low-memory.json",
+          "sha256": "54033c10fe5f97f7ddec7e0951c00711f1cda4ab287813dcf6ac6b1ce49c6736"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:46:23.472497+08:00",
+        "finishedAt": "2026-10-23T22:46:29.000607+08:00",
+        "checkCount": 18,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "58e1e8e97756c4e28f31be9722aa347159e708b5",
+            "shortRevision": "58e1e8e97756",
+            "headRevision": "58e1e8e97756c4e28f31be9722aa347159e708b5",
+            "dirty": true,
+            "fingerprint": "5a621af79f6f1ca308a85d182e19afecb5f0ffd01a554458f3f5ce30df2e1b61"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224623-469984-2f171f6b/backend.stderr.txt",
+            "bytes": 777,
+            "sha256": "35cc03e491c69408f4a0f377d2a74a7a1e03cbe4b2cf0caf2dff5eebb6c98031"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-224623-469984-2f171f6b/backend.stdout.jsonl",
+            "bytes": 1335,
+            "sha256": "afd905d03e8ba1997eefb35c6b9808c715c726ecb07226f29b22fa2b0e6b398e"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-224623-469984-2f171f6b/realtime.stdin.jsonl",
+            "bytes": 206480,
+            "sha256": "e75db89ec77dc9f5606efb461f729d625aa246b6e0c59f4145c2a277e470070c"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-224623-469984-2f171f6b/sample-16k-mono.s16",
+            "bytes": 152738,
+            "sha256": "b60c21f3ca0dee55e656e56a8259bbdd76c3d61f4de9019576b2542f9f91084a"
+          }
+        ],
+        "modelID": "qwen3-asr-0.6b-8bit",
+        "expectedModelID": "qwen3-asr-0.6b-8bit",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+          },
+          "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7187
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1006229426,
+              "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+          },
+          "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7187
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1006229426,
+              "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-8bit",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 7187,
+              "expectedBytes": 7187,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 1006229426,
+              "expectedBytes": 1006229426,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "sampleDurationSeconds": 4.773061,
+        "actualText": "M O D A S R. The mascot arrived at the shore of New England's.",
+        "referenceText": "Multi A S R can transcribe this short English test.",
+        "referenceMatchesLiteral": false,
+        "referenceMatchesNormalized": false,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 4.445,
+          "backendReportedSeconds": 3.3385302499955287,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 407109632,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "mlxPeakAllocatedBytes": 1685998378,
+          "mlxActiveAllocatedBytes": 1011601388,
+          "mlxCacheAllocatedBytes": 30277636,
+          "measurementScope": "currentProcessMLXAllocator",
+          "peakWindow": "processStartOrLastReset"
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "stream-high-accuracy": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-225422-478410-80a90983-stream-high-accuracy.json",
+          "sha256": "95ff9f6698ba4e14703435d1a63ca66c238b596c5bc83ddc3086ddab162d4b0a"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:54:22.479844+08:00",
+        "finishedAt": "2026-10-23T22:54:29.348621+08:00",
+        "checkCount": 18,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+            "shortRevision": "0d2b54e5f74e",
+            "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+            "dirty": true,
+            "fingerprint": "5ab98c31bd64640dd83cc36b44251bad446207646745389ebd8df65fbb2882f4"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225422-478410-80a90983/backend.stderr.txt",
+            "bytes": 777,
+            "sha256": "9d546c206611c18293d897e68b26e48b9ff2e002f0c3d0c76b7597390b903819"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225422-478410-80a90983/backend.stdout.jsonl",
+            "bytes": 1574,
+            "sha256": "3013fbbf4fbb2646604cf9f2e9ffd00e56e90900a436aaa6f656c22781314c09"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983/realtime.stdin.jsonl",
+            "bytes": 206480,
+            "sha256": "e75db89ec77dc9f5606efb461f729d625aa246b6e0c59f4145c2a277e470070c"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/models/20261023-225422-478410-80a90983/sample-16k-mono.s16",
+            "bytes": 152738,
+            "sha256": "b60c21f3ca0dee55e656e56a8259bbdd76c3d61f4de9019576b2542f9f91084a"
+          }
+        ],
+        "modelID": "qwen3-asr-1.7b-8bit",
+        "expectedModelID": "qwen3-asr-1.7b-8bit",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-1.7b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+          },
+          "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7188
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 2463307541,
+              "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-1.7b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-1.7B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-1.7B-8bit"
+          },
+          "revision": "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7188
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 2463307541,
+              "sha256": "bf304b009cc7eca79283056f787b44c952d24ac22cec787b39732bba3c23c13c"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-8bit",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 7188,
+              "expectedBytes": 7188,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 2463307541,
+              "expectedBytes": 2463307541,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "sampleDurationSeconds": 4.773061,
+        "actualText": "M O T A S R. Masquerade. Mascara on the short Englishess.",
+        "referenceText": "Multi A S R can transcribe this short English test.",
+        "referenceMatchesLiteral": false,
+        "referenceMatchesNormalized": false,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": 5.978,
+          "backendReportedSeconds": 4.832912083002157,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": 933249024,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "mlxPeakAllocatedBytes": 3320001816,
+          "mlxActiveAllocatedBytes": 2469429712,
+          "mlxCacheAllocatedBytes": 29360132,
+          "measurementScope": "currentProcessMLXAllocator",
+          "peakWindow": "processStartOrLastReset"
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      },
+      "cancel-low-memory": {
+        "evidence": {
+          "path": "data/results/model-acceptance-20261023-225322-502316-6c5f606e-cancel-low-memory.json",
+          "sha256": "36c90cb4c5f3ae264bbfe8131febd76147b6af45c5574ebe3823d1d4c5e4354e"
+        },
+        "executionStatus": "passed",
+        "startedAt": "2026-10-23T22:53:22.504141+08:00",
+        "finishedAt": "2026-10-23T22:53:24.905370+08:00",
+        "checkCount": 11,
+        "failedChecks": [],
+        "error": null,
+        "source": {
+          "recordedSource": {
+            "revision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+            "shortRevision": "0d2b54e5f74e",
+            "headRevision": "0d2b54e5f74e3dae1636191cd49af326077e093a",
+            "dirty": true,
+            "fingerprint": "5ab98c31bd64640dd83cc36b44251bad446207646745389ebd8df65fbb2882f4"
+          },
+          "fingerprintMatchesCurrent": false,
+          "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+        },
+        "rawEvidence": [
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stderr.txt",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/data/results/model-acceptance-20261023-225322-502316-6c5f606e/backend.stdout.jsonl",
+            "bytes": 996,
+            "sha256": "f40345784762274b445e1ce7d9e47d4f319dc397ea5f0f12d400a1a25fb85de1"
+          }
+        ],
+        "modelID": "qwen3-asr-0.6b-8bit",
+        "expectedModelID": "qwen3-asr-0.6b-8bit",
+        "matchesCurrentStageMapping": true,
+        "pinnedIdentityMatchesCatalog": true,
+        "recordedPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+          },
+          "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7187
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1006229426,
+              "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "currentPinnedIdentity": {
+          "id": "qwen3-asr-0.6b-8bit",
+          "source": {
+            "provider": "huggingface",
+            "repoId": "mlx-community/Qwen3-ASR-0.6B-8bit",
+            "url": "https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit"
+          },
+          "revision": "89e96d92ba34aca20b3e29fb10cc284097d1219f",
+          "requiredFiles": [
+            "config.json",
+            "generation_config.json",
+            "merges.txt",
+            "model.safetensors",
+            "preprocessor_config.json",
+            "tokenizer_config.json",
+            "vocab.json"
+          ],
+          "fileMetadata": {
+            "config.json": {
+              "size": 7187
+            },
+            "generation_config.json": {
+              "size": 142
+            },
+            "merges.txt": {
+              "size": 1671853
+            },
+            "model.safetensors": {
+              "size": 1006229426,
+              "sha256": "b5bfe4abc1b4c6e58b633096682ec2b6297298add1527119936107d211adf0e8"
+            },
+            "preprocessor_config.json": {
+              "size": 330
+            },
+            "tokenizer_config.json": {
+              "size": 12487
+            },
+            "vocab.json": {
+              "size": 2776833
+            }
+          }
+        },
+        "identityScope": "id/source/revision/requiredFiles/fileMetadata only; enabled, validationState, display names and full catalog hash are excluded",
+        "currentFiles": {
+          "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-0.6b-8bit",
+          "files": [
+            {
+              "name": "config.json",
+              "present": true,
+              "bytes": 7187,
+              "expectedBytes": 7187,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "generation_config.json",
+              "present": true,
+              "bytes": 142,
+              "expectedBytes": 142,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "merges.txt",
+              "present": true,
+              "bytes": 1671853,
+              "expectedBytes": 1671853,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "model.safetensors",
+              "present": true,
+              "bytes": 1006229426,
+              "expectedBytes": 1006229426,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "preprocessor_config.json",
+              "present": true,
+              "bytes": 330,
+              "expectedBytes": 330,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "tokenizer_config.json",
+              "present": true,
+              "bytes": 12487,
+              "expectedBytes": 12487,
+              "sizeMatchesCatalog": true
+            },
+            {
+              "name": "vocab.json",
+              "present": true,
+              "bytes": 2776833,
+              "expectedBytes": 2776833,
+              "sizeMatchesCatalog": true
+            }
+          ],
+          "allRequiredFilesPresent": true,
+          "allKnownSizesMatch": true,
+          "weightContentsRead": false
+        },
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "sampleDurationSeconds": 4.773061,
+        "actualText": null,
+        "referenceText": "Multi A S R can transcribe this short English test.",
+        "referenceMatchesLiteral": null,
+        "referenceMatchesNormalized": null,
+        "referenceComparisonScope": "Single scripted English sample; normalized string agreement is not accuracy",
+        "time": {
+          "commandWallSeconds": null,
+          "backendReportedSeconds": null,
+          "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+        },
+        "osRSS": {
+          "maximumResidentSetSizeBytes": null,
+          "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+        },
+        "mlxAllocator": {
+          "availability": "not_recorded",
+          "bytes": null
+        },
+        "memoryArithmetic": "RSS and MLX allocator counters are different scopes; do not sum them or infer physical-memory savings"
+      }
+    },
+    "discoveredDefaultStages": [
+      "download-base",
+      "download-aligner",
+      "download-low-memory",
+      "download-high-accuracy",
+      "file-base",
+      "file-low-memory",
+      "file-high-accuracy",
+      "align",
+      "stream-low-memory",
+      "stream-high-accuracy",
+      "cancel-low-memory"
+    ],
+    "sameSampleObservations": [
+      {
+        "task": "file",
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "parallelObservationEligible": true,
+        "observations": [
+          {
+            "stage": "file-base",
+            "modelID": "qwen3-asr-0.6b-fp16",
+            "evidence": {
+              "path": "data/results/model-acceptance-20261023-225524-971854-6dbec513-file-base.json",
+              "sha256": "4ac505187773dd4b8a785fabef6674f1909444d85392a3c81184c23e2d2ff68e"
+            },
+            "actualText": "M O D A S R can describe this short English test.",
+            "referenceText": "Multi A S R can transcribe this short English test.",
+            "referenceMatchesNormalized": false,
+            "time": {
+              "commandWallSeconds": 6.058,
+              "backendReportedSeconds": 5.13687120800023,
+              "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+            },
+            "osRSS": {
+              "maximumResidentSetSizeBytes": 912326656,
+              "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+            },
+            "mlxAllocator": {
+              "mlxPeakAllocatedBytes": 3752091800,
+              "mlxActiveAllocatedBytes": 1881471142,
+              "mlxCacheAllocatedBytes": 4,
+              "measurementScope": "currentProcessMLXAllocator",
+              "peakWindow": "processStartOrLastReset"
+            }
+          },
+          {
+            "stage": "file-low-memory",
+            "modelID": "qwen3-asr-0.6b-8bit",
+            "evidence": {
+              "path": "data/results/model-acceptance-20261023-223157-276156-18ccbe20-file-low-memory.json",
+              "sha256": "b0a663b95e0ddddc5a30028cc6df1b9b8b045a3edc6ad890e3cc3896a61bb144"
+            },
+            "actualText": "M O D A S R can describe this short English test.",
+            "referenceText": "Multi A S R can transcribe this short English test.",
+            "referenceMatchesNormalized": false,
+            "time": {
+              "commandWallSeconds": 7.924,
+              "backendReportedSeconds": 4.615372917003697,
+              "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+            },
+            "osRSS": {
+              "maximumResidentSetSizeBytes": 568098816,
+              "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+            },
+            "mlxAllocator": {
+              "mlxPeakAllocatedBytes": 1676556864,
+              "mlxActiveAllocatedBytes": 1011578924,
+              "mlxCacheAllocatedBytes": 4,
+              "measurementScope": "currentProcessMLXAllocator",
+              "peakWindow": "processStartOrLastReset"
+            }
+          },
+          {
+            "stage": "file-high-accuracy",
+            "modelID": "qwen3-asr-1.7b-8bit",
+            "evidence": {
+              "path": "data/results/model-acceptance-20261023-225353-203025-472a1bd4-file-high-accuracy.json",
+              "sha256": "e1c13ee13bfcff09723af4a5704a1a7d33d2abccc4a7aa917ed68d457f4b7098"
+            },
+            "actualText": "M O T A S R to transcribe your English test.",
+            "referenceText": "Multi A S R can transcribe this short English test.",
+            "referenceMatchesNormalized": false,
+            "time": {
+              "commandWallSeconds": 5.057,
+              "backendReportedSeconds": 4.045408500009216,
+              "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+            },
+            "osRSS": {
+              "maximumResidentSetSizeBytes": 870432768,
+              "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+            },
+            "mlxAllocator": {
+              "mlxPeakAllocatedBytes": 3280248640,
+              "mlxActiveAllocatedBytes": 2469405996,
+              "mlxCacheAllocatedBytes": 4,
+              "measurementScope": "currentProcessMLXAllocator",
+              "peakWindow": "processStartOrLastReset"
+            }
+          }
+        ],
+        "interpretation": "Same-sample observations only; no ranking, accuracy claim or combined memory number"
+      },
+      {
+        "task": "stream",
+        "sampleSHA256": "262f1b406af0bd0cc0725b68d28a8cf21854b7440b9086c34eb8506ea21edf59",
+        "parallelObservationEligible": true,
+        "observations": [
+          {
+            "stage": "stream-low-memory",
+            "modelID": "qwen3-asr-0.6b-8bit",
+            "evidence": {
+              "path": "data/results/model-acceptance-20261023-224623-469984-2f171f6b-stream-low-memory.json",
+              "sha256": "54033c10fe5f97f7ddec7e0951c00711f1cda4ab287813dcf6ac6b1ce49c6736"
+            },
+            "actualText": "M O D A S R. The mascot arrived at the shore of New England's.",
+            "referenceText": "Multi A S R can transcribe this short English test.",
+            "referenceMatchesNormalized": false,
+            "time": {
+              "commandWallSeconds": 4.445,
+              "backendReportedSeconds": 3.3385302499955287,
+              "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+            },
+            "osRSS": {
+              "maximumResidentSetSizeBytes": 407109632,
+              "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+            },
+            "mlxAllocator": {
+              "mlxPeakAllocatedBytes": 1685998378,
+              "mlxActiveAllocatedBytes": 1011601388,
+              "mlxCacheAllocatedBytes": 30277636,
+              "measurementScope": "currentProcessMLXAllocator",
+              "peakWindow": "processStartOrLastReset"
+            }
+          },
+          {
+            "stage": "stream-high-accuracy",
+            "modelID": "qwen3-asr-1.7b-8bit",
+            "evidence": {
+              "path": "data/results/model-acceptance-20261023-225422-478410-80a90983-stream-high-accuracy.json",
+              "sha256": "95ff9f6698ba4e14703435d1a63ca66c238b596c5bc83ddc3086ddab162d4b0a"
+            },
+            "actualText": "M O T A S R. Masquerade. Mascara on the short Englishess.",
+            "referenceText": "Multi A S R can transcribe this short English test.",
+            "referenceMatchesNormalized": false,
+            "time": {
+              "commandWallSeconds": 5.978,
+              "backendReportedSeconds": 4.832912083002157,
+              "interpretation": "Separate clocks with different startup/extraction/loading scope; neither is a repeated benchmark"
+            },
+            "osRSS": {
+              "maximumResidentSetSizeBytes": 933249024,
+              "scope": "macOS time -l supervised-command RSS; not total machine or dedicated GPU memory"
+            },
+            "mlxAllocator": {
+              "mlxPeakAllocatedBytes": 3320001816,
+              "mlxActiveAllocatedBytes": 2469429712,
+              "mlxCacheAllocatedBytes": 29360132,
+              "measurementScope": "currentProcessMLXAllocator",
+              "peakWindow": "processStartOrLastReset"
+            }
+          }
+        ],
+        "interpretation": "Same-sample observations only; no ranking, accuracy claim or combined memory number"
+      }
+    ],
+    "excludedFromParallelObservation": [],
+    "optionalOriginalFP16": {
+      "modelID": "qwen3-asr-1.7b-fp16",
+      "requiredForCurrentStage": false,
+      "currentFiles": {
+        "directory": "/Users/kion_ct/Documents/Dev/Multi-ASR/models/qwen3-asr-1.7b-fp16",
+        "files": [
+          {
+            "name": "config.json",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 6194,
+            "sizeMatchesCatalog": false
+          },
+          {
+            "name": "generation_config.json",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 142,
+            "sizeMatchesCatalog": false
+          },
+          {
+            "name": "merges.txt",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 1671853,
+            "sizeMatchesCatalog": false
+          },
+          {
+            "name": "model-00001-of-00002.safetensors",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 4220320824,
+            "sizeMatchesCatalog": false
+          },
+          {
+            "name": "model-00002-of-00002.safetensors",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 478200688,
+            "sizeMatchesCatalog": false
+          },
+          {
+            "name": "model.safetensors.index.json",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 64821,
+            "sizeMatchesCatalog": false
+          },
+          {
+            "name": "preprocessor_config.json",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 330,
+            "sizeMatchesCatalog": false
+          },
+          {
+            "name": "tokenizer_config.json",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 12487,
+            "sizeMatchesCatalog": false
+          },
+          {
+            "name": "vocab.json",
+            "present": false,
+            "bytes": null,
+            "expectedBytes": 2776833,
+            "sizeMatchesCatalog": false
+          }
+        ],
+        "allRequiredFilesPresent": false,
+        "allKnownSizesMatch": false,
+        "weightContentsRead": false
+      },
+      "interpretation": "Retained optional original FP16 model; missing files are not a required-stage failure"
+    }
+  },
+  "native": {
+    "evidence": {
+      "path": "data/results/native-acceptance-20261023.json",
+      "sha256": "c9523421333934009b945f8371fb2812c244c4b93f08095084428bac9c5bbb1a"
+    },
+    "executionStatus": "completed_with_remaining_acceptance",
+    "startedAt": "2026-10-23T23:06:31.011593+08:00",
+    "finishedAt": "2026-10-24T09:46:01.550162+08:00",
+    "checkCount": 12,
+    "failedChecks": [
+      "lyrics import buttons on initial bundle"
+    ],
+    "error": null,
+    "source": {
+      "recordedSource": {
+        "revision": "3255093c953f94214d416b71dbb665f9a278f5bc",
+        "shortRevision": "3255093c953f",
+        "headRevision": "3255093c953f94214d416b71dbb665f9a278f5bc",
+        "dirty": false,
+        "fingerprint": "d94f93a7b15acf7a8ee478068a7b3ceaa07948aeb42de3737afca63e781b5b4f"
+      },
+      "fingerprintMatchesCurrent": false,
+      "interpretation": "Exact source-fingerprint relation only; execution outcome and scope applicability are separate"
+    },
+    "rawEvidence": [],
+    "recordedAcceptance": {
+      "schemaVersion": 1,
+      "kind": "native-process-ui-acceptance",
+      "startedAt": "2026-10-23T23:06:31.011593+08:00",
+      "status": "completed_with_remaining_acceptance",
+      "source": {
+        "revision": "3255093c953f94214d416b71dbb665f9a278f5bc",
+        "shortRevision": "3255093c953f",
+        "headRevision": "3255093c953f94214d416b71dbb665f9a278f5bc",
+        "dirty": false,
+        "fingerprint": "d94f93a7b15acf7a8ee478068a7b3ceaa07948aeb42de3737afca63e781b5b4f"
+      },
+      "bundle": {
+        "CFBundleDevelopmentRegion": "zh_CN",
+        "CFBundleDisplayName": "Multi-ASR",
+        "CFBundleExecutable": "Multi-ASR",
+        "CFBundleIdentifier": "local.multi-asr.app",
+        "CFBundleName": "Multi-ASR",
+        "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": "0.1.0",
+        "CFBundleVersion": "1",
+        "LSMinimumSystemVersion": "26.0",
+        "MultiASRRepositoryHead": "3255093c953f94214d416b71dbb665f9a278f5bc",
+        "MultiASRSourceDirty": false,
+        "MultiASRSourceFingerprint": "d94f93a7b15acf7a8ee478068a7b3ceaa07948aeb42de3737afca63e781b5b4f",
+        "MultiASRSourceRevision": "3255093c953f",
+        "NSHighResolutionCapable": true,
+        "NSMicrophoneUsageDescription": "Multi-ASR使用麦克风在本机进行近实时语音转录，音频不会上传到云端。"
+      },
+      "scope": "Short dedicated synthetic media, actual native UI; no real accuracy or long-media claim",
+      "microphoneAuthorization": "User explicitly authorized one short pause/resume/stop recording; completed",
+      "checks": [
+        {
+          "name": "launch current signed bundle",
+          "status": "passed",
+          "observation": "Multi-ASR main window with six workspaces, no preexisting Multi-ASR process in initial inventory"
+        },
+        {
+          "name": "dedicated AIFF import waveform and playback",
+          "status": "passed",
+          "AXExcerpt": "native-check-20261023.aiff; end 00:00:04.773; 可播放; 按钮 暂停; 00:00:01.525 00:00:04.773",
+          "visualObservation": "Dense waveform, both selection handles and time controls visible; short-sample accuracy disclaimer visible"
+        },
+        {
+          "name": "legacy scratch JSON import",
+          "status": "needs_review",
+          "path": ".tmp/export-input.json",
+          "AXExcerpt": "无法完成操作 未能读取数据，因为数据丢失。",
+          "interpretation": "Checking fixture contract before treating as a production defect"
+        },
+        {
+          "name": "both revision entrances preview before restoring",
+          "status": "passed",
+          "AXExcerpt": "版本预览; 当前相对于此版本：1段有差异; 历史版本 Native acceptance first paragraph.; 当前内容 Native acceptance first paragraph. Preview check.",
+          "observation": "Right sidebar opens sheet; closing keeps edited body. History workspace shows same diff and saved note."
+        },
+        {
+          "name": "unsaved revision note blocks switching and restoration",
+          "status": "passed",
+          "AXExcerpt": "先保存或撤销当前备注编辑，再选择其他版本或恢复。; (disabled) 恢复此版本; 撤销备注编辑"
+        },
+        {
+          "name": "explicit restore creates a revision and retains newer history",
+          "status": "passed",
+          "AXExcerpt": "恢复版本、23:08:53、2 段; 文字编辑、23:08:37、2 段; 导入转录文件、23:07:12、2 段"
+        },
+        {
+          "name": "immediate quit with editing focus preserves text",
+          "status": "passed",
+          "AXExcerpt": "Native acceptance first paragraph. Immediate quit 20261023.; 退出前保存、23:09:14、2 段",
+          "observation": "Pasted text and pressed Command-Q in the same tool action sequence, no debounce wait; reimported identical dedicated media after relaunch."
+        },
+        {
+          "name": "native save and text export",
+          "status": "passed",
+          "AXExcerpt": "格式 TXT + 时间; 时间轴 保留原文件时间; 已导出 1 个文件",
+          "observation": "Canceled first save panel, reopened with unchanged draft defaults, then saved a custom filename and .asrproj."
+        },
+        {
+          "name": "multi-track native selection and PCM fallback",
+          "status": "passed",
+          "AXExcerpt": "请选择音轨; 音轨1 · eng · 1声道 · pcm_s16le; 音轨2 · jpn · 1声道 · pcm_s16le; 兼容音频已就绪（仅音频，视频画面不可用）; 00:00:04.000",
+          "observation": "Both tracks became playable separately with explicit audio-only notice and full 4-second timeline. Acoustic timing already measured by media acceptance; GUI alone does not prove audio sync."
+        },
+        {
+          "name": "model presets and manual confirmation",
+          "status": "passed",
+          "AXExcerpt": "低内存/高精度尚无本地可用且已启用的模型; 8-bit解码器 / BF16编码器 · 需确认使用; 确认本次使用此模型？; 确认并开始",
+          "observation": "Both disabled presets block start and direct to manual. Manual candidate raises confirmation; no inference started from this check."
+        },
+        {
+          "name": "physical microphone pause resume stop and empty-text recording archive",
+          "status": "passed",
+          "AXExcerpt": "已结束 00:00:04.300; 无文字、2026/10/23 23:18 · 0 段; 录音已保存 · 48,000Hz · 1声道",
+          "observation": "Native pause/resume controls used; stopped normally and restored realtime auto mode; read-only database/header check confirms retained master. No audio uploaded or committed."
+        },
+        {
+          "name": "lyrics import buttons on initial bundle",
+          "status": "failed",
+          "observation": "Both visible lyrics buttons did not open a picker; source had two fileImporter modifiers on one host. Unified picker fix awaits rebuilt verification."
+        }
+      ],
+      "evidencePolicy": "AXExcerpt fields are selected actual UI text, not full raw snapshots; screenshots/tool traces remain in the conversation. No unrelated file-panel listing is copied here.",
+      "updatedAt": "2026-10-24T09:46:01.550162+08:00",
+      "generatedFileEvidence": [
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-ui-export-20261023.timestamps.txt",
+          "present": true,
+          "bytes": 160,
+          "sha256": "ef91589e78033131026234c63cc27916920a2dff9e553a4338e62fb0aad0203b",
+          "text": "[00:00:00.000 --> 00:00:02.000] Native acceptance first paragraph. Immediate quit 20261023.\n[00:00:02.100 --> 00:00:04.700] Native acceptance second paragraph.\n"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-ui-20261023.asrproj",
+          "present": true,
+          "bytes": 1870,
+          "sha256": "c6e1912983633f6c87c74fa2658fde817ee9a06631270f3d6164d3073776a94e"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/native-lyrics-final-20261024.json",
+          "present": true,
+          "bytes": 2898,
+          "sha256": "cd7a35825e98a5c58b323b7e5841a53abf0ca65c7af3ba47bfa0ba977b609c36"
+        },
+        {
+          "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/outputs/acceptance-20261023/native/source-export-20261024.json",
+          "present": true,
+          "bytes": 492,
+          "sha256": "5996a5371be1021e26927c96bd2bc0593fd819e450513e7fa27cc9ee3978596d"
+        }
+      ],
+      "microphone": {
+        "sessionID": "85566ec3-ee10-4185-8722-e3193cfe49fe",
+        "modelID": "qwen3-asr-0.6b-8bit",
+        "protocolAudioSeconds": 4.3,
+        "segmentCount": 0,
+        "recordingMetadata": {
+          "masterPath": "/Users/kion_ct/Library/Application Support/Multi-ASR/Recordings/0BF3F936-B9A4-4249-BEA2-1483E053DEF5/master.wav",
+          "exportPath": "/Users/kion_ct/Library/Application Support/Multi-ASR/Recordings/0BF3F936-B9A4-4249-BEA2-1483E053DEF5/master.wav",
+          "sampleRate": 48000,
+          "channelCount": 1,
+          "conversionState": "completed",
+          "requestedFormat": "wav",
+          "frameCount": 206400
+        },
+        "masterFileBytes": 829696,
+        "masterSHA256": "015cd23f174a69c13db3b1988f730b6b0456129605cd0086a1b8fc04227c1bc0",
+        "ffprobe": {
+          "programs": [],
+          "stream_groups": [],
+          "streams": [
+            {
+              "codec_name": "pcm_f32le",
+              "sample_rate": "48000",
+              "channels": 1,
+              "bits_per_sample": 32
+            }
+          ],
+          "format": {
+            "duration": "4.300000"
+          }
+        },
+        "audioContentCopiedOrCommitted": false,
+        "scope": "4.300s near-silent capture, pause/resume/stop and persisted original-format WAV. Not speech accuracy, first-install permission, disconnect, or quit-while-recording acceptance."
+      },
+      "bundleRounds": [
+        {
+          "sourceRevision": "a1b906193915",
+          "kind": "same-signature CUA retry",
+          "checks": [
+            {
+              "name": "top lyrics picker opens and cancels; bottom picker imports ASS",
+              "status": "passed",
+              "AXExcerpt": "TEST AUDIO; TEST; AUDIO; Singer_lead",
+              "observation": "Imported dedicated synthetic ASS; original single-presenter fix works."
+            },
+            {
+              "name": "backend metadata and karaoke export startup",
+              "status": "blocked",
+              "observation": "Interpreter main not reached; owned sample is dyld open. Documents permission displayed on; cause unconfirmed. See native-startup-block-20261024.json."
+            },
+            {
+              "name": "cancel lyrics export before backend events",
+              "status": "failed",
+              "AXExcerpt": "无法完成操作 歌词输出未返回完成结果。",
+              "followup": "Synthetic cancellation routing fix implemented; latest bundle retest pending."
+            },
+            {
+              "name": "quit unassociated lyrics",
+              "status": "failed",
+              "AXExcerpt": "当前歌词尚未保存到媒体记录，已取消退出。请先导出歌词JSON，或关联媒体并保存后再退出。",
+              "followup": "Source also confirms successful JSON export was not recorded as a safe quit snapshot; fix in progress."
+            }
+          ]
+        },
+        {
+          "sourceRevision": "9254569f3612",
+          "checks": [
+            {
+              "name": "native metadata startup bounded wait",
+              "status": "passed",
+              "AXExcerpt": "无法完成操作 读取模型目录时后端启动或读取超时。请检查是否有系统提示，然后重试。",
+              "observation": "CUA launch of freshly signed package; showed bounded error instead of indefinite loading. Parent normal GUI quit; process read afterward found no matching App or Python metadata process. Startup cause remains unconfirmed."
+            }
+          ],
+          "remaining": "Independent code review subsequently found cancellation/parse-error cleanup composition and ffprobe subtree risks; final hardening/rebuild pending."
+        },
+        {
+          "sourceRevision": "2c0e5dc76b3a",
+          "launchMethod": "documented command-line binary launch with MULTI_ASR_PROJECT_ROOT; explicitly authorized by user",
+          "checks": [
+            {
+              "name": "local model metadata after command-line launch",
+              "status": "passed",
+              "AXExcerpt": "识别模型 本地可用; 实际模型 Qwen3-ASR-0.6B · FP16",
+              "limitation": "This does not establish why the earlier CUA launch child stalled in dyld."
+            },
+            {
+              "name": "native formal selection JSON restores paragraph and word source times",
+              "status": "passed",
+              "AXExcerpt": "00:00:01.000; 00:00:04.000; 00:00:01.500、00:00:03.000; 00:00:01.500 → 00:00:01.800; Selection timeline native check.",
+              "observation": "Opened the dedicated source media before importing formal transcript JSON; initial no-media import correctly refused with the prerequisite message."
+            },
+            {
+              "name": "native formal source JSON does not double-add selection offset",
+              "status": "passed",
+              "AXExcerpt": "00:00:01.000; 00:00:04.000; 00:00:01.500、00:00:03.000; Selection timeline native check."
+            },
+            {
+              "name": "both lyrics pickers and ASS import on final code",
+              "status": "passed",
+              "AXExcerpt": "open-panel; CancelButton; TEST AUDIO; Singer_lead; 00:00:00.800; 00:00:02.800"
+            },
+            {
+              "name": "unattached lyrics complete JSON export and quit protection",
+              "status": "passed",
+              "AXExcerpt": "歌词JSON已保存; 歌词已导出; 显示罗马字 Value: 1; Native ruby",
+              "observation": "Changed ruby and preview setting, exported full JSON. Toggled safe area then Command-Q: quit refused and stayed in lyrics workspace. Restored safe area to exported false, Command-Q exited normally with exit0. No media was associated."
+            },
+            {
+              "name": "native lyrics JSON reimport and video source association preserve contents",
+              "status": "passed",
+              "AXExcerpt": "Native ruby; 显示罗马字 Value: 1; Singer_lead; TEST AUDIO; native-video-20261023.mov; 歌词附着媒体、9:32:27、1 行; 歌词版本 已保存",
+              "observation": "Reimported actual native JSON after process restart, then associated dedicated 4-second video using the unified video picker; actual colored video frame and ruby/lyrics preview inspected."
+            },
+            {
+              "name": "half-width lyrics workspace",
+              "status": "failed",
+              "observation": "Native Window > Move and Resize > Left produced a1688x2114-pixel window. Editing pane narrowed to332pt while line/unit splitter remained400pt; units were unreachable and header/playback controls truncated. Local horizontal-scroll fix in progress."
+            },
+            {
+              "name": "main window close and reactivation",
+              "status": "partially_observed",
+              "observation": "Closed the main window; subsequent app accessibility query showed it reopened with the same lyric content and loaded autosave. The tool may reactivate the app. Direct Dock target timed out, so this is not claimed as explicit Dock or menu-bar-button acceptance."
+            }
+          ]
+        },
+        {
+          "sourceRevision": "7b9a502f79ce",
+          "checks": [
+            {
+              "name": "narrow lyrics horizontal canvas is reachable and wide layout restores",
+              "status": "passed",
+              "observation": "Repeated native Window > Move and Resize > Left. The outer horizontal scrollbar changed0 to1 through its native accessible control. Both units and the inspector were visible; clicking AUDIO showed AUDIO in the editable unit field, TEST restored Native ruby. Native horizontal wheel gesture over video did not move the canvas, so only scrollbar access is certified. Restored previous window size and inspected wide layout without horizontal overflow.",
+              "AXExcerpt": "滚动区 Secondary Actions: Scroll Left, Scroll Right; 滚动条 (settable, float) 1; Value: AUDIO, Placeholder: 文字; Native ruby"
+            },
+            {
+              "name": "half-width file workspace and temporary inspector",
+              "status": "passed",
+              "AXExcerpt": "段首; 后退5秒; 播放; 段尾; 倍速1.00×; 临时展开右侧边栏; 弹出窗口; 开始转录; 选择名称与格式并导出"
+            },
+            {
+              "name": "three main-window close/reactivation cycles preserve lyrics",
+              "status": "passed",
+              "observation": "Each native close was followed by the existing Command-6 workspace action and a fresh UI observation; all3 cycles showed the main window and Native ruby content. This is activation/keyboard recovery coverage, not a direct Dock/menu-bar-button click."
+            },
+            {
+              "name": "normal final quit and owned-process check",
+              "status": "passed",
+              "observation": "Restored original window width, normal Command-Q returned process exit0. Read-only process query afterward found no matching project App or Python backend."
+            }
+          ]
+        }
+      ],
+      "scopeLimitations": [
+        "target-language accuracy deferred by user",
+        "long media seam quality not tested",
+        "microphone quit while active, device disconnect and first-install permission not tested"
+      ],
+      "finishedAt": "2026-10-24T09:46:01.550162+08:00",
+      "activeAcceptanceProcesses": false,
+      "remainingAcceptance": [
+        "direct menu-bar/Dock window recovery and global shortcut registration across other apps",
+        "native cancellation before first backend event (process and view-model fake regressions passed)",
+        "target language accuracy and long media, microphone quit while active, permission refusal/device loss and archival failure recovery"
+      ],
+      "checkCollectionScope": "Top-level checks preserve the first bundle observations, including historical failures; later bundleRounds record repairs and actual retests. Do not treat an early failed lyrics picker as the final outcome."
+    }
+  },
+  "diskAudit": {
+    "evidence": {
+      "path": "data/results/disk-usage-audit-completion-20261024.json",
+      "sha256": "92bea1bf5abc5b7a3e54762cdbb6e35fab572fd560bad70090c7f708cfa91807"
+    },
+    "snapshotTime": "2026-10-24T09:46:18.426454+08:00",
+    "supplementarySnapshotTime": null,
+    "directoryMetadata": {
+      "models": {
+        "entries": 127,
+        "logicalBytes": 7199064728,
+        "allocatedBytes": 7199318016,
+        "uniqueAllocatedBytes": 7199318016,
+        "files": 106,
+        "symlinks": 0,
+        "directories": 21
+      },
+      "backend": {
+        "entries": 8126,
+        "logicalBytes": 553307918,
+        "allocatedBytes": 570093568,
+        "uniqueAllocatedBytes": 570093568,
+        "files": 7310,
+        "symlinks": 13,
+        "directories": 803
+      },
+      "app": {
+        "entries": 4053,
+        "logicalBytes": 281128597,
+        "allocatedBytes": 287682560,
+        "uniqueAllocatedBytes": 287682560,
+        "files": 2911,
+        "symlinks": 1,
+        "directories": 1141
+      },
+      "__deprecated": {
+        "entries": 51,
+        "logicalBytes": 46617037,
+        "allocatedBytes": 46665728,
+        "uniqueAllocatedBytes": 46665728,
+        "files": 20,
+        "symlinks": 1,
+        "directories": 30
+      },
+      ".git": {
+        "entries": 2697,
+        "logicalBytes": 21946625,
+        "allocatedBytes": 28311552,
+        "uniqueAllocatedBytes": 28311552,
+        "files": 2367,
+        "symlinks": 0,
+        "directories": 330
+      },
+      ".tmp": {
+        "entries": 6,
+        "logicalBytes": 9893858,
+        "allocatedBytes": 9904128,
+        "uniqueAllocatedBytes": 9904128,
+        "files": 4,
+        "symlinks": 0,
+        "directories": 2
+      },
+      "dist": {
+        "entries": 8,
+        "logicalBytes": 8781644,
+        "allocatedBytes": 8785920,
+        "uniqueAllocatedBytes": 8785920,
+        "files": 3,
+        "symlinks": 0,
+        "directories": 5
+      },
+      "outputs": {
+        "entries": 73,
+        "logicalBytes": 5880411,
+        "allocatedBytes": 6004736,
+        "uniqueAllocatedBytes": 6004736,
+        "files": 50,
+        "symlinks": 0,
+        "directories": 23
+      },
+      "data": {
+        "entries": 131,
+        "logicalBytes": 2471033,
+        "allocatedBytes": 2740224,
+        "uniqueAllocatedBytes": 2740224,
+        "files": 115,
+        "symlinks": 0,
+        "directories": 16
+      },
+      ".playwright-mcp": {
+        "entries": 14,
+        "logicalBytes": 1836931,
+        "allocatedBytes": 1871872,
+        "uniqueAllocatedBytes": 1871872,
+        "files": 12,
+        "symlinks": 0,
+        "directories": 2
+      },
+      "tests": {
+        "entries": 55,
+        "logicalBytes": 756229,
+        "allocatedBytes": 856064,
+        "uniqueAllocatedBytes": 856064,
+        "files": 52,
+        "symlinks": 0,
+        "directories": 3
+      },
+      "docs": {
+        "entries": 30,
+        "logicalBytes": 413773,
+        "allocatedBytes": 462848,
+        "uniqueAllocatedBytes": 462848,
+        "files": 28,
+        "symlinks": 0,
+        "directories": 2
+      },
+      "scripts": {
+        "entries": 26,
+        "logicalBytes": 304273,
+        "allocatedBytes": 356352,
+        "uniqueAllocatedBytes": 356352,
+        "files": 24,
+        "symlinks": 0,
+        "directories": 2
+      },
+      ".DS_Store": {
+        "entries": 1,
+        "logicalBytes": 10244,
+        "allocatedBytes": 12288,
+        "uniqueAllocatedBytes": 12288,
+        "files": 1,
+        "symlinks": 0,
+        "directories": 0
+      },
+      ".kiro": {
+        "entries": 5,
+        "logicalBytes": 4743,
+        "allocatedBytes": 12288,
+        "uniqueAllocatedBytes": 12288,
+        "files": 2,
+        "symlinks": 0,
+        "directories": 3
+      },
+      "README.md": {
+        "entries": 1,
+        "logicalBytes": 5536,
+        "allocatedBytes": 8192,
+        "uniqueAllocatedBytes": 8192,
+        "files": 1,
+        "symlinks": 0,
+        "directories": 0
+      },
+      ".gitignore": {
+        "entries": 1,
+        "logicalBytes": 612,
+        "allocatedBytes": 4096,
+        "uniqueAllocatedBytes": 4096,
+        "files": 1,
+        "symlinks": 0,
+        "directories": 0
+      }
+    },
+    "supplementaryDirectoryMetadata": null,
+    "findings": null,
+    "errors": [],
+    "interpretation": "Historical metadata snapshot, not a new disk measurement"
+  },
+  "bundle": {
+    "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app/Contents/Info.plist",
+    "availability": "present",
+    "plistSHA256": "5c0cdc38d2ec59b4f520db7ed6b75e3de7436f1961c5acf72c023ab15a9c87e5",
+    "metadata": {
+      "CFBundleExecutable": "Multi-ASR",
+      "CFBundleVersion": "1",
+      "MultiASRRepositoryHead": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+      "MultiASRSourceDirty": false,
+      "MultiASRSourceFingerprint": "da924adacd5790ba8f55b3a3f9c7d57ad5694db6fd080c7be746b1b18dc91a53",
+      "MultiASRSourceRevision": "7b9a502f79ce"
+    },
+    "matchesCurrentSource": true
+  },
+  "limitations": [
+    "No aggregate all-passed conclusion or completion percentage is inferred.",
+    "A model flow smoke is not an accuracy or target-language evaluation; reference disagreement remains visible.",
+    "Absent RSS/MLX/runtime fields remain unknown, never zero; counters and timings are not added together.",
+    "A passed execution with a different source fingerprint remains historical evidence requiring scope review, not blanket current-source certification.",
+    "Running, pending, failed, interrupted and not-reached attempts are retained and are not reported as passes."
+  ],
+  "scopeReview": {
+    "recordedAt": "2026-10-24T09:50:14.648527+08:00",
+    "coreRegressionRevision": "2c0e5dc76b3a",
+    "finalSourceRevision": "7b9a502f79ce",
+    "changedAfterCoreRegressions": [
+      "app/Sources/MultiASRApp/KaraokeWorkspaceView.swift"
+    ],
+    "interpretation": "Only the view layout changed after the317 model-free allowlist checks; that change has its own release build/signature and actual native half-width scrollbar/unit-selection and wide restoration evidence. Earlier report fingerprints are retained as historical and are not rewritten.",
+    "nativeHistoricalFailures": "Top-level native failedChecks preserve the initial bundle failure; repaired outcomes are in recordedAcceptance.bundleRounds.",
+    "latestNativeRoundSource": "7b9a502f79ce"
+  }
+}

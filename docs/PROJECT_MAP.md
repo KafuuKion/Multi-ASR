@@ -1,6 +1,6 @@
 # Multi-ASR 项目地图
 
-更新日期：2026-10-15
+更新日期：2026-10-24
 
 ## 协作入口
 
@@ -16,25 +16,26 @@
 8. 处理歌词或ニコカラ范围时阅读 `docs/KARAOKE_AUTHORING_ASSESSMENT.md`
 9. 本文件
 10. 最新稳定性与兼容性工作阅读`docs/OPTIMIZATION_REVIEW.md`，验证证据在`data/results/lightweight-check-*.json`。
-11. 功能补齐进展与中断恢复阅读`docs/IMPLEMENTATION_PROGRESS.md`，最新汇总证据为`data/results/feature-implementation-20261015.json`。
+11. 功能补齐进展与中断恢复阅读`docs/IMPLEMENTATION_PROGRESS.md`，历史汇总为`data/results/feature-implementation-20261015.json`。
+12. 快速结果见`data/results/current-stage-completion-20261024.json`。本轮恢复优先阅读`docs/ACCEPTANCE_PROGRESS.md`收口段、`docs/DISK_USAGE_AUDIT.md`和`data/results/acceptance-summary-20261024.json`，不要从历史下载/未验记录推断当前状态。
 
 ## 目录规划
 
 | 路径 | 职责 | 当前状态 |
 |---|---|---|
-| `app/` | SwiftUI macOS 文件、实时、歌词打轴、历史、模型和设置工作区 | 六个工作区已接入；本轮录音与历史增量编译、定向回归通过，原生操作待验收 |
+| `app/` | SwiftUI macOS 文件、实时、歌词打轴、历史、模型和设置工作区 | 六个工作区已接入；主要短流程原生通过，真实未覆盖边界见当前验收进度 |
 | `app/Sources/MultiASRApp/ProjectDocument.swift` | `multi-asr-project` v3、v1/v2/legacy JSON兼容、媒体重关联和可选歌词工程 | 已建立 |
 | `app/Sources/MultiASRApp/KaraokeDocument.swift` | 歌词行、演唱单元、ルビ、歌手、样式及 TXT/LRC/ASS/JSON 导入 | 已接入 |
 | `app/Sources/MultiASRApp/KaraokeViewModel.swift` | 歌词结构编辑、自动保存、修订、字幕导出和成片任务 | 已接入 |
-| `app/Sources/MultiASRApp/KaraokeWorkspaceView.swift` | 预览主导的歌词打轴原生工作区 | 已接入，待原生验收 |
+| `app/Sources/MultiASRApp/KaraokeWorkspaceView.swift` | 预览主导的歌词打轴原生工作区 | 已完成歌词JSON/视频关联与半屏滚动原生复验 |
 | `app/Sources/MultiASRApp/WorkbenchProjectEditing.swift` | 段落/句子/字词时间修改、结构菜单和工程保存/导入接线 | 已建立 |
 | `app/Sources/MultiASRApp/WorkbenchSupportViews.swift` | 滚轮检测、时间边界编辑和低矮整体波形双端视窗 | 已建立 |
 | `app/Sources/MultiASRApp/TranscriptImport.swift` | TXT、带时间 TXT、TSV、JSON、SRT、VTT 自动识别与可用结构覆盖 | 已建立并有格式回归测试 |
-| `app/Sources/MultiASRApp/RealtimeRecording.swift` | 原格式WAV母版、录音元数据、可恢复母版迁移 | 合成PCM/SQLite/假后端回归通过 |
+| `app/Sources/MultiASRApp/RealtimeRecording.swift` | 原格式WAV母版、录音元数据、可恢复母版迁移 | 合成回归及4.300秒真实WAV暂停/继续/正常停止通过 |
 | `app/Sources/MultiASRApp/RealtimeRecordingHistoryActions.swift` | 历史录音状态、Finder定位、格式转换与取消 | 已接入，原生操作待验收 |
 | `app/Sources/MultiASRApp/RevisionComparison.swift` | 只读段落差异、句词归属与未保存正文覆盖 | 定向回归通过 |
-| `app/Sources/MultiASRApp/RevisionHistoryView.swift` | 预览后明确恢复、版本备注和差异统计 | 已接入，原生操作待验收 |
-| `backend/` | Python 3.12 MLX 文件/实时转录、时间对齐与模型管理 | 已建立文件与实时监督 worker、波形、字词对齐和六种导出；实时路径待延期验收 |
+| `app/Sources/MultiASRApp/RevisionHistoryView.swift` | 预览后明确恢复、版本备注和差异统计 | 两入口版本预览/备注/恢复原生通过 |
+| `backend/` | Python 3.12 MLX 文件/实时转录、时间对齐与模型管理 | 已建立文件与实时监督 worker、波形、字词对齐和六种导出；短流式与短录音通过，长期真实质量待验 |
 | `backend/pyproject.toml` | 后端 Python 版本与精确依赖清单 | 已建立 |
 | `backend/uv.lock` | 可复现的后端依赖锁文件 | 已建立 |
 | `backend/model_catalog.json` | 固定模型来源、revision、体积、能力和本地目录 | 已建立 |
@@ -67,6 +68,11 @@
 | `scripts/bootstrap_runtime.py` | 校验/安全解包、自有解释器关联、小文件归档与回滚 | 保留依赖，不下载模型 |
 | `scripts/summarize_lightweight_checks.py` | 从明确通过的报告生成测试数及源码哈希快照 | 不执行检查或加载模型 |
 | `scripts/run_lightweight_checks.py` | 无模型、无App启动的定向串行回归，含硬超时和逐阶段报告 | 资源紧张时的验证入口 |
+| `backend/src/multi_asr_backend/local_streaming_session.py` | 锁定0.3.5的离线流式收尾适配 | 复用本地模型/分词器，升级依赖前须重新核对私有helper |
+| `scripts/run_model_acceptance.py` / `scripts/run_media_acceptance.py` | 明确阶段、短样本及硬超时的真实流程验收 | 已完成阶段见当前汇总，不默认重跑 |
+| `scripts/acceptance_runner.py` | 源码指纹、私有子进程监督及原子报告 | 验收入口共享基础 |
+| `scripts/summarize_current_acceptance.py` | 只读汇总已有证据和源码关系 | 不加载模型或推断整体通过 |
+| `scripts/audit_disk_usage.py` | 项目及Git对象元数据审计 | 不读取权重内容或执行清理 |
 | `tests/` | 后端、协议、导出、数据层与应用测试 | 后端诊断、媒体、模型、转录、对齐和导出测试已建立 |
 | `data/` | 测试媒体说明、格式矩阵、测试结果与可追溯数据 | 准备说明和首次真实转录、对齐、导出结果已建立 |
 | `data/private/` | 用户本机私有测试音频与视频，不进入 Git | 待用户按需放入 |

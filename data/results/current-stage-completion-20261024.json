@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-24T09:50:14.648527+08:00",
+  "scope": "Authorized implementation plus bounded short-sample flow/resource acceptance; remaining product acceptance is explicit",
+  "implementationStatus": "complete",
+  "scopedValidationStatus": "complete_with_deferred_cases",
+  "fullProductAcceptanceComplete": false,
+  "source": {
+    "revision": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+    "shortRevision": "7b9a502f79ce",
+    "headRevision": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+    "dirty": false,
+    "fingerprint": "da924adacd5790ba8f55b3a3f9c7d57ad5694db6fd080c7be746b1b18dc91a53"
+  },
+  "coreRegressions": {
+    "revision": "2c0e5dc76b3a",
+    "backend": 187,
+    "swift": 130,
+    "total": 317,
+    "status": "passed",
+    "sourcesUnchangedDuringRun": true
+  },
+  "changeAfterCoreRegressions": {
+    "paths": [
+      "app/Sources/MultiASRApp/KaraokeWorkspaceView.swift"
+    ],
+    "verification": "release build and strict signature plus actual native half-width and wide UI"
+  },
+  "bundle": {
+    "revision": "7b9a502f79ce",
+    "sourceMatchesCurrent": true,
+    "status": "passed",
+    "elapsedSeconds": 21.878
+  },
+  "realModelStageCount": 11,
+  "realModelLatestStagesAllPassed": true,
+  "accuracyAccepted": false,
+  "mediaAssertionCount": 68,
+  "microphone": {
+    "sampleRate": 48000,
+    "channels": 1,
+    "durationSeconds": 4.3,
+    "masterPreservedLocally": true,
+    "audioCopiedOrCommitted": false
+  },
+  "remainingAcceptance": [
+    "direct menu-bar/Dock window recovery and global shortcut registration across other apps",
+    "native cancellation before first backend event (process and view-model fake regressions passed)",
+    "target language accuracy and long media, microphone quit while active, permission refusal/device loss and archival failure recovery"
+  ],
+  "startupLimitation": "Earlier CUA direct launch stalled before Python main; explicitly authorized command-line launch of the same package worked. System cause unconfirmed; permissions were not changed.",
+  "cleanup": {
+    "finalGUIQuitExitCode": 0,
+    "matchingProjectAppOrBackendAfterQuit": 0,
+    "activeAcceptanceProcesses": false
+  },
+  "disk": {
+    "snapshotTime": "2026-10-24T09:46:18.426454+08:00",
+    "projectAllocatedBytes": 8163090432,
+    "explicitCleanupFreedBytes": 0,
+    "modelsSingleCopies": 4,
+    "optionalFP16DownloadAvoidedBytes": 2235277798
+  },
+  "evidence": [
+    {
+      "path": "data/results/lightweight-check-20261024-054000.json",
+      "sha256": "a62998d7dfdba1b25b6f04e7cf7f6e6139a95fbb3dcfb507921df36dd1c75b8e"
+    },
+    {
+      "path": "data/results/package-acceptance-20261024-narrow.json",
+      "sha256": "4b73cb49f3ce7c138d9e210df613ab2cbf6862874b98d8847c0f9ce01d40f228"
+    },
+    {
+      "path": "data/results/native-acceptance-20261023.json",
+      "sha256": "c9523421333934009b945f8371fb2812c244c4b93f08095084428bac9c5bbb1a"
+    },
+    {
+      "path": "data/results/media-acceptance-20261023-213933-684665-04d078b5-all.json",
+      "sha256": "91da5877e18c7e97f60bb58c11b27773fc6979c05cb522a5cc01b816b51c25cd"
+    },
+    {
+      "path": "data/results/acceptance-summary-20261024.json",
+      "sha256": "8a401bd3624453ed7c785bd4f74b0269d9deb562ee2c95dd41f7540e12edf0b5"
+    },
+    {
+      "path": "data/results/disk-usage-audit-completion-20261024.json",
+      "sha256": "92bea1bf5abc5b7a3e54762cdbb6e35fab572fd560bad70090c7f708cfa91807"
+    }
+  ]
+}

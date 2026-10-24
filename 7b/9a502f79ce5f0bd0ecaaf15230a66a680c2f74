@@ -1,0 +1,20 @@
+app/Sources/MultiASRApp/KaraokeWorkspaceView.swift
+  s_ac3ce0cb4aa87b::t_d76717a299e0dc 33-40,42,95-116,118-132
+  s_ac3ce0cb4aa87b::t_32875f92f45bdf 117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "7b9a502f79ce5f0bd0ecaaf15230a66a680c2f74",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

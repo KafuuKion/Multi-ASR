@@ -30,41 +30,17 @@ struct KaraokeWorkspaceView: View {
     @State private var showingTranscriptReplacementConfirmation = false
 
     var body: some View {
-        VStack(spacing: 12) {
-            toolbar
-            if karaoke.project.lines.isEmpty {
-                if hasVideoMedia {
-                    videoPreparationWorkspace
-                } else {
-                    emptyState
-                }
-            } else {
-                HSplitView {
-                    VSplitView {
-                        preview
-                            .frame(minHeight: 270)
-                            .overlay(alignment: .bottom) {
-                                WorkspaceSplitHandle(dragAxis: .vertical)
-                                    .allowsHitTesting(false)
-                                    .offset(y: 6)
-                            }
-                        editor
-                            .frame(minHeight: 310)
-                    }
-                    .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.PreviewEditor"))
-                    .overlay(alignment: .trailing) {
-                        WorkspaceSplitHandle(dragAxis: .horizontal)
-                            .allowsHitTesting(false)
-                            .offset(x: 6)
-                    }
-                    inspector
-                        .frame(minWidth: 280, idealWidth: 310, maxWidth: 360)
-                }
-                .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.Inspector"))
+        GeometryReader { geometry in
+            ScrollView(.horizontal) {
+                workspaceContent
+                    .frame(
+                        width: max(geometry.size.width, 1_120),
+                        height: geometry.size.height,
+                        alignment: .topLeading
+                    )
             }
+            .scrollIndicators(.visible, axes: .horizontal)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .fileImporter(
             isPresented: $showingImporter,
             allowedContentTypes: importTarget.allowedContentTypes,
@@ -114,6 +90,46 @@ struct KaraokeWorkspaceView: View {
         } message: {
             Text("ASS 与当前 MP4/MOV 成片都会把渐变压成第一个色标，并忽略渐变角度、阴影角度、模糊、Gamma 及未唱状态的独立描边/阴影。歌词 JSON 会完整保存这些参数。")
         }
+    }
+
+    private var workspaceContent: some View {
+        VStack(spacing: 12) {
+            toolbar
+            if karaoke.project.lines.isEmpty {
+                if hasVideoMedia {
+                    videoPreparationWorkspace
+                } else {
+                    emptyState
+                }
+            } else {
+                HSplitView {
+                    VSplitView {
+                        preview
+                            .frame(minHeight: 270)
+                            .overlay(alignment: .bottom) {
+                                WorkspaceSplitHandle(dragAxis: .vertical)
+                                    .allowsHitTesting(false)
+                                    .offset(y: 6)
+                            }
+                        editor
+                            .frame(minHeight: 310)
+                    }
+                    // Preserve the line/unit minimums: 400 + 340 + divider.
+                    .frame(minWidth: 741)
+                    .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.PreviewEditor"))
+                    .overlay(alignment: .trailing) {
+                        WorkspaceSplitHandle(dragAxis: .horizontal)
+                            .allowsHitTesting(false)
+                            .offset(x: 6)
+                    }
+                    inspector
+                        .frame(minWidth: 280, idealWidth: 310, maxWidth: 360)
+                }
+                .background(SplitViewAutosaveConfigurator(name: "MultiASR.Karaoke.Inspector"))
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func presentImporter(_ target: KaraokeImportTarget) {

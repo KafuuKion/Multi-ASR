@@ -1,0 +1,42 @@
+backend/src/multi_asr_backend/transcription.py
+  s_ac3ce0cb4aa87b::t_a1f9e143db3ae4 108
+docs/BACKEND_PROTOCOL.md
+  s_ac3ce0cb4aa87b::t_cc2a67cc5ffb3d 238,242
+  s_ac3ce0cb4aa87b::t_c95107205c50ae 253-255
+data/results/lightweight-check-20261028-121142.json
+  s_ac3ce0cb4aa87b::t_72891ec4c6b15b 1-136
+tests/backend/test_transcription.py
+  s_ac3ce0cb4aa87b::t_a1f9e143db3ae4 115,131
+docs/HEADLESS_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_a1f9e143db3ae4 27
+  s_ac3ce0cb4aa87b::t_bb35ba5c050ba4 28-29
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_cc2a67cc5ffb3d 525-532
+data/results/lightweight-check-latest.json
+  s_ac3ce0cb4aa87b::t_72891ec4c6b15b 2,18-21,26-34,58-61,64-110,116,120-122,124,126-127,129-131,133
+app/Sources/MultiASRApp/KaraokeViewModel.swift
+  s_ac3ce0cb4aa87b::t_27761a2e80b885 35,42-47,554-555,558,568,575-576,581-582,721,757,834-847,853-856
+  s_ac3ce0cb4aa87b::t_3960faea60806d 848-852
+app/Tests/MultiASRAppTests/KaraokeMediaLifecycleTests.swift
+  s_ac3ce0cb4aa87b::t_27761a2e80b885 215-244
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_a1f9e143db3ae4 73
+docs/CLI.md
+  s_ac3ce0cb4aa87b::t_cc2a67cc5ffb3d 40,66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "96cd53c9500013e4981d69146747a722ad0a0358",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

@@ -18,7 +18,7 @@
 10. 最新稳定性与兼容性工作阅读`docs/OPTIMIZATION_REVIEW.md`，验证证据在`data/results/lightweight-check-*.json`。
 11. 功能补齐进展与中断恢复阅读`docs/IMPLEMENTATION_PROGRESS.md`，历史汇总为`data/results/feature-implementation-20261015.json`。
 12. 快速结果见`data/results/current-stage-completion-20261024.json`。本轮恢复优先阅读`docs/ACCEPTANCE_PROGRESS.md`收口段、`docs/DISK_USAGE_AUDIT.md`和`data/results/acceptance-summary-20261024.json`，不要从历史下载/未验记录推断当前状态。
-13. 10月28日无窗口收尾优先阅读`docs/HEADLESS_PROGRESS.md`，再看Git状态和对应日期的原始报告；本阶段禁止App启动及屏幕操作。
+13. 10月28日无窗口收尾已完成，优先阅读`docs/HEADLESS_PROGRESS.md`与`data/results/headless-completion-20261028.json`，再看Git状态和原始报告；432项限定回归及同源码包验证通过，本阶段未启动App或操作屏幕。
 
 ## 目录规划
 

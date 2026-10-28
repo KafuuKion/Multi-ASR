@@ -1,6 +1,8 @@
 # Multi-ASR 本机 App 使用说明
 
-更新日期：2026-10-24
+更新日期：2026-10-28
+
+10月28日阶段仅补建与无窗口检查，不启动App。下文启动方式的实际证据来自10月24日对应源码；新包原生复验按[HEADLESS_PROGRESS.md](HEADLESS_PROGRESS.md)和[MANUAL_ACCEPTANCE.md](MANUAL_ACCEPTANCE.md)恢复，当前不要为核对包而自动启动。
 
 ## 构建
 

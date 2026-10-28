@@ -1,0 +1,148 @@
+{
+  "generatedAt": "2026-10-28T12:19:17.802576+08:00",
+  "scope": "bounded headless low-resource implementation and verification; explicit allowlist, not full product acceptance",
+  "baseline": "b129c49",
+  "implementationCommits": [
+    "5a862a0",
+    "96cd53c"
+  ],
+  "source": {
+    "revision": "96cd53c9500013e4981d69146747a722ad0a0358",
+    "shortRevision": "96cd53c95000",
+    "headRevision": "96cd53c9500013e4981d69146747a722ad0a0358",
+    "dirty": false,
+    "fingerprint": "308e0b4566e69cda3a11cfe991c8ab74852d03b808558276337586ac93178157"
+  },
+  "lowResourceHeadlessStageComplete": true,
+  "fullProductAcceptanceComplete": false,
+  "openConfirmedHeadlessDefectsInReviewedScope": [],
+  "testCount": 432,
+  "testElapsedSeconds": 60.172,
+  "checks": [
+    {
+      "name": "backend-process-and-output-regressions",
+      "status": "passed",
+      "testCount": 238,
+      "elapsedSeconds": 7.832
+    },
+    {
+      "name": "swift-model-free-regressions",
+      "status": "passed",
+      "testCount": 194,
+      "elapsedSeconds": 52.34
+    }
+  ],
+  "evidence": [
+    {
+      "path": "data/results/lightweight-check-20261028-121521.json",
+      "sha256": "02cbd14aeae8096d0e4c16265dcacdfcafb41e90848936d3d0c8d5be33ba541d"
+    },
+    {
+      "path": "data/results/package-headless-20261028.json",
+      "sha256": "1b1ac3909ef6a9356aecf27a0a806fea7955117214af01ed06e4e35451285379"
+    }
+  ],
+  "preservedFailures": [
+    {
+      "path": "data/results/headless-backend-targeted-20261028.json",
+      "sha256": "5d6e248b067f4ad7e9cedfd9e9906588cc6d7ea40e7b5c01daac0074b9d10b4a"
+    },
+    {
+      "path": "data/results/lightweight-check-20261028-121142.json",
+      "sha256": "be282f7e0a2c59a34ae0ac42db42b9833f08fbc10c8a2af2f80fe69905a1fc07"
+    }
+  ],
+  "sourceSHA256": {
+    "app/Sources/MultiASRApp/AppViewModel.swift": "db0dab91c6938591042151b83846d4c5ede2dbac8e3ba18d1db0e730ce8c0881",
+    "app/Sources/MultiASRApp/KaraokeViewModel.swift": "74f624a59033779e67541245f0e7fd868843efc7ba9dd07c69a05cf069203543",
+    "app/Sources/MultiASRApp/ProjectDocument.swift": "802b9a1db3c80c8b9abfc662f63f2817d16047f98a00e1287c3672208384cd63",
+    "app/Sources/MultiASRApp/RealtimeViewModel.swift": "0ca0573f148d9f9e85b8e6a50f38e881d84ab6e23346542ba8237760e36b6b5e",
+    "app/Sources/MultiASRApp/WaveformCache.swift": "a815a3193eb7ff754bf697f375e47c8c8d2f11251f3b2a81c5a811c82e2802d3",
+    "app/Tests/MultiASRAppTests/ApplicationTerminationTests.swift": "974d91d0bd882e979e4f003254d62f3e8f6e792f9d825946f11d5747c1a1e766",
+    "app/Tests/MultiASRAppTests/AudioStreamSelectionTests.swift": "6926584b7b9dccf0fbdf5efd631116e08bb841b4ba263a663c242e8d389599c2",
+    "app/Tests/MultiASRAppTests/BackendClientTests.swift": "020905a02fec99ead08ca2ea7542db11b86f79fa8d8ddc6af9c98c397aa82845",
+    "app/Tests/MultiASRAppTests/HeadlessFixtureSupport.swift": "4edd09d38921f4880feec43ccd1d80270c333800ec0d941c549821bd99f0f620",
+    "app/Tests/MultiASRAppTests/KaraokeDocumentTests.swift": "0a39d1d97d3c330a49887e36683a9a57eb973f5e8fcd2b118efd95941758350c",
+    "app/Tests/MultiASRAppTests/KaraokeMediaLifecycleTests.swift": "3d572bbd71594f738c4165942ea8e778a4f5005d256c5d305e9a5659621533c9",
+    "app/Tests/MultiASRAppTests/KaraokeTerminationTests.swift": "43617afd05ddfee99ed52d15bb1c5ae24b1c053b8d4b2916155c22dfcbd68b39",
+    "app/Tests/MultiASRAppTests/MediaImportRaceTests.swift": "6cb9026153fc6e798be6729f6f1b92e64080d53e8cbc4a897652b16d89c716d1",
+    "app/Tests/MultiASRAppTests/ModelStartupPolicyTests.swift": "5f8004bc935ea6bde14865420c70c861d8187c1fad3829654b1eb3de23ac8277",
+    "app/Tests/MultiASRAppTests/RealtimeHistoryRaceTests.swift": "b81ce3758ecf7e56ffdf6025e69977b87915163e9e9b39edf952eed63f4323ad",
+    "app/Tests/MultiASRAppTests/RevisionRestoreTests.swift": "d5710deee6b1cdc4bad0859c50cf8cf1131682b5e9cec1705cc3accc37620f92",
+    "app/Tests/MultiASRAppTests/TranscriptImportTests.swift": "6e98e223c2fae897a061b3ec34079620a4f18c34f8843f7bda053490b62d02f4",
+    "app/Tests/MultiASRAppTests/TranscriptionLifecycleTests.swift": "8fb438df44d8417eb5b49395014168dd75e9f118b45d6e9324273ef51fa59303",
+    "app/Tests/MultiASRAppTests/WaveformCacheIsolationTests.swift": "31d65a40ce113af9278ad809b5e16e03222380585a7e4a5fe9ab29013485db73",
+    "app/Tests/MultiASRAppTests/WorkbenchEditingTests.swift": "7f94df29221166909a5b9067138c46937b5bd8158956f55df413b4539327847a",
+    "backend/src/multi_asr_backend/__main__.py": "edb60cd054d36db007a84afc0b7efc6bedd2726a0d5646edb44207364937927a",
+    "backend/src/multi_asr_backend/exporters.py": "cbaf9b5fed2d0eef045b6b2c1d12f83da1e15140c3e0d5b22b8cb13e724280cb",
+    "backend/src/multi_asr_backend/karaoke.py": "4f402ec686a3915f8e263f177a24f398b77661bb1ea6177e53933813d11decbb",
+    "backend/src/multi_asr_backend/output_transactions.py": "4d739f553b1419c0a3426fd6b0e6ffa08f4e9adbc095dae73e28457d7f928e0a",
+    "backend/src/multi_asr_backend/project_commands.py": "4ea5ede7b3ae217476be77b4e481ff5db7447da3cdfe5d7cc2588fc1373d8a68",
+    "backend/src/multi_asr_backend/transcription.py": "523ab6f7df477282e440e1845f535deb467e949c573f95bb60dbcc10340ccc3e",
+    "scripts/run_lightweight_checks.py": "ed1ce460973754c76c1c642c2cc15a68136c14b89fab41b2dbe80ae411d989f2",
+    "tests/backend/test_cli.py": "623dda68a383c10472d044e916e377356d88882833dfd0b977a83e03f8cbc198",
+    "tests/backend/test_export_transactions.py": "01c69f7da3a83fc42612baa35267daf3feeb9e9c73e7b589b3745c70803248f2",
+    "tests/backend/test_exporters.py": "144c2fcd9ed054a58fe4698351a17da4b51fdb34fcb53b22c23dfe9247cf0565",
+    "tests/backend/test_karaoke_lifecycle.py": "1173f8abb2961d391ca8ab352d1d94d95fdfe5327eb55b24b2f7863566cc9a02",
+    "tests/backend/test_output_transactions.py": "2d1f0a649e5c61a372efae52661c540b1fc9b956cad2c5012b97fe43f7e022b5",
+    "tests/backend/test_transcription.py": "19fe524fdb174e0930f15816b72ee2d371b59322f552ebae7696e971d1cec6be"
+  },
+  "package": {
+    "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app",
+    "metadata": {
+      "CFBundleDevelopmentRegion": "zh_CN",
+      "CFBundleDisplayName": "Multi-ASR",
+      "CFBundleExecutable": "Multi-ASR",
+      "CFBundleIdentifier": "local.multi-asr.app",
+      "CFBundleName": "Multi-ASR",
+      "CFBundlePackageType": "APPL",
+      "CFBundleShortVersionString": "0.1.0",
+      "CFBundleVersion": "1",
+      "LSMinimumSystemVersion": "26.0",
+      "MultiASRRepositoryHead": "96cd53c9500013e4981d69146747a722ad0a0358",
+      "MultiASRSourceDirty": false,
+      "MultiASRSourceFingerprint": "308e0b4566e69cda3a11cfe991c8ab74852d03b808558276337586ac93178157",
+      "MultiASRSourceRevision": "96cd53c95000",
+      "NSHighResolutionCapable": true,
+      "NSMicrophoneUsageDescription": "Multi-ASR使用麦克风在本机进行近实时语音转录，音频不会上传到云端。"
+    },
+    "executableBytes": 8827392,
+    "executableSHA256": "caf80d985c796b4fb210f202d14d2a83953e70aa99b9384c3ca891350f09f8c1",
+    "sourceMatches": true
+  },
+  "actions": {
+    "launchesApp": false,
+    "operatesScreen": false,
+    "usesMicrophone": false,
+    "loadsModels": false,
+    "downloadsModels": false,
+    "encodesRealMedia": false,
+    "swiftJobs": 1,
+    "processNiceIncrement": 10,
+    "pushesGit": false
+  },
+  "review": {
+    "staticSubagents": [
+      "headless_backend_audit",
+      "headless_native_audit",
+      "headless_acceptance_frontier"
+    ],
+    "checksRunSeriallyByRoot": true,
+    "crossReviewRestoreQuitDefectFixed": true,
+    "childTrackingErrors": []
+  },
+  "limits": [
+    "Atomic publication is per file; a multi-format set has handled-failure rollback, not power-loss atomicity or full multi-writer isolation.",
+    "Real external-filesystem compatibility remains unverified.",
+    "Historical model, media and native acceptance records remain tied to their own source snapshots."
+  ],
+  "remainingManual": [
+    "Representative target-language accuracy and word-boundary quality with reference text.",
+    "Real recording interruption, device/permission failures and archive-failure recovery.",
+    "New-source native cancel/reentry/restore/quit behavior, Dock/menu-bar and cross-app shortcuts."
+  ],
+  "remainingResourceDeferredAutomation": [
+    "Long-media and sustained-session resource measurement; automatable without window focus but outside the current low-resource budget."
+  ],
+  "recovery": "Read docs/HEADLESS_PROGRESS.md and git status first; do not auto-launch an app or repeat models. Use the explicit release allowlist only when affected code changes."
+}

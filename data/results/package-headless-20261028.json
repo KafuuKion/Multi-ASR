@@ -1,0 +1,91 @@
+{
+  "generatedAt": "2026-10-28T12:16:59.960821+08:00",
+  "scope": "single-job release package and strict signature; no application launch",
+  "launchesApp": false,
+  "loadsModels": false,
+  "source": {
+    "revision": "96cd53c9500013e4981d69146747a722ad0a0358",
+    "shortRevision": "96cd53c95000",
+    "headRevision": "96cd53c9500013e4981d69146747a722ad0a0358",
+    "dirty": false,
+    "fingerprint": "308e0b4566e69cda3a11cfe991c8ab74852d03b808558276337586ac93178157"
+  },
+  "status": "passed",
+  "commandResult": {
+    "command": [
+      "/bin/bash",
+      "/Users/kion_ct/Documents/Dev/Multi-ASR/scripts/package_app.sh"
+    ],
+    "timeoutSeconds": 180,
+    "terminationGraceSeconds": 3.0,
+    "status": "passed",
+    "exitCode": 0,
+    "elapsedSeconds": 22.074,
+    "output": "[0/1] Planning build\nBuilding for production...\n[0/2] Write swift-version--58304C5D6DBC2206.txt\n[2/3] Compiling MultiASRApp AppPreferences.swift\n[2/4] Write Objects.LinkFileList\n[3/4] Linking Multi-ASR\nBuild complete! (19.86s)\n/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/multi-asr-package-17u80pt8/Multi-ASR.app: replacing existing signature\n/Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app (96cd53c95000)\n",
+    "cleanup": {
+      "recordedPIDs": [
+        64777,
+        64779,
+        64780,
+        64781,
+        64782,
+        64783,
+        64794,
+        64839,
+        64843,
+        64848,
+        64852,
+        64854,
+        64856,
+        64857,
+        64860,
+        64872,
+        64902,
+        64917,
+        64922,
+        65906,
+        65908,
+        65911,
+        65914,
+        65956,
+        65967,
+        66011,
+        66022
+      ],
+      "terminatedPIDs": [],
+      "killedPIDs": [],
+      "trackingErrors": []
+    }
+  },
+  "sourceAfter": {
+    "revision": "96cd53c9500013e4981d69146747a722ad0a0358",
+    "shortRevision": "96cd53c95000",
+    "headRevision": "96cd53c9500013e4981d69146747a722ad0a0358",
+    "dirty": false,
+    "fingerprint": "308e0b4566e69cda3a11cfe991c8ab74852d03b808558276337586ac93178157"
+  },
+  "sourcesUnchanged": true,
+  "bundle": {
+    "path": "/Users/kion_ct/Documents/Dev/Multi-ASR/dist/Multi-ASR.app",
+    "metadata": {
+      "CFBundleDevelopmentRegion": "zh_CN",
+      "CFBundleDisplayName": "Multi-ASR",
+      "CFBundleExecutable": "Multi-ASR",
+      "CFBundleIdentifier": "local.multi-asr.app",
+      "CFBundleName": "Multi-ASR",
+      "CFBundlePackageType": "APPL",
+      "CFBundleShortVersionString": "0.1.0",
+      "CFBundleVersion": "1",
+      "LSMinimumSystemVersion": "26.0",
+      "MultiASRRepositoryHead": "96cd53c9500013e4981d69146747a722ad0a0358",
+      "MultiASRSourceDirty": false,
+      "MultiASRSourceFingerprint": "308e0b4566e69cda3a11cfe991c8ab74852d03b808558276337586ac93178157",
+      "MultiASRSourceRevision": "96cd53c95000",
+      "NSHighResolutionCapable": true,
+      "NSMicrophoneUsageDescription": "Multi-ASR使用麦克风在本机进行近实时语音转录，音频不会上传到云端。"
+    },
+    "executableBytes": 8827392,
+    "executableSHA256": "caf80d985c796b4fb210f202d14d2a83953e70aa99b9384c3ca891350f09f8c1",
+    "sourceMatches": true
+  }
+}

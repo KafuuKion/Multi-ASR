@@ -1,0 +1,38 @@
+docs/MANUAL_ACCEPTANCE.md
+  s_ac3ce0cb4aa87b::t_a7a806b4125b6b 3,9
+docs/IMPLEMENTATION_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_86d591b72df115 5
+data/results/headless-completion-20261028.json
+  s_ac3ce0cb4aa87b::t_1c0b694a06dba3 1-148
+docs/HEADLESS_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_4fb9132f73b52f 5-14,25-32
+  s_ac3ce0cb4aa87b::t_86d591b72df115 36-37
+docs/PROJECT_MAP.md
+  s_ac3ce0cb4aa87b::t_86d591b72df115 21
+docs/ACCEPTANCE_PROGRESS.md
+  s_ac3ce0cb4aa87b::t_86d591b72df115 7
+docs/LOCAL_APP.md
+  s_ac3ce0cb4aa87b::t_a7a806b4125b6b 3-5
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_86d591b72df115 7-9
+docs/OPTIMIZATION_REVIEW.md
+  s_ac3ce0cb4aa87b::t_50413ad6654b78 9
+README.md
+  s_ac3ce0cb4aa87b::t_86d591b72df115 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "3b310d32943381ca409610b09447c48d1faa4d06",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

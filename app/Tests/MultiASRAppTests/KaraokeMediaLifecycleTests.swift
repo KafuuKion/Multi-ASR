@@ -212,6 +212,36 @@ final class KaraokeMediaLifecycleTests: XCTestCase {
         XCTAssertEqual(stored, original)
     }
 
+    func testImmediateQuitAfterRestorePersistsTheRequestedRevisionInsteadOfOldContents() async throws {
+        try await checkImmediateQuitAfterRestore(previousProjectWasEmpty: false)
+    }
+
+    func testImmediateQuitAfterRestoreWaitsEvenWhenThePreviousProjectWasEmpty() async throws {
+        try await checkImmediateQuitAfterRestore(previousProjectWasEmpty: true)
+    }
+
+    private func checkImmediateQuitAfterRestore(previousProjectWasEmpty: Bool) async throws {
+        let fixture = try KaraokeMediaFixture()
+        let previous = previousProjectWasEmpty ? nil : fixture.project("Old contents that must not replace the restored revision")
+        let document = try await fixture.document("a", project: previous)
+        let requested = fixture.project("Requested historical lyrics")
+        let revision = try await fixture.store.createKaraokeRevision(documentID: document.id, project: requested, reason: "Restore target")
+        fixture.file.documentID = document.id
+        await fixture.lyrics.synchronizeWithCurrentMedia()
+        XCTAssertEqual(fixture.lyrics.project, previous ?? .empty)
+        if previousProjectWasEmpty { XCTAssertEqual(fixture.lyrics.saveState, "尚无歌词") }
+
+        // Do not yield between requesting the restore and requesting application exit.
+        fixture.lyrics.restore(revision)
+        let mayExit = await fixture.lyrics.flushForTermination()
+
+        XCTAssertTrue(mayExit)
+        XCTAssertEqual(fixture.lyrics.project, requested)
+        let stored = try await fixture.store.loadKaraokeProject(documentID: document.id)
+        XCTAssertEqual(stored, requested)
+        XCTAssertTrue(fixture.lyrics.revisions.contains { $0.reason == "恢复歌词版本" })
+    }
+
     func testFailedSaveKeepsLocalProjectWhenWorkspaceSynchronizesAgain() async throws {
         let fixture = try KaraokeMediaFixture()
         fixture.file.documentID = "missing-document"

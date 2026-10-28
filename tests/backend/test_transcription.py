@@ -112,7 +112,7 @@ class TranscriptionTests(unittest.TestCase):
 
         self.assertEqual(raised.exception.code, "invalid_range")
 
-    def test_pause_detection_returns_original_timeline_midpoints(self) -> None:
+    def test_pause_detection_preserves_original_timeline_and_speech_preroll(self) -> None:
         from multi_asr_backend.transcription import _detect_pause_boundaries
 
         completed = SimpleNamespace(
@@ -128,7 +128,7 @@ class TranscriptionTests(unittest.TestCase):
         ):
             boundaries = _detect_pause_boundaries(Path("/tmp/source.wav"), 10.0, 22.0)
 
-        self.assertEqual(boundaries, [14.5])
+        self.assertEqual(boundaries, [14.92])
 
     def test_ffmpeg_extracts_selected_audio(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

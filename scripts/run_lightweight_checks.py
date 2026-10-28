@@ -70,7 +70,7 @@ def main() -> int:
             "test_audio_streams", "test_alignment.AlignmentTests",
             "test_transcription.TranscriptionTests.test_transcription_emits_original_timeline_segments",
             "test_transcription.TranscriptionTests.test_invalid_range_fails_before_model_loading",
-            "test_transcription.TranscriptionTests.test_pause_detection_returns_original_timeline_midpoints",
+            "test_transcription.TranscriptionTests.test_pause_detection_preserves_original_timeline_and_speech_preroll",
             "test_transcription.TranscriptionTests.test_no_boundary_preserves_the_complete_long_segment",
             "test_transcription.TranscriptionTests.test_pause_boundaries_are_preferred_near_target_length",
             "test_transcription.TranscriptionTests.test_model_chunks_supply_sentence_boundaries_when_no_pause_exists",

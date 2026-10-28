@@ -235,9 +235,11 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/p
 PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/path/to/result.json" --format all --output "/absolute/path/客户访谈导出" --timeline selection
 ```
 
-`--format` 默认 `txt_timed`。`--timeline source` 保留原文件时间；`--timeline selection` 从所有段落和字词时间中减去 `selectionStartSeconds`。不允许负时间、结束早于开始或倒序。显式 TSV 缺少字词时返回错误；`all` 缺少字词时导出其余五种格式。
+`--format`默认`txt_timed`。输入无timeline或为source时按原文件时间处理；输入selection时按selectionStartSeconds还原原文件基准，再转换为所选输出时间轴，避免反复导出重复减偏移。选区本身始终保留源时间，JSON保留已知顶层语言和全局audioStreamIndex。不允许未知timeline、缺失selection偏移、负时间、结束早于开始或倒序。显式TSV缺少字词时返回错误；all缺少字词时导出其余五种格式。
 
 默认拒绝已存在的目标文件或文件夹。只有用户已在保存窗口确认覆盖后，Swift 才传 `--overwrite`。单文件覆盖该文件；`all` 复用现有文件夹并覆盖本次同名导出文件，不删除其他内容。格式与目标类型不匹配时失败。
+
+所有文件先在目标同卷写完整暂存并flush/fsync，再原子发布；无覆盖发布使用独占rename或独占硬链接，不以检查存在后直接覆盖兜底。all格式的正常SIGTERM/SIGINT取消及可处理失败会恢复旧文件。恢复失败时返回output_rollback_failed并保留recoveryPath中的旧文件备份与recovery.json；不保证断电时多文件整体原子性或并发写入完全隔离。正常取消返回export.canceled、退出130；单文件已原子发布，或完整集合已越过最终取消检查后，迟到取消不撤销已完成结果。
 
 成功返回 `export.result` 和实际文件路径。失败返回 `export.error`，退出码为 `2`。当前错误码：
 
@@ -248,6 +250,9 @@ PYTHONPATH=backend/src python3.12 -m multi_asr_backend export.write "/absolute/p
 - `output_exists`
 - `invalid_output_target`
 - `output_failed`
+- `atomic_publication_unsupported`
+- `output_rollback_failed`（保留recoveryPath）
+- `output_cleanup_failed`（输出已发布，暂存清理失败）
 
 ### `karaoke.export`
 

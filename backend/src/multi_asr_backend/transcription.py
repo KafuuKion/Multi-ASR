@@ -105,7 +105,7 @@ def _detect_pause_boundaries(
     end_seconds: float,
     audio_stream_index: int = 0,
 ) -> list[float]:
-    """Return source-timeline midpoints for sustained, clearly audible pauses."""
+    """Return source-timeline boundaries with 80 ms before speech resumes."""
 
     ffmpeg_path = shutil.which("ffmpeg")
     if ffmpeg_path is None:

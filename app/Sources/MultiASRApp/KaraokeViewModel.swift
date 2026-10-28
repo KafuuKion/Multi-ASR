@@ -32,10 +32,17 @@ final class KaraokeViewModel: ObservableObject {
     private var mediaGeneration = 0
     private var boundDocumentID: String?
     private var hasLoadedCurrentMedia = false
+    private var pendingRestore: PendingRestore?
 
     private struct MediaContext: Sendable {
         let documentID: String
         let generation: Int
+    }
+
+    private struct PendingRestore {
+        let id: UUID
+        let context: MediaContext
+        let task: Task<Bool, Never>
     }
 
     init(
@@ -544,9 +551,11 @@ final class KaraokeViewModel: ObservableObject {
         revisionTask?.cancel()
         let version = projectVersion
         hasLoadedCurrentMedia = true
-        saveTask = Task {
+        saveState = "正在恢复歌词版本"
+        let task = Task {
             _ = await previousSave?.value
             guard !Task.isCancelled, isCurrent(context), projectVersion == version else { return false }
+            var completionVersion = version
             do {
                 let restored = try await store.restoreKaraokeRevision(
                     documentID: context.documentID,
@@ -556,17 +565,21 @@ final class KaraokeViewModel: ObservableObject {
                 project = restored.project
                 selectFirstLineAndUnit()
                 let restoredVersion = projectVersion
+                completionVersion = restoredVersion
                 let storedRevisions = try await store.loadKaraokeRevisions(documentID: context.documentID)
                 guard !Task.isCancelled, isCurrent(context), projectVersion == restoredVersion else { return false }
                 revisions = storedRevisions
                 saveState = "已恢复歌词版本"
                 return true
             } catch {
-                guard !Task.isCancelled, isCurrent(context), projectVersion == version else { return false }
+                guard !Task.isCancelled, isCurrent(context), projectVersion == completionVersion else { return false }
+                saveState = "保存失败"
                 fileViewModel.errorMessage = error.localizedDescription
                 return false
             }
         }
+        saveTask = task
+        pendingRestore = PendingRestore(id: UUID(), context: context, task: task)
     }
 
     func export(to url: URL, format: String, overwrite: Bool) {
@@ -705,6 +718,7 @@ final class KaraokeViewModel: ObservableObject {
         mediaGeneration &+= 1
         boundDocumentID = nil
         hasLoadedCurrentMedia = false
+        pendingRestore = nil
         saveTask?.cancel()
         revisionTask?.cancel()
     }
@@ -740,6 +754,7 @@ final class KaraokeViewModel: ObservableObject {
         delay: Duration? = nil,
         failurePrefix: String = ""
     ) -> Task<Bool, Never> {
+        pendingRestore = nil
         let previousSave = saveTask
         previousSave?.cancel()
         let version = projectVersion
@@ -816,6 +831,29 @@ final class KaraokeViewModel: ObservableObject {
     }
 
     func flushForTermination() async -> Bool {
+        // A queued restore has not necessarily changed project yet. Finish that
+        // request before taking a snapshot or accepting an empty project as saved.
+        while let restore = pendingRestore {
+            let restored = await restore.task.value
+            guard isCurrent(restore.context) else {
+                fileViewModel.errorMessage = "恢复期间媒体发生变化，已取消退出，请重试。"
+                return false
+            }
+            guard pendingRestore?.id == restore.id else {
+                if pendingRestore != nil { continue }
+                fileViewModel.errorMessage = "恢复期间歌词发生变化，已取消退出，请重试。"
+                return false
+            }
+            guard restored else {
+                let message = "歌词版本恢复未完成，已取消退出。当前歌词仍保留，请重试恢复。"
+                if fileViewModel.errorMessage?.hasPrefix(message) != true {
+                    let detail = fileViewModel.errorMessage.map { "\n\($0)" } ?? ""
+                    fileViewModel.errorMessage = message + detail
+                }
+                return false
+            }
+            pendingRestore = nil
+        }
         guard !isOutputting else {
             fileViewModel.errorMessage = "歌词输出仍在运行，已取消退出。请先取消当前任务或等待完成。"
             return false

@@ -37,7 +37,7 @@ scripts/multi-asr align '/path/to/media.mkv' --audio-stream-index 2 --text '已�
 
 ## 工程编辑
 
-工程支持v1/v2/v3与旧转录JSON读取，写出为v3，保留ID与原文件时间。写入必须指定`--output`，已有文件须加`--overwrite`；无覆盖写入通过目标目录暂存与硬链接发布，不支持硬链接的文件系统会安全失败。原文件只有在显式指定同一路径并允许覆盖时才会替换。
+工程支持v1/v2/v3与旧转录JSON读取，写出为v3，保留ID与原文件时间。旧转录JSON明确为selection时间轴时先加回选区起点，再保存为原文件基准，同时保留已知语言与ffprobe全局音轨索引。写入必须指定`--output`，已有文件须加`--overwrite`；先在目标目录写完整暂存文件，再原子发布。macOS无覆盖优先使用独占rename，缺少支持时使用独占硬链接；两种都不支持则安全失败。原文件只有在显式指定同一路径并允许覆盖时才会替换。
 
 ```bash
 scripts/multi-asr project create --media '/path/to/media.wav' --duration 60 --output '/path/to/work.asrproj'
@@ -62,5 +62,7 @@ ASS导入保留歌手颜色和基础Style中的字体、字号、粗体、描边
 ## 输出与退出
 
 成功及错误以JSONL输出；0表示完成，2表示输入或运行错误，130表示取消。SIGINT/SIGTERM沿用后端任务清理，不能仅凭已收到取消事件认定后台进程已经退出。模型命令、长媒体和编码消耗取决于真实输入，`--dry-run`不验证真实运行结果。
+
+转录单文件导出在完整暂存后原子发布，失败保留旧文件。`all`格式先暂存完整集合，再备份并发布；可处理失败和正常取消会回滚。若恢复失败，错误中的`recoveryPath`指向保留的旧文件备份与`recovery.json`，应先核对备份，不删除该目录。多文件不具备断电时整体原子性，也不保证多个写入者完全隔离。
 
 较早的CLI实施只使用小文本、临时SQLite和假后端。2026-10-23已新增CLI双时间轴JSON到原生的真实小文本往返；selection时间轴JSON回读会还原选区偏移。最新真实模型、短媒体、麦克风及原生执行范围见ACCEPTANCE_PROGRESS.md，不把这些流程等同于长媒体或真实语言准确率验收。

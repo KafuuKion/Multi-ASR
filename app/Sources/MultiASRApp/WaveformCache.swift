@@ -202,7 +202,7 @@ final class WaveformCache {
 
     private func removeExpiredDiskEntries() {
         let days = preferences.waveformDiskCacheRetentionDays
-        guard days > 0 else { return }
+        guard preferences.waveformDiskCacheEnabled, days > 0 else { return }
         let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
         let directory = cacheDirectory
         guard let urls = try? FileManager.default.contentsOfDirectory(

@@ -1,6 +1,6 @@
 # Multi-ASR 项目地图
 
-更新日期：2026-10-24
+更新日期：2026-10-28
 
 ## 协作入口
 
@@ -18,6 +18,7 @@
 10. 最新稳定性与兼容性工作阅读`docs/OPTIMIZATION_REVIEW.md`，验证证据在`data/results/lightweight-check-*.json`。
 11. 功能补齐进展与中断恢复阅读`docs/IMPLEMENTATION_PROGRESS.md`，历史汇总为`data/results/feature-implementation-20261015.json`。
 12. 快速结果见`data/results/current-stage-completion-20261024.json`。本轮恢复优先阅读`docs/ACCEPTANCE_PROGRESS.md`收口段、`docs/DISK_USAGE_AUDIT.md`和`data/results/acceptance-summary-20261024.json`，不要从历史下载/未验记录推断当前状态。
+13. 10月28日无窗口收尾优先阅读`docs/HEADLESS_PROGRESS.md`，再看Git状态和对应日期的原始报告；本阶段禁止App启动及屏幕操作。
 
 ## 目录规划
 
@@ -44,11 +45,13 @@
 | `backend/src/multi_asr_backend/recording.py` | 无模型录音转换、保留母版、原子发布、取消和结构化错误 | 模拟回归通过，未执行实际编码 |
 | `backend/src/multi_asr_backend/cli.py` | 公开CLI别名、JSONL、退出码、取消和计划检查 | 不自动安装或下载 |
 | `backend/src/multi_asr_backend/project_commands.py` | 无模型的版本化工程、文本导入、JSON Patch和原子输出 | 轻量夹具验证 |
+| `backend/src/multi_asr_backend/output_transactions.py` | 同卷完整文件发布、禁止覆盖时的原子独占写入 | 共用于转录与歌词输出 |
 | `app/Sources/MultiASRApp/PlaybackPreparation.swift` | 可取消的兼容PCM准备与元数据缓存 | 不读取整段源文件计算哈希 |
 | `app/Sources/MultiASRApp/ModelSelectionPolicy.swift` | 档位、本地可用与验证状态、压力和明确确认 | 不虚构模型资源或质量 |
 | `docs/CLI.md` | 用户CLI命令、工程编辑和运行边界 | 已建立 |
 | `docs/` | 项目章程、决策、状态和功能规格 | 已建立 |
-| `docs/OPTIMIZATION_REVIEW.md` | 当前实现与预期差异、稳定性修复、验证范围和中断恢复入口 | 2026-10-13审查与轻量回归 |
+| `docs/OPTIMIZATION_REVIEW.md` | 当前实现与预期差异、稳定性修复、验证范围和中断恢复入口 | 历史基线与10月28日当前差异分开记录 |
+| `docs/HEADLESS_PROGRESS.md` | 无窗口收尾任务、原始验证与恢复入口 | 避免窗口焦点、模型加载与高资源动作 |
 | `docs/IMPLEMENTATION_PROGRESS.md` | 完整形态功能补齐设计、责任边界、验证与恢复入口 | 实时录音、历史预览与输入校验已留档 |
 | `docs/BACKEND_PROTOCOL.md` | SwiftUI 与 Python 的逐行 JSON 子进程协议 | 已建立 |
 | `docs/FILE_TRANSCRIPTION_SPEC.md` | 文件选区、播放同步、时间戳、导出、编辑与历史规格 | 已建立 |

@@ -14,6 +14,7 @@ import unittest
 from unittest import mock
 
 from multi_asr_backend import cli
+from multi_asr_backend.output_transactions import publish_file
 from multi_asr_backend.project_commands import ProjectError, apply_patch, create_project, export_project, import_text, normalize_project, write_project
 
 
@@ -111,6 +112,129 @@ class PublicCLITests(unittest.TestCase):
         legacy = normalize_project({"sourcePath": "source.wav", "segments": [{"id": "p1", "text": "Hello", "startSeconds": 2, "endSeconds": 3}], "selectionStartSeconds": 2, "selectionEndSeconds": 3})
         self.assertEqual(legacy["paragraphs"][0]["id"], "p1")
         self.assertEqual(legacy["timeline"], "original-file")
+
+    def testSelectionTranscriptCLIExportCreateInspectRoundTrip(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            project = self.project()
+            project["media"].update(durationSeconds=20, audioStreamIndex=5)
+            project["selection"] = {"startSeconds": 10, "endSeconds": 18}
+            for collection in ("paragraphs", "sentences", "words"):
+                for item in project[collection]:
+                    item["boundary"]["startSeconds"] += 12
+                    item["boundary"]["endSeconds"] += 12
+            original = root / "original.asrproj"
+            write_project(project, original)
+            previous = original
+            for index, timeline in enumerate(("selection", "selection", "source")):
+                transcript, restored = root / f"transcript-{index}.json", root / f"restored-{index}.asrproj"
+                status, output = self.call(["project", "export", str(previous), "--output", str(transcript), "--format", "json", "--timeline", timeline])
+                self.assertEqual(status, 0, output)
+                payload = json.loads(transcript.read_text())
+                self.assertEqual(payload["segments"][0]["startSeconds"], 2 if timeline == "selection" else 12)
+                self.assertEqual(payload["audioStreamIndex"], 5)
+                self.assertEqual(payload["language"], project["language"])
+                status, output = self.call(["project", "create", "--input", str(transcript), "--output", str(restored)])
+                self.assertEqual(status, 0, output)
+                status, output = self.call(["project", "inspect", str(restored), "--full"])
+                self.assertEqual(status, 0, output)
+                inspected = json.loads(output)["project"]
+                self.assertEqual(inspected["paragraphs"][0]["boundary"]["startSeconds"], 12)
+                self.assertEqual(inspected["paragraphs"][0]["boundary"]["endSeconds"], 16)
+                self.assertEqual(inspected["words"][0]["boundary"]["startSeconds"], 12)
+                self.assertEqual(inspected["words"][0]["paragraphID"], inspected["paragraphs"][0]["id"])
+                self.assertEqual(inspected["media"]["audioStreamIndex"], 5)
+                self.assertEqual(inspected["language"], project["language"])
+                self.assertEqual(inspected["paragraphs"][0]["language"], project["language"])
+                self.assertEqual(inspected["selection"], project["selection"])
+                previous = restored
+
+    def testLegacySelectionRequiresValidExplicitOriginWithoutCreatingOutput(self):
+        invalid = []
+        legacy = {"sourcePath": "source.wav", "timeline": "selection", "segments": [{"text": "Hello", "startSeconds": 0, "endSeconds": 1}]}
+        invalid.append(legacy)
+        for value in (None, True, -1, "10", float("inf"), 1e308, 10 ** 400):
+            invalid.append(dict(legacy, selectionStartSeconds=value))
+        overflow = copy.deepcopy(legacy)
+        overflow["selectionStartSeconds"] = 1e305
+        overflow["segments"][0].update(startSeconds=1e305, endSeconds=1e305)
+        invalid.append(overflow)
+        with tempfile.TemporaryDirectory() as temporary:
+            for index, payload in enumerate(invalid):
+                with self.subTest(payload=payload):
+                    with self.assertRaises(ProjectError):
+                        normalize_project(payload)
+                    output_path = Path(temporary) / f"invalid-{index}.asrproj"
+                    status, output = self.call(["project", "create", "--input", "-", "--output", str(output_path)], stdin=json.dumps(payload))
+                    self.assertEqual(status, 2)
+                    self.assertEqual(json.loads(output)["event"], "cli.error")
+                    self.assertFalse(output_path.exists())
+
+    def testMalformedLegacyItemsAndUnknownTimelinesRaiseProjectErrors(self):
+        legacy = {"sourcePath": "source.wav", "segments": [{"text": "Hello", "startSeconds": 2, "endSeconds": 3}]}
+        invalid = [dict(legacy, timeline=value) for value in ("unknown", "original-file", [], {}, False)]
+        for field in ("segments", "words"):
+            invalid.extend(dict(legacy, **{field: value}) for value in ({}, [None], [{}], [{"text": 4}], [{"text": "Hello", "id": []}], [{"text": "Hello", "startSeconds": True}], [{"text": "Hello", "endSeconds": []}]))
+        for payload in invalid:
+            with self.subTest(payload=payload), self.assertRaises(ProjectError):
+                normalize_project(payload)
+        for timeline in (None, "source"):
+            normalized = normalize_project(dict(legacy, timeline=timeline, selectionStartSeconds=2))
+            self.assertEqual(normalized["paragraphs"][0]["boundary"]["startSeconds"], 2)
+
+    def testProjectAllFormatPublicationFailureRestoresExistingFiles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "chosen"
+            destination.mkdir()
+            original = {destination / f"chosen.{suffix}": f"old {suffix}".encode() for suffix in ("txt", "timestamps.txt", "tsv", "json", "srt", "vtt")}
+            for path, content in original.items():
+                path.write_bytes(content)
+            unrelated = destination / "keep.me"
+            unrelated.write_bytes(b"unrelated")
+            project_path = Path(temporary) / "input.asrproj"
+            write_project(self.project(), project_path)
+            published = 0
+            def fail_second(staged, target, *, overwrite=False):
+                nonlocal published
+                if Path(target).parent == destination:
+                    published += 1
+                    if published == 2:
+                        raise OSError("Injected final publication failure")
+                publish_file(staged, target, overwrite=overwrite)
+            with mock.patch("multi_asr_backend.exporters.publish_file", side_effect=fail_second):
+                status, output = self.call(["project", "export", str(project_path), "--output", str(destination), "--format", "all", "--overwrite"])
+            self.assertEqual(status, 2)
+            self.assertEqual(json.loads(output)["error"]["code"], "output_failed")
+            self.assertEqual(published, 2)
+            for path, content in original.items():
+                self.assertEqual(path.read_bytes(), content)
+            self.assertEqual(unrelated.read_bytes(), b"unrelated")
+            self.assertFalse(list(destination.glob(".multi-asr-export-*")))
+
+    def testProjectAllFormatRealTERMCancellationRollsBackAndReturns130(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            destination = root / "chosen"
+            event = export_project(self.project(), output=str(destination), export_format="all")
+            original = {Path(item["path"]): Path(item["path"]).read_bytes() for item in event["files"]}
+            project_path = root / "input.asrproj"
+            write_project(self.project(), project_path)
+            previous = signal.getsignal(signal.SIGTERM)
+            canceled_targets = []
+            def cancel_after_publish(staged, target, *, overwrite=False):
+                publish_file(staged, target, overwrite=overwrite)
+                if Path(target).parent == destination:
+                    os.kill(os.getpid(), signal.SIGTERM)
+                    canceled_targets.append(Path(target))
+            with mock.patch("multi_asr_backend.exporters.publish_file", side_effect=cancel_after_publish):
+                status, output = self.call(["project", "export", str(project_path), "--output", str(destination), "--format", "all", "--overwrite"])
+            self.assertEqual(status, 130)
+            self.assertEqual(json.loads(output)["event"], "cli.canceled")
+            self.assertEqual(len(canceled_targets), 1)
+            self.assertEqual(signal.getsignal(signal.SIGTERM), previous)
+            for path, content in original.items():
+                self.assertEqual(path.read_bytes(), content)
+            self.assertFalse(list(destination.glob(".multi-asr-export-*")))
 
     def testPatchUsesStableIDsAndInvalidatesOnlyEditedParagraph(self):
         project = self.project()

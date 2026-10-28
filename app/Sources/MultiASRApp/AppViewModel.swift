@@ -162,14 +162,15 @@ final class AppViewModel: ObservableObject {
         store: TranscriptStore,
         modelTasks: ModelTaskCoordinator = ModelTaskCoordinator(),
         preferences: AppPreferences = AppPreferences(),
-        undoManager: UndoManager = UndoManager()
+        undoManager: UndoManager = UndoManager(),
+        waveformCacheDirectory: URL? = nil
     ) {
         self.backend = backend
         self.store = store
         self.modelTasks = modelTasks
         self.preferences = preferences
         self.undoManager = undoManager
-        waveformCache = WaveformCache(preferences: preferences)
+        waveformCache = WaveformCache(preferences: preferences, cacheDirectory: waveformCacheDirectory)
         exportFormat = preferences.exportFormat
         exportTimeline = preferences.exportTimeline
         Task { await refreshModels() }

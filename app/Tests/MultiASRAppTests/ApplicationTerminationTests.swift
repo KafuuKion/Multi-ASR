@@ -43,7 +43,7 @@ final class ApplicationTerminationTests: XCTestCase {
         let store = try TranscriptStore(databaseURL: root.appending(path: "transcripts.sqlite3"))
         let document = try await store.openDocument(url: root.appending(path: "source.wav"), durationSeconds: 2)
         let backend = BackendClient(configuration: BackendConfiguration(projectRoot: root, pythonURL: URL(fileURLWithPath: "/usr/bin/false"), pythonPath: root.path))
-        let viewModel = AppViewModel(backend: backend, store: store)
+        let viewModel = AppViewModel(backend: backend, store: store, preferences: try makeIsolatedAppPreferences(), waveformCacheDirectory: root.appending(path: "view-model-waveforms"))
         viewModel.documentID = document.id
         viewModel.segments = [TranscriptSegment(id: "paragraph", startSeconds: 0, endSeconds: 2, text: "before", language: "English")]
         viewModel.updateSegmentText(id: "paragraph", text: "last keystroke")
@@ -58,7 +58,7 @@ final class ApplicationTerminationTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory.appending(path: "multi-asr-termination-failure-\(UUID().uuidString)")
         let store = try TranscriptStore(databaseURL: root.appending(path: "transcripts.sqlite3"))
         let backend = BackendClient(configuration: BackendConfiguration(projectRoot: root, pythonURL: URL(fileURLWithPath: "/usr/bin/false"), pythonPath: root.path))
-        let viewModel = AppViewModel(backend: backend, store: store)
+        let viewModel = AppViewModel(backend: backend, store: store, preferences: try makeIsolatedAppPreferences(), waveformCacheDirectory: root.appending(path: "view-model-waveforms"))
         viewModel.documentID = "missing-document"
         viewModel.segments = [TranscriptSegment(id: "paragraph", startSeconds: 0, endSeconds: 2, text: "keep editing", language: "English")]
         let saved = await viewModel.flushForTermination()

@@ -66,6 +66,77 @@ class ExportTests(unittest.TestCase):
             write_exports(source, output=output, export_format="srt", timeline="source")
             self.assertIn("00:00:10,000 --> 00:00:12,345", output.read_text())
 
+    def test_selection_json_round_trip_restores_source_and_does_not_shift_twice(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = self._write_input(directory)
+            selection = Path(directory) / "selection.json"
+            restored = Path(directory) / "restored.json"
+            repeated = Path(directory) / "repeated.json"
+            write_exports(source, output=selection, export_format="json", timeline="selection")
+            write_exports(selection, output=restored, export_format="json", timeline="source")
+            write_exports(selection, output=repeated, export_format="json", timeline="selection")
+            original, source_again = json.loads(source.read_text()), json.loads(restored.read_text())
+            self.assertEqual(source_again["segments"], original["segments"])
+            self.assertEqual(source_again["words"], original["words"])
+            self.assertEqual(source_again["timeline"], "source")
+            self.assertEqual(json.loads(repeated.read_text()), json.loads(selection.read_text()))
+
+    def test_selection_input_requires_an_explicit_valid_origin(self) -> None:
+        for marker in ("missing", None, True, -1, 1e308, "Infinity", []):
+            with self.subTest(origin=marker), tempfile.TemporaryDirectory() as directory:
+                source = self._write_input(directory)
+                data = json.loads(source.read_text())
+                data["timeline"] = "selection"
+                if marker == "missing":
+                    data.pop("selectionStartSeconds")
+                else:
+                    data["selectionStartSeconds"] = marker
+                source.write_text(json.dumps(data))
+                output = Path(directory) / "output.json"
+                with self.assertRaises(ExportError) as raised:
+                    write_exports(source, output=output, export_format="json")
+                self.assertEqual(raised.exception.code, "invalid_input")
+                self.assertFalse(output.exists())
+
+    def test_unknown_input_timeline_is_rejected_before_output(self) -> None:
+        for timeline in ("original-file", "unknown", False, [], {}):
+            with self.subTest(timeline=timeline), tempfile.TemporaryDirectory() as directory:
+                source = self._write_input(directory)
+                data = json.loads(source.read_text())
+                data["timeline"] = timeline
+                source.write_text(json.dumps(data))
+                output = Path(directory) / "output.json"
+                with self.assertRaises(ExportError) as raised:
+                    write_exports(source, output=output, export_format="json")
+                self.assertEqual(raised.exception.code, "invalid_input")
+                self.assertFalse(output.exists())
+
+    def test_malformed_segment_text_and_boolean_times_are_not_coerced(self) -> None:
+        for field, value in (("text", None), ("text", 3), ("startSeconds", True), ("endSeconds", False)):
+            with self.subTest(field=field, value=value), tempfile.TemporaryDirectory() as directory:
+                source = self._write_input(directory)
+                data = json.loads(source.read_text())
+                data["segments"][0][field] = value
+                source.write_text(json.dumps(data))
+                output = Path(directory) / "output.srt"
+                with self.assertRaises(ExportError) as raised:
+                    write_exports(source, output=output, export_format="srt")
+                self.assertEqual(raised.exception.code, "invalid_input")
+                self.assertFalse(output.exists())
+
+    def test_selection_restoration_overflow_is_rejected_before_output(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = self._write_input(directory, include_words=False)
+            data = json.loads(source.read_text())
+            data.update(timeline="selection", selectionStartSeconds=1e305)
+            data["segments"][0].update(startSeconds=1e305, endSeconds=1e305)
+            source.write_text(json.dumps(data))
+            output = Path(directory) / "output.json"
+            with self.assertRaises(ExportError) as raised:
+                write_exports(source, output=output, export_format="json")
+            self.assertEqual(raised.exception.code, "invalid_timeline")
+            self.assertFalse(output.exists())
+
     def test_tsv_requires_real_word_timestamps(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = self._write_input(directory, include_words=False)

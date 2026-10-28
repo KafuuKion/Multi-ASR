@@ -83,7 +83,7 @@ private struct AudioStreamFixture {
     }
 
     func viewModel() -> AppViewModel {
-        AppViewModel(backend: backend, store: store, preferences: preferences)
+        AppViewModel(backend: backend, store: store, preferences: preferences, waveformCacheDirectory: root.appending(path: "view-model-waveforms"))
     }
 
     func commands() throws -> [[String]] {

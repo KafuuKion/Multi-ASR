@@ -18,7 +18,7 @@ from pathlib import Path
 from . import PROTOCOL_VERSION
 from .alignment import AlignmentError, run_alignment
 from .diagnostics import build_doctor_result
-from .exporters import ExportError, write_exports
+from .exporters import ExportCancelled, ExportError, write_exports
 from .karaoke import KaraokeCancelled, KaraokeError, render_karaoke_video, write_karaoke_export
 from .media_probe import MediaProbeCancelled, MediaProbeError, build_file_probe_result, probe_file_with_cancellation
 from .playback import DEFAULT_MAX_OUTPUT_BYTES, PlaybackCancelled, PlaybackError, prepare_playback
@@ -478,6 +478,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             )
             return 0
+        except ExportCancelled as canceled:
+            _write_event(canceled.as_event())
+            return 130
         except ExportError as error:
             _write_event(error.as_event())
             return 2

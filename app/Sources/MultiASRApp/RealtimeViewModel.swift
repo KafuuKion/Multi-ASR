@@ -42,6 +42,7 @@ enum RealtimeSessionState: String, Sendable {
 
 @MainActor
 final class RealtimeViewModel: ObservableObject {
+    typealias HistorySessionLoader = @MainActor (String) async throws -> StoredRealtimeSession?
     @Published private(set) var state = RealtimeSessionState.idle
     @Published private(set) var stableText = ""
     @Published private(set) var partialText = ""
@@ -72,11 +73,14 @@ final class RealtimeViewModel: ObservableObject {
     private let recordingDirectory: URL?
     private let terminationTimeoutSeconds: TimeInterval
     private let archiveSession: (@Sendable (RealtimeArchiveSnapshot) async throws -> Void)?
+    private let historySessionLoader: HistorySessionLoader?
     private var invocation: InteractiveBackendInvocation?
     private var eventTask: Task<Void, Never>?
     private var ownsModelTask = false
     private var receivedTerminalEvent = false
     private var sessionGeneration = 0
+    private var historyRequestGeneration = 0
+    private var historyLoadTask: Task<Void, Never>?
     private var captureControlTask: Task<Void, Never>?
     private var recordingConversionTask: Task<Void, Never>?
     private var recordingConversionInvocation: BackendInvocation?
@@ -95,7 +99,8 @@ final class RealtimeViewModel: ObservableObject {
         recordingDirectory: URL? = nil,
         terminationTimeoutSeconds: TimeInterval = 15,
         archiveSession: (@Sendable (RealtimeArchiveSnapshot) async throws -> Void)? = nil,
-        requestMicrophonePermission: (@Sendable () async -> Bool)? = nil
+        requestMicrophonePermission: (@Sendable () async -> Bool)? = nil,
+        historySessionLoader: HistorySessionLoader? = nil
     ) {
         self.backend = backend
         self.store = store
@@ -108,6 +113,7 @@ final class RealtimeViewModel: ObservableObject {
         self.recordingDirectory = recordingDirectory ?? (try? RealtimeRecordingFiles.defaultDirectory())
         self.terminationTimeoutSeconds = terminationTimeoutSeconds.isFinite && terminationTimeoutSeconds > 0 ? min(15, terminationTimeoutSeconds) : 15
         self.archiveSession = archiveSession
+        self.historySessionLoader = historySessionLoader
         Task { await refreshHistory() }
     }
 
@@ -156,6 +162,7 @@ final class RealtimeViewModel: ObservableObject {
             return
         }
         ownsModelTask = true
+        invalidateHistoryLoad()
         sessionGeneration += 1
         receivedTerminalEvent = false
         state = .requestingPermission
@@ -322,6 +329,7 @@ final class RealtimeViewModel: ObservableObject {
     func clearTranscript() {
         guard !hasPendingArchive else { errorMessage = pendingArchiveMessage; return }
         guard !isSessionActive else { return }
+        invalidateHistoryLoad()
         stableText = ""
         partialText = ""
         segments = []
@@ -338,14 +346,26 @@ final class RealtimeViewModel: ObservableObject {
         }
     }
 
-    func loadHistory(_ summary: RealtimeSessionSummary) {
-        guard !hasPendingArchive else { errorMessage = pendingArchiveMessage; return }
-        guard !isSessionActive, let store else { return }
+    @discardableResult
+    func loadHistory(_ summary: RealtimeSessionSummary) -> Task<Void, Never>? {
+        guard !hasPendingArchive else { errorMessage = pendingArchiveMessage; return nil }
+        guard !isSessionActive, !isPreparingToTerminate, let store else { return nil }
+        invalidateHistoryLoad()
         let generation = sessionGeneration
-        Task {
+        let requestGeneration = historyRequestGeneration
+        let task = Task {
+            defer {
+                if historyRequestGeneration == requestGeneration { historyLoadTask = nil }
+            }
             do {
-                guard let stored = try await store.loadRealtimeSession(id: summary.id) else { return }
-                guard !isSessionActive, !hasPendingArchive, sessionGeneration == generation else { return }
+                guard isCurrentHistoryRequest(requestGeneration, sessionGeneration: generation) else { return }
+                let stored: StoredRealtimeSession?
+                if let historySessionLoader {
+                    stored = try await historySessionLoader(summary.id)
+                } else {
+                    stored = try await store.loadRealtimeSession(id: summary.id)
+                }
+                guard isCurrentHistoryRequest(requestGeneration, sessionGeneration: generation), let stored else { return }
                 segments = stored.segments
                 stableText = ""
                 partialText = ""
@@ -357,10 +377,23 @@ final class RealtimeViewModel: ObservableObject {
                 detectedLanguage = stored.segments.last?.language ?? "未知"
                 state = .stopped
             } catch {
-                guard !isSessionActive, sessionGeneration == generation else { return }
+                guard isCurrentHistoryRequest(requestGeneration, sessionGeneration: generation) else { return }
                 errorMessage = error.localizedDescription
             }
         }
+        historyLoadTask = task
+        return task
+    }
+
+    private func invalidateHistoryLoad() {
+        historyRequestGeneration &+= 1
+        historyLoadTask?.cancel()
+        historyLoadTask = nil
+    }
+
+    private func isCurrentHistoryRequest(_ requestGeneration: Int, sessionGeneration generation: Int) -> Bool {
+        !Task.isCancelled && !isSessionActive && !hasPendingArchive && !isPreparingToTerminate
+            && sessionGeneration == generation && historyRequestGeneration == requestGeneration
     }
 
     private func consume(_ message: BackendMessage) {
@@ -506,6 +539,7 @@ final class RealtimeViewModel: ObservableObject {
     /// Finish the microphone queue and archive before the application can exit.
     /// The model lock may be released while an unsuccessful archive stays protected.
     func prepareForTermination() async -> Bool {
+        invalidateHistoryLoad()
         let alreadyPending = hasPendingArchive
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(terminationTimeoutSeconds))

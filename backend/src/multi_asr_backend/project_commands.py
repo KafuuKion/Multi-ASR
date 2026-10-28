@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from . import PROTOCOL_VERSION
+from .output_transactions import publish_file
 
 FORMAT = "multi-asr-project"
 TIMING_STATES = {"aligned", "manual", "stale", "unresolved"}
@@ -38,9 +39,15 @@ def read_json(path: str | Path) -> Any:
 def _number(value: Any, label: str, *, optional: bool = True) -> float | None:
     if value is None and optional:
         return None
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not math.isfinite(value * 1000) or value < 0:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ProjectError(f"{label} must be a finite non-negative number.")
-    return float(value)
+    try:
+        number = float(value)
+    except (OverflowError, ValueError) as error:
+        raise ProjectError(f"{label} must be a finite non-negative number.") from error
+    if not math.isfinite(number * 1000) or number < 0:
+        raise ProjectError(f"{label} must be a finite non-negative number.")
+    return number
 
 
 def _boundary(item: dict[str, Any], label: str) -> tuple[float | None, float | None]:
@@ -89,9 +96,24 @@ def _contained(child: dict[str, Any], parent: dict[str, Any], label: str) -> Non
         raise ProjectError(f"{label} time must stay within its parent.")
 
 
-def _legacy_boundary(item: dict[str, Any]) -> dict[str, Any]:
-    start, end = item.get("startSeconds"), item.get("endSeconds")
+def _legacy_boundary(item: dict[str, Any], *, offset: float = 0.0) -> dict[str, Any]:
+    start = _number(item.get("startSeconds"), "legacy.startSeconds")
+    end = _number(item.get("endSeconds"), "legacy.endSeconds")
+    start = _number(start + offset, "legacy restored startSeconds") if start is not None else None
+    end = _number(end + offset, "legacy restored endSeconds") if end is not None else None
     return {"startSeconds": start, "endSeconds": end, "state": "aligned" if start is not None and end is not None else "unresolved"}
+
+
+def _legacy_items(value: Any, name: str) -> list[dict[str, Any]]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ProjectError(f"Legacy {name} must be an array.")
+    if any(not isinstance(item, dict) or not isinstance(item.get("text"), str) for item in value):
+        raise ProjectError(f"Legacy {name} items must be objects with string text.")
+    if any(item.get("id") is not None and not isinstance(item["id"], str) for item in value):
+        raise ProjectError(f"Legacy {name} ids must be strings or null.")
+    return value
 
 
 def normalize_project(value: Any) -> dict[str, Any]:
@@ -102,14 +124,18 @@ def normalize_project(value: Any) -> dict[str, Any]:
         if "format" in project or not isinstance(project.get("sourcePath"), str):
             raise ProjectError("Expected multi-asr-project v1/v2/v3 or a legacy sourcePath transcript.")
         source = project["sourcePath"]
-        paragraphs = [dict(id=item.get("id") or str(uuid.uuid4()), text=item["text"], language=item.get("language", "und"), boundary=_legacy_boundary(item)) for item in project.get("segments", [])]
-        words = [dict(id=item.get("id") or str(uuid.uuid4()), text=item["text"], boundary=_legacy_boundary(item)) for item in project.get("words") or []]
+        input_timeline = project.get("timeline")
+        if input_timeline not in (None, "source", "selection"):
+            raise ProjectError("Legacy transcript timeline must be source or selection.")
+        offset = _number(project.get("selectionStartSeconds"), "selectionStartSeconds", optional=False) if input_timeline == "selection" else 0.0
+        paragraphs = [dict(id=item.get("id") or str(uuid.uuid4()), text=item["text"], language=item.get("language", project.get("language", "und")), boundary=_legacy_boundary(item, offset=offset)) for item in _legacy_items(project.get("segments"), "segments")]
+        words = [dict(id=item.get("id") or str(uuid.uuid4()), text=item["text"], boundary=_legacy_boundary(item, offset=offset)) for item in _legacy_items(project.get("words"), "words")]
         for word in words:
             start = word["boundary"]["startSeconds"]
             parent = next((p for p in paragraphs if start is not None and p["boundary"]["startSeconds"] is not None and p["boundary"]["endSeconds"] is not None and p["boundary"]["startSeconds"] <= start <= p["boundary"]["endSeconds"]), None)
             word["paragraphID"] = parent["id"] if parent else None
             word["sentenceID"] = None
-        project = {"format": FORMAT, "version": 3, "id": str(uuid.uuid4()), "timeline": "original-file", "media": {"path": source, "displayName": Path(source).name}, "language": project.get("language", "und"), "selection": {"startSeconds": project.get("selectionStartSeconds"), "endSeconds": project.get("selectionEndSeconds")}, "paragraphs": paragraphs, "sentences": [], "words": words}
+        project = {"format": FORMAT, "version": 3, "id": str(uuid.uuid4()), "timeline": "original-file", "media": {"path": source, "displayName": Path(source).name, "audioStreamIndex": project.get("audioStreamIndex")}, "language": project.get("language", "und"), "selection": {"startSeconds": project.get("selectionStartSeconds"), "endSeconds": project.get("selectionEndSeconds")}, "paragraphs": paragraphs, "sentences": [], "words": words}
     if type(project.get("version")) is not int or project.get("version") not in (1, 2, 3):
         raise ProjectError("Only project versions 1, 2 and 3 are supported.")
     if project.get("timeline") != "original-file":
@@ -284,13 +310,10 @@ def atomic_write(path: str | Path, payload: bytes, *, overwrite: bool = False) -
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
-        if overwrite:
-            os.replace(temporary, target)
-        else:
-            try:
-                os.link(temporary, target)
-            except FileExistsError as error:
-                raise ProjectError(f"Output already exists: {target}", "output_exists") from error
+        try:
+            publish_file(temporary, target, overwrite=overwrite)
+        except FileExistsError as error:
+            raise ProjectError(f"Output already exists: {target}", "output_exists") from error
         return target
     finally:
         if os.path.exists(temporary):
@@ -696,14 +719,14 @@ def export_project(project: dict[str, Any], *, output: str, export_format: str, 
             event["files"] = [{"format": export_format, "path": str(target)}]
             event["path"] = str(target)
             return event
-        from .exporters import write_exports
+        from .exporters import publish_export_payloads, write_exports
         def timed(item: dict[str, Any]) -> dict[str, Any]:
             start, end = _boundary(item, "export")
             if start is None or end is None or item["boundary"]["state"] not in {"aligned", "manual"}:
                 raise ProjectError("Timed export requires confirmed paragraph times. Use txt or project to preserve untimed content.", "unresolved_timing")
             return {"text": item["text"], "startSeconds": start, "endSeconds": end}
         words = [timed(item) for item in project["words"] if item["boundary"]["state"] in {"aligned", "manual"}]
-        payload = {"sourcePath": project["media"]["path"], "text": "\n".join(item["text"] for item in project["paragraphs"]), "selectionStartSeconds": project["selection"].get("startSeconds") or 0, "selectionEndSeconds": project["selection"].get("endSeconds"), "segments": [] if export_format == "txt" else [timed(item) for item in project["paragraphs"]], "words": words}
+        payload = {"sourcePath": project["media"]["path"], "audioStreamIndex": project["media"].get("audioStreamIndex"), "language": project["language"], "text": "\n".join(item["text"] for item in project["paragraphs"]), "selectionStartSeconds": project["selection"].get("startSeconds") or 0, "selectionEndSeconds": project["selection"].get("endSeconds"), "segments": [] if export_format == "txt" else [timed(item) for item in project["paragraphs"]], "words": words}
         input_file = working / ((target.name if export_format == "all" else "transcript") + ".json")
         input_file.write_text(json.dumps(payload, ensure_ascii=False, allow_nan=False), encoding="utf-8")
         event = write_exports(input_file, output=working / "output", export_format=export_format, timeline=timeline)
@@ -712,11 +735,13 @@ def export_project(project: dict[str, Any], *, output: str, export_format: str, 
                 raise ProjectError(f"Output already exists: {target}", "output_exists")
             target.mkdir(parents=True, exist_ok=True)
         files = []
+        payloads = {}
         for item in event["files"]:
             source = Path(item["path"])
             destination = target / source.name if export_format == "all" else target
-            atomic_write(destination, source.read_bytes(), overwrite=overwrite)
+            payloads[destination] = source.read_bytes()
             files.append({"format": item["format"], "path": str(destination)})
+        publish_export_payloads(payloads, overwrite=overwrite, failure_path=target)
         event["files"] = files
         event["excludedWordCount"] = len(project["words"]) - len(words)
         return event

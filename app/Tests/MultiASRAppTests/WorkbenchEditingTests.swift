@@ -11,7 +11,7 @@ final class WorkbenchEditingTests: XCTestCase {
         let store = try TranscriptStore(
             databaseURL: temporaryRoot.appending(path: "transcripts.sqlite3")
         )
-        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store)
+        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store, preferences: try makeIsolatedAppPreferences(), waveformCacheDirectory: temporaryRoot.appending(path: "view-model-waveforms"))
         viewModel.segments = [
             TranscriptSegment(
                 id: "first", startSeconds: 0, endSeconds: 5,
@@ -41,7 +41,7 @@ final class WorkbenchEditingTests: XCTestCase {
         let store = try TranscriptStore(
             databaseURL: temporaryRoot.appending(path: "transcripts.sqlite3")
         )
-        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store)
+        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store, preferences: try makeIsolatedAppPreferences(), waveformCacheDirectory: temporaryRoot.appending(path: "view-model-waveforms"))
         viewModel.segments = [
             TranscriptSegment(
                 id: "first", startSeconds: 0, endSeconds: 5,
@@ -68,7 +68,7 @@ final class WorkbenchEditingTests: XCTestCase {
         let store = try TranscriptStore(
             databaseURL: temporaryRoot.appending(path: "transcripts.sqlite3")
         )
-        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store)
+        let viewModel = AppViewModel(backend: try makeBackendFixture(at: temporaryRoot), store: store, preferences: try makeIsolatedAppPreferences(), waveformCacheDirectory: temporaryRoot.appending(path: "view-model-waveforms"))
         let mediaURL = temporaryRoot.appending(path: "source.wav")
         let original = ProjectDocument(
             id: "project",
@@ -142,7 +142,9 @@ final class WorkbenchEditingTests: XCTestCase {
         let viewModel = AppViewModel(
             backend: try makeBackendFixture(at: temporaryRoot),
             store: store,
-            undoManager: undoManager
+            preferences: try makeIsolatedAppPreferences(),
+            undoManager: undoManager,
+            waveformCacheDirectory: temporaryRoot.appending(path: "view-model-waveforms")
         )
         viewModel.segments = [
             TranscriptSegment(
@@ -202,7 +204,9 @@ final class WorkbenchEditingTests: XCTestCase {
         let viewModel = AppViewModel(
             backend: try makeBackendFixture(at: temporaryRoot),
             store: store,
-            undoManager: undoManager
+            preferences: try makeIsolatedAppPreferences(),
+            undoManager: undoManager,
+            waveformCacheDirectory: temporaryRoot.appending(path: "view-model-waveforms")
         )
         let words = [
             WordTiming(id: "hello", startSeconds: 0, endSeconds: 1, text: "Hello"),

@@ -15,7 +15,7 @@ from acceptance_runner import atomic_report, run_command, source_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULT_DIRECTORY = ROOT / "data" / "results"
-SWIFT_FILTER = "ApplicationTerminationTests|ModelSelectionPolicyTests|ModelStartupPolicyTests|PlaybackPreparationTests|AudioStreamSelectionTests|TranscriptImportTests|CLIProjectInterchangeTests|ProjectDocumentTests|WorkbenchEditingTests|BackendProcessLifecycleTests|KaraokeTerminationTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|RealtimeRecordingWriterTests|RealtimeRecordingStoreTests|RealtimeRecordingLifecycleTests|RevisionComparisonTests|RevisionPreviewStoreTests|BackendNumericValidationTests|AppPreferencesTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease"
+SWIFT_FILTER = "ApplicationTerminationTests|ModelSelectionPolicyTests|ModelStartupPolicyTests|PlaybackPreparationTests|AudioStreamSelectionTests|TranscriptImportTests|CLIProjectInterchangeTests|ProjectDocumentTests|WorkbenchEditingTests|BackendProcessLifecycleTests|KaraokeTerminationTests|RealtimeLifecycleTests|RevisionRestoreTests|MediaImportRaceTests|TranscriptionLifecycleTests|RealtimeRecordingWriterTests|RealtimeRecordingStoreTests|RealtimeRecordingLifecycleTests|RevisionComparisonTests|RevisionPreviewStoreTests|BackendNumericValidationTests|AppPreferencesTests|BackendClientTests/testCancelableInvocationTerminatesChildAndReceivesCanceledEvent|AppViewModelIntegrationTests/testAutoAlignmentUsesStartSnapshotAndRunsAfterTranscriptionLockRelease|ApplicationCommandTests|ApplicationShortcutTests/testDefaultBindingsUseUniquePhysicalKeyCombinations|ApplicationShortcutTests/testRequestedWaveformAndFilePositionBindingsStayExact|ApplicationShortcutTests/testResetToDefaultRefusesPhysicalBindingConflict|WorkbenchInputPolicyTests|SentenceProjectionTests|TranscriptStoreTests|TranscriptDocumentTests|KaraokeDocumentTests|ExportSavePanelTests/testSuggestedNamesMatchEachOutputKind|ExportSavePanelTests/testChangingFormatPreservesCustomStem|ExportSavePanelTests/testTSVIsUnavailableWithoutRealWordsButAllRemainsAvailable|ModelManagementTests|KaraokeMediaLifecycleTests|RealtimeHistoryRaceTests|WaveformCacheIsolationTests"
 
 
 def run_check(name: str, command: list[str], timeout: int, environment: dict[str, str]) -> dict:
@@ -64,8 +64,19 @@ def main() -> int:
         plans.append(("backend-process-and-output-regressions", [
             str(ROOT / "backend/.venv/bin/python"), "-m", "unittest", "-v",
             "test_transcription_cancel", "test_karaoke.KaraokeOutputTransactionTests", "test_karaoke.KaraokeTextOutputTransactionTests",
+            "test_karaoke_lifecycle.KaraokeChildLifecycleTests", "test_karaoke_lifecycle.KaraokeExclusivePublicationTests",
+            "test_output_transactions.OutputPublicationTests", "test_export_transactions.ExportTransactionTests",
             "test_recording", "test_finite_inputs", "test_exporters",
-            "test_audio_streams", "test_media_probe_lifecycle.MediaProbeLifecycleTests",
+            "test_audio_streams", "test_alignment.AlignmentTests",
+            "test_transcription.TranscriptionTests.test_transcription_emits_original_timeline_segments",
+            "test_transcription.TranscriptionTests.test_invalid_range_fails_before_model_loading",
+            "test_transcription.TranscriptionTests.test_pause_detection_returns_original_timeline_midpoints",
+            "test_transcription.TranscriptionTests.test_no_boundary_preserves_the_complete_long_segment",
+            "test_transcription.TranscriptionTests.test_pause_boundaries_are_preferred_near_target_length",
+            "test_transcription.TranscriptionTests.test_model_chunks_supply_sentence_boundaries_when_no_pause_exists",
+            "test_waveform.WaveformTests.test_short_overview_and_zoom_window_share_analysis_domain",
+            "test_waveform.WaveformTests.test_analysis_rate_scales_for_twelve_hour_overview",
+            "test_media_probe_lifecycle.MediaProbeLifecycleTests",
             "test_media_probe.MediaProbeTests.test_probe_wav_returns_audio_metadata",
             "test_media_probe.MediaProbeTests.test_module_outputs_one_json_line_for_wav", "test_playback", "test_cli", "test_backend_runtime", "test_waveform_cancel",
             "test_model_catalog", "test_model_download", "test_model_delete",

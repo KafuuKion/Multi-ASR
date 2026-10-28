@@ -63,7 +63,7 @@ final class MediaImportRaceTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         let preferences = AppPreferences(defaults: defaults)
         preferences.waveformDiskCacheEnabled = false
-        let viewModel = AppViewModel(backend: backend, store: store, preferences: preferences)
+        let viewModel = AppViewModel(backend: backend, store: store, preferences: preferences, waveformCacheDirectory: root.appending(path: "view-model-waveforms"))
         let oldTask = viewModel.importFile(first)
         let marker = root.appending(path: first.lastPathComponent + "." + stage + ".started")
         for _ in 0..<100 {

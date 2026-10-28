@@ -9,7 +9,7 @@ final class RevisionRestoreTests: XCTestCase {
             .appending(path: "multi-asr-revision-restore-tests", directoryHint: .isDirectory)
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let store = try TranscriptStore(databaseURL: root.appending(path: "transcripts.sqlite3"))
-        let viewModel = AppViewModel(backend: try probeBackend(root: root), store: store)
+        let viewModel = AppViewModel(backend: try probeBackend(root: root), store: store, preferences: try makeIsolatedAppPreferences(), waveformCacheDirectory: root.appending(path: "view-model-waveforms"))
         let source = root.appending(path: "source.wav")
         let sentence = ProjectSentence(
             id: "paragraph:0", paragraphID: "paragraph", text: "Hello world.", language: "en",
@@ -63,7 +63,7 @@ final class RevisionRestoreTests: XCTestCase {
             .appending(path: "multi-asr-text-revision-restore-tests", directoryHint: .isDirectory)
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let store = try TranscriptStore(databaseURL: root.appending(path: "transcripts.sqlite3"))
-        let viewModel = AppViewModel(backend: try probeBackend(root: root), store: store)
+        let viewModel = AppViewModel(backend: try probeBackend(root: root), store: store, preferences: try makeIsolatedAppPreferences(), waveformCacheDirectory: root.appending(path: "view-model-waveforms"))
         let source = root.appending(path: "source.wav")
         let original = ProjectDocument(
             id: "project",

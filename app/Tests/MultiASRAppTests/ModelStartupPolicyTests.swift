@@ -19,7 +19,7 @@ final class ModelStartupPolicyTests: XCTestCase {
         let preferences = try preferences()
         preferences.fileModelSelectionMode = .manual
         let coordinator = ModelTaskCoordinator()
-        let viewModel = AppViewModel(backend: fixture.client, store: try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3")), modelTasks: coordinator, preferences: preferences)
+        let viewModel = AppViewModel(backend: fixture.client, store: try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3")), modelTasks: coordinator, preferences: preferences, waveformCacheDirectory: fixture.root.appending(path: "view-model-waveforms"))
         await viewModel.importFile(fixture.source).value
         await viewModel.refreshModels()
         viewModel.selectedModelID = "qwen3-asr-1.7b-fp16"
@@ -43,7 +43,7 @@ final class ModelStartupPolicyTests: XCTestCase {
         let preferences = try preferences()
         preferences.fileModelSelectionMode = .manual
         let coordinator = ModelTaskCoordinator()
-        let viewModel = AppViewModel(backend: fixture.client, store: try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3")), modelTasks: coordinator, preferences: preferences)
+        let viewModel = AppViewModel(backend: fixture.client, store: try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3")), modelTasks: coordinator, preferences: preferences, waveformCacheDirectory: fixture.root.appending(path: "view-model-waveforms"))
         await viewModel.importFile(fixture.source).value
         await viewModel.refreshModels()
         viewModel.selectedModelID = "qwen3-asr-1.7b-fp16"
@@ -107,7 +107,7 @@ final class ModelStartupPolicyTests: XCTestCase {
         let preferences = try preferences()
         preferences.fileModelSelectionMode = .manual
         let coordinator = ModelTaskCoordinator()
-        let viewModel = AppViewModel(backend: fixture.client, store: try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3")), modelTasks: coordinator, preferences: preferences)
+        let viewModel = AppViewModel(backend: fixture.client, store: try TranscriptStore(databaseURL: fixture.root.appending(path: "transcripts.sqlite3")), modelTasks: coordinator, preferences: preferences, waveformCacheDirectory: fixture.root.appending(path: "view-model-waveforms"))
         await viewModel.importFile(fixture.source).value
         await viewModel.refreshModels()
         viewModel.selectedModelID = "qwen3-asr-1.7b-fp16"

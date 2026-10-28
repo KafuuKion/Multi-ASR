@@ -110,6 +110,67 @@ final class TranscriptImportTests: XCTestCase {
         }
     }
 
+    func testLegacyJSONPreservesGlobalAudioStreamIndexAcrossTimelinesAndProjectRoundTrip() throws {
+        for timeline in ["source", "selection"] {
+            let data = Data("""
+            {"sourcePath":"/media/source.mov","timeline":"\(timeline)","audioStreamIndex":7,"selectionStartSeconds":12,"segments":[{"text":"Segment","startSeconds":0,"endSeconds":1}]}
+            """.utf8)
+            let project = try ProjectDocument.decode(from: data)
+            XCTAssertEqual(project.media.audioStreamIndex, 7, timeline)
+            XCTAssertEqual(project.paragraphs.first?.boundary.startSeconds, timeline == "selection" ? 12 : 0, timeline)
+            let roundTrip = try ProjectDocument.decode(from: project.encodedData())
+            XCTAssertEqual(roundTrip.media.audioStreamIndex, 7, timeline)
+            XCTAssertEqual(roundTrip, project, timeline)
+        }
+    }
+
+    func testLegacyJSONWithoutAudioStreamIndexRetainsOptionalSelection() throws {
+        for field in ["", ",\"audioStreamIndex\":null"] {
+            let data = Data("{\"sourcePath\":\"/media/source.wav\",\"segments\":[]\(field)}".utf8)
+            let project = try ProjectDocument.decode(from: data)
+            XCTAssertNil(project.media.audioStreamIndex)
+            XCTAssertNil(try ProjectDocument.decode(from: project.encodedData()).media.audioStreamIndex)
+        }
+        let zero = Data(#"{"sourcePath":"/media/source.mov","audioStreamIndex":0,"segments":[]}"#.utf8)
+        XCTAssertEqual(try ProjectDocument.decode(from: zero).media.audioStreamIndex, 0)
+    }
+
+    func testLegacyJSONRejectsInvalidAudioStreamIndices() throws {
+        for timeline in ["source", "selection"] {
+            for value in ["true", "false", "-1", "9223372036854775808", "1.5", "\"7\""] {
+                let data = Data("""
+                {"sourcePath":"/media/source.mov","timeline":"\(timeline)","selectionStartSeconds":0,"audioStreamIndex":\(value),"segments":[]}
+                """.utf8)
+                XCTAssertThrowsError(try ProjectDocument.decode(from: data), "\(timeline): \(value)")
+                XCTAssertThrowsError(try TranscriptImportParser.parse(data: data, fileExtension: "json"), "\(timeline): \(value)")
+            }
+        }
+    }
+
+    func testLegacyJSONPreservesTopLevelLanguageWithoutReplacingPerSegmentLanguage() throws {
+        for timeline in ["source", "selection"] {
+            let data = Data("""
+            {"sourcePath":"/media/source.wav","timeline":"\(timeline)","selectionStartSeconds":0,"language":"English","segments":[{"text":"Japanese text","language":"Japanese"},{"text":"English text"}]}
+            """.utf8)
+            let project = try ProjectDocument.decode(from: data)
+            XCTAssertEqual(project.language, "English", timeline)
+            XCTAssertEqual(project.paragraphs.map(\.language), ["Japanese", "English"], timeline)
+            let roundTrip = try ProjectDocument.decode(from: project.encodedData())
+            XCTAssertEqual(roundTrip, project, timeline)
+        }
+    }
+
+    func testLegacyJSONWithoutTopLevelLanguageRetainsSegmentFallback() throws {
+        let withSegmentLanguage = Data(#"{"sourcePath":"/media/source.wav","segments":[{"text":"Japanese text","language":"Japanese"},{"text":"Other text"}]}"#.utf8)
+        let inferred = try ProjectDocument.decode(from: withSegmentLanguage)
+        XCTAssertEqual(inferred.language, "Japanese")
+        XCTAssertEqual(inferred.paragraphs.map(\.language), ["Japanese", "Japanese"])
+        let withoutLanguages = Data(#"{"sourcePath":"/media/source.wav","segments":[{"text":"Unknown language"}]}"#.utf8)
+        let unknown = try ProjectDocument.decode(from: withoutLanguages)
+        XCTAssertEqual(unknown.language, "und")
+        XCTAssertEqual(unknown.paragraphs.first?.language, "und")
+    }
+
     func testVTTSupportsMultilineCueText() throws {
         let data = Data("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nline one\nline two\n".utf8)
         let payload = try TranscriptImportParser.parse(data: data, fileExtension: "vtt")

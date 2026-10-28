@@ -10,9 +10,10 @@ import signal
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from . import PROTOCOL_VERSION
+from .output_transactions import publish_file
 
 
 class KaraokeCancelled(RuntimeError):
@@ -315,7 +316,9 @@ def write_karaoke_export(
                 os.fsync(stream.fileno())
             if target.exists() and not overwrite:
                 raise KaraokeError("output_exists", "Output file already exists.", target)
-            os.replace(staged, target)
+            publish_file(staged, target, overwrite=overwrite)
+    except FileExistsError as error:
+        raise KaraokeError("output_exists", "Output file already exists.", target) from error
     except OSError as error:
         raise KaraokeError("output_failed", str(error), target) from error
     return {
@@ -326,15 +329,16 @@ def write_karaoke_export(
     }
 
 
-def _ffmpeg_filter_names(ffmpeg: str) -> set[str]:
-    completed = subprocess.run(
-        [ffmpeg, "-hide_banner", "-filters"],
-        capture_output=True,
-        text=True,
-        check=False,
+KARAOKE_PREFLIGHT_TIMEOUT_SECONDS = 10.0
+
+
+def _ffmpeg_filter_names(ffmpeg: str, run_child: Callable[..., str]) -> set[str]:
+    stdout = run_child(
+        [ffmpeg, "-hide_banner", "-filters"], Path(ffmpeg),
+        bounded_threads=False, timeout=KARAOKE_PREFLIGHT_TIMEOUT_SECONDS,
     )
     names: set[str] = set()
-    for line in completed.stdout.splitlines():
+    for line in stdout.splitlines():
         columns = line.split()
         if len(columns) >= 2 and len(columns[0]) == 3:
             names.add(columns[1])
@@ -362,7 +366,6 @@ def render_karaoke_video(
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise KaraokeError("ffmpeg_missing", "FFmpeg is not installed.", media_path)
-    filters = _ffmpeg_filter_names(ffmpeg)
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         # Stage beside the final output so os.replace stays on one filesystem.
@@ -379,39 +382,82 @@ def render_karaoke_video(
         temporary_path = Path(temporary)
         temporary_output = temporary_path / f"rendered{target.suffix.lower()}"
         process: subprocess.Popen[str] | None = None
-        previous_handler = signal.getsignal(signal.SIGTERM)
+        canceled = False
+        previous_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT)}
+
+        def kill_owned_child(child: subprocess.Popen[str]) -> None:
+            try:
+                child.kill()
+            except ProcessLookupError:
+                pass
 
         def cancel_render(_signum: int, _frame: object) -> None:
+            nonlocal canceled
+            # Do not raise while Popen may have created a child but not returned
+            # its handle. run_child records the handle before checking this flag.
+            canceled = True
             if process is not None and process.poll() is None:
-                process.terminate()
-            raise KaraokeCancelled()
+                kill_owned_child(process)
 
-        def run_child(command: list[str], error_path: Path) -> None:
+        def run_child(
+            command: list[str], error_path: Path, *,
+            bounded_threads: bool = True, timeout: float | None = None,
+        ) -> str:
             nonlocal process
-            if command[0] == ffmpeg:
+            if canceled:
+                raise KaraokeCancelled()
+            if bounded_threads and command[0] == ffmpeg:
                 bounded = [command[0], "-filter_threads", "1", "-filter_complex_threads", "1"]
                 for argument in command[1:-1]:
                     if argument == "-i":
                         bounded.extend(["-threads", "1"])
                     bounded.append(argument)
                 command = [*bounded, "-threads", "1", command[-1]]
-            process = subprocess.Popen(
-                command,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                cwd=temporary_path,
-            )
-            _, stderr = process.communicate()
-            return_code = process.returncode
-            process = None
-            if return_code != 0:
-                detail = stderr.strip() or "A local video rendering process failed."
-                raise KaraokeError("render_failed", detail, error_path)
+            child: subprocess.Popen[str] | None = None
+            drained = False
+            try:
+                child = subprocess.Popen(
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    cwd=temporary_path,
+                )
+                process = child
+                if canceled:
+                    kill_owned_child(child)
+                stdout, stderr = child.communicate() if timeout is None else child.communicate(timeout=timeout)
+                drained = True
+                if canceled:
+                    raise KaraokeCancelled()
+                if child.returncode != 0:
+                    detail = stderr.strip() or "A local video rendering process failed."
+                    raise KaraokeError("render_failed", detail, error_path)
+                return stdout
+            except subprocess.TimeoutExpired as error:
+                if canceled:
+                    raise KaraokeCancelled() from error
+                raise KaraokeError("render_failed", "Video environment inspection timed out.", error_path) from error
+            except OSError as error:
+                if canceled:
+                    raise KaraokeCancelled() from error
+                raise KaraokeError("render_failed", str(error), error_path) from error
+            finally:
+                if child is not None:
+                    try:
+                        if not drained:
+                            if child.poll() is None:
+                                kill_owned_child(child)
+                            child.communicate()
+                    finally:
+                        if process is child:
+                            process = None
 
-        signal.signal(signal.SIGTERM, cancel_render)
+        for sig in previous_handlers:
+            signal.signal(sig, cancel_render)
         try:
+            filters = _ffmpeg_filter_names(ffmpeg, run_child)
             if "ass" in filters:
                 ass_path = temporary_path / "subtitles.ass"
                 ass_path.write_text(render_ass(data, source), encoding="utf-8")
@@ -477,15 +523,17 @@ def render_karaoke_video(
                     "Video rendering completed without creating an output file.",
                     media_path,
                 )
+            if canceled:
+                raise KaraokeCancelled()
             try:
-                os.replace(temporary_output, target)
+                publish_file(temporary_output, target, overwrite=overwrite)
+            except FileExistsError as error:
+                raise KaraokeError("output_exists", "Output video already exists.", target) from error
             except OSError as error:
                 raise KaraokeError("output_failed", str(error), target) from error
         finally:
-            signal.signal(signal.SIGTERM, previous_handler)
-            if process is not None and process.poll() is None:
-                process.kill()
-                process.wait()
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
     return {
         "protocolVersion": PROTOCOL_VERSION,
         "event": "karaoke.render.result",

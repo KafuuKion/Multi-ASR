@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import MultiASRApp
 
@@ -121,12 +122,13 @@ final class KaraokeDocumentTests: XCTestCase {
         XCTAssertEqual(decoded.sungStyle.fill.angleDegrees, 115)
     }
     @MainActor
-    func testSingerPaletteRecalculationSupportsUndoAndRedo() {
+    func testSingerPaletteRecalculationSupportsUndoAndRedo() throws {
         let undoManager = UndoManager()
-        let fileViewModel = AppViewModel()
+        let fileViewModel = try makeIsolatedFileViewModel()
         let viewModel = KaraokeViewModel(
             fileViewModel: fileViewModel,
-            undoManager: undoManager
+            undoManager: undoManager,
+            outputEventSource: { _ in AsyncThrowingStream { $0.finish() } }
         )
         viewModel.project.singers[0].automaticallyDerivesPalette = false
         viewModel.project.singers[0].unsungStyle.fill = .solid("#102030")
@@ -141,8 +143,8 @@ final class KaraokeDocumentTests: XCTestCase {
 
 
     @MainActor
-    func testGeneratingFromVideoTranscriptPreservesSingerAndPreviewStyles() {
-        let fileViewModel = AppViewModel()
+    func testGeneratingFromVideoTranscriptPreservesSingerAndPreviewStyles() throws {
+        let fileViewModel = try makeIsolatedFileViewModel()
         fileViewModel.segments = [
             TranscriptSegment(
                 id: "line-1",
@@ -160,7 +162,10 @@ final class KaraokeDocumentTests: XCTestCase {
         style.fontName = "Hiragino Mincho ProN"
         var preview = KaraokePreviewSettings.default
         preview.showsSafeArea = true
-        let viewModel = KaraokeViewModel(fileViewModel: fileViewModel)
+        let viewModel = KaraokeViewModel(
+            fileViewModel: fileViewModel,
+            outputEventSource: { _ in AsyncThrowingStream { $0.finish() } }
+        )
         viewModel.project = KaraokeProject(
             lines: [
                 KaraokeLine(
@@ -186,4 +191,25 @@ final class KaraokeDocumentTests: XCTestCase {
         XCTAssertEqual(viewModel.project.preview, preview)
     }
 
+    @MainActor
+    private func makeIsolatedFileViewModel() throws -> AppViewModel {
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: "multi-asr-karaoke-document-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let suiteName = "KaraokeDocumentTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let store = try TranscriptStore(databaseURL: root.appending(path: "transcripts.sqlite3"))
+        let backend = BackendClient(configuration: BackendConfiguration(
+            projectRoot: root,
+            pythonURL: root.appending(path: "no-backend-executable"),
+            pythonPath: root.path
+        ))
+        addTeardownBlock {
+            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let preferences = AppPreferences(defaults: defaults)
+        preferences.waveformDiskCacheEnabled = false
+        preferences.waveformDiskCacheRetentionDays = 0
+        return AppViewModel(backend: backend, store: store, preferences: preferences, waveformCacheDirectory: root.appending(path: "view-model-waveforms"))
+    }
 }

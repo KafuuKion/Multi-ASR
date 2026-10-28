@@ -217,7 +217,9 @@ final class AppViewModelIntegrationTests: XCTestCase {
         )
         let viewModel = AppViewModel(
             backend: backend,
-            store: try TranscriptStore(databaseURL: database)
+            store: try TranscriptStore(databaseURL: database),
+            preferences: try makeIsolatedAppPreferences(),
+            waveformCacheDirectory: database.deletingPathExtension().appending(path: "view-model-waveforms")
         )
 
         viewModel.importFile(sample)
@@ -252,7 +254,9 @@ final class AppViewModelIntegrationTests: XCTestCase {
         let playback = PlaybackController()
         let viewModel = AppViewModel(
             backend: backend,
-            store: try TranscriptStore(databaseURL: database)
+            store: try TranscriptStore(databaseURL: database),
+            preferences: try makeIsolatedAppPreferences(),
+            waveformCacheDirectory: database.deletingPathExtension().appending(path: "view-model-waveforms")
         )
 
         playback.load(sample)
@@ -333,7 +337,9 @@ final class AppViewModelIntegrationTests: XCTestCase {
             ),
             store: try TranscriptStore(
                 databaseURL: fixtureRoot.appending(path: "transcripts.sqlite3")
-            )
+            ),
+            preferences: try makeIsolatedAppPreferences(),
+            waveformCacheDirectory: fixtureRoot.appending(path: "view-model-waveforms")
         )
 
         viewModel.importFile(sample)
@@ -439,7 +445,9 @@ final class AppViewModelIntegrationTests: XCTestCase {
             ),
             store: try TranscriptStore(
                 databaseURL: fixtureRoot.appending(path: "transcripts.sqlite3")
-            )
+            ),
+            preferences: try makeIsolatedAppPreferences(),
+            waveformCacheDirectory: fixtureRoot.appending(path: "view-model-waveforms")
         )
 
         viewModel.importFile(firstFile)
@@ -569,7 +577,8 @@ final class AppViewModelIntegrationTests: XCTestCase {
             store: try TranscriptStore(
                 databaseURL: fixtureRoot.appending(path: "transcripts.sqlite3")
             ),
-            preferences: preferences
+            preferences: preferences,
+            waveformCacheDirectory: fixtureRoot.appending(path: "view-model-waveforms")
         )
 
         viewModel.importFile(sample)
@@ -614,7 +623,9 @@ final class AppViewModelIntegrationTests: XCTestCase {
         )
         let viewModel = AppViewModel(
             backend: backend,
-            store: try TranscriptStore(databaseURL: database)
+            store: try TranscriptStore(databaseURL: database),
+            preferences: try makeIsolatedAppPreferences(),
+            waveformCacheDirectory: database.deletingPathExtension().appending(path: "view-model-waveforms")
         )
 
         viewModel.importFile(sample)

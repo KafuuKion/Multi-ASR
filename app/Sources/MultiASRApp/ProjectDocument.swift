@@ -138,6 +138,7 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         case words
         case karaoke
         case sourcePath
+        case audioStreamIndex
         case selectionStartSeconds
         case selectionEndSeconds
         case segments
@@ -200,9 +201,18 @@ struct ProjectDocument: Codable, Equatable, Sendable {
         }
 
         let sourcePath = try container.decode(String.self, forKey: .sourcePath)
+        let audioStreamIndex = try container.decodeIfPresent(Int.self, forKey: .audioStreamIndex)
+        if let audioStreamIndex, audioStreamIndex < 0 {
+            throw DecodingError.dataCorruptedError(
+                forKey: .audioStreamIndex,
+                in: container,
+                debugDescription: "audioStreamIndex 必须是非负整数。"
+            )
+        }
         let legacySegments = try container.decodeIfPresent([LegacyTimedText].self, forKey: .segments) ?? []
         let legacyWords = try container.decodeIfPresent([LegacyTimedText].self, forKey: .words)
-        let documentLanguage = legacySegments.compactMap(\.language).first ?? "und"
+        let documentLanguage = try container.decodeIfPresent(String.self, forKey: .language)
+            ?? legacySegments.compactMap(\.language).first ?? "und"
         let selectionStart = try container.decodeIfPresent(Double.self, forKey: .selectionStartSeconds)
         let selectionEnd = try container.decodeIfPresent(Double.self, forKey: .selectionEndSeconds)
         let legacyTimeline = try container.decodeIfPresent(String.self, forKey: .timeline)
@@ -251,7 +261,8 @@ struct ProjectDocument: Codable, Equatable, Sendable {
             path: sourcePath,
             displayName: URL(fileURLWithPath: sourcePath).lastPathComponent,
             durationSeconds: nil,
-            fileIdentifier: nil
+            fileIdentifier: nil,
+            audioStreamIndex: audioStreamIndex
         )
         language = documentLanguage
         selection = ProjectSelection(

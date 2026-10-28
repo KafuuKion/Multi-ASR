@@ -43,7 +43,7 @@ final class TranscriptionLifecycleTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "multi-asr-transcription-lifecycle-\(UUID().uuidString)"))
         let preferences = AppPreferences(defaults: defaults)
         preferences.autoGenerateWordTimings = false
-        let viewModel = AppViewModel(backend: backend, store: store, modelTasks: modelTasks, preferences: preferences)
+        let viewModel = AppViewModel(backend: backend, store: store, modelTasks: modelTasks, preferences: preferences, waveformCacheDirectory: root.appending(path: "view-model-waveforms"))
         let source = root.appending(path: "source.wav")
         try Data("fixture".utf8).write(to: source)
         let project = ProjectDocument(

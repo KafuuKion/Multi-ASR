@@ -1,0 +1,59 @@
+.gitignore
+  s_ac3ce0cb4aa87b::t_6f18357fe58c3c 30-31
+docs/CLI.md
+  s_ac3ce0cb4aa87b::t_3cb62e65a65221 3,29,39
+scripts/run_lightweight_checks.py
+  s_ac3ce0cb4aa87b::t_3cb62e65a65221 71-73
+  s_ac3ce0cb4aa87b::t_750aef5b6c9d75 74
+README.md
+  s_ac3ce0cb4aa87b::t_aadb39de03f4dd 5-6,44
+docs/BATCH_RELEASE.md
+  s_ac3ce0cb4aa87b::t_73f5f7479ea602 12-19,23,33
+  s_ac3ce0cb4aa87b::t_d25cb4ba250178 1-2,4-11,20-22,24-32,34,36-45,47-48,54-62
+  s_ac3ce0cb4aa87b::t_cf106a4cca8a68 3,35,46,49,52
+  s_ac3ce0cb4aa87b::t_3cb62e65a65221 50-51,53
+backend/src/multi_asr_backend/transcription.py
+  s_ac3ce0cb4aa87b::t_8870c1c550e8bc 484-502,504-510,512-516,518-523,525,535-551,567,573-574
+  s_ac3ce0cb4aa87b::t_23aba09b9fd731 268,270,465
+  s_ac3ce0cb4aa87b::t_88ef06eaad29f0 269,297,301,313,316,319-339,451,470,474-483,503,526-534,571
+  s_ac3ce0cb4aa87b::t_f8b15965b81a49 12-14,24-25,248-267,271-296,298-300,302-312,314-315,317-318,345,387,417-425,427,439-440,452-453,463-464,466-469,471-473
+scripts/install_batch.sh
+  s_ac3ce0cb4aa87b::t_a177830edfa796 1-10,22-43,56-67,69,71-80,82-83
+  s_ac3ce0cb4aa87b::t_d9d0a018c4c47c 85-91
+  s_ac3ce0cb4aa87b::t_61b364936b6661 11-21,44-55,68,70,81,84,92-94
+scripts/package_batch_release.py
+  s_ac3ce0cb4aa87b::t_e8f0aa053c914c 1-122
+docs/DECISIONS.md
+  s_ac3ce0cb4aa87b::t_d9d0a018c4c47c 533-540
+docs/STATUS.md
+  s_ac3ce0cb4aa87b::t_aadb39de03f4dd 3,7-9
+backend/src/multi_asr_backend/batch.py
+  s_ac3ce0cb4aa87b::t_841c9e19cfd1de 158-165,189,193-198,208,232
+  s_ac3ce0cb4aa87b::t_6f18357fe58c3c 36,75,122-126,135-139,167-168,506-507
+  s_ac3ce0cb4aa87b::t_4b61c9a680f85c 380-381,383-384
+  s_ac3ce0cb4aa87b::t_afdaece340680e 1-35,37-74,76-121,127-134,140-157,166,169-188,190-192,199-207,209-231,233-379,382,385-505,508-530
+tests/backend/test_transcription.py
+  s_ac3ce0cb4aa87b::t_6db831569cad5e 7,24-25,27-73,77-81,106
+  s_ac3ce0cb4aa87b::t_3820aa648a1992 26
+  s_ac3ce0cb4aa87b::t_23aba09b9fd731 8,74-76,82-105
+backend/src/multi_asr_backend/cli.py
+  s_ac3ce0cb4aa87b::t_94470efb0f7d3c 81,84,144-153
+backend/src/multi_asr_backend/__main__.py
+  s_ac3ce0cb4aa87b::t_04a799b09d11ed 57-60,201-202,219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.52-trip",
+  "base_commit_sha": "db7fbe8535c2fb0b01a2c744235a37de7bc93445",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

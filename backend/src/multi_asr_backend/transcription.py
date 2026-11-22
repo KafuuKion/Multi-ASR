@@ -317,8 +317,18 @@ def _selection_audio_chunks(
 
 
 def _is_digital_silence(samples: memoryview) -> bool:
-    # Only suppress near-zero PCM (about -78 dBFS peak), not quiet speech.
-    return len(samples) > 0 and all(-4 <= sample <= 4 for sample in samples)
+    if not samples:
+        return False
+    # MP3 can introduce a few near-zero samples just before speech starts.
+    # In longer regions tolerate up to 10 ms of low-level codec residue.
+    residue_budget = PCM_SAMPLE_RATE // 100 if len(samples) >= PCM_SAMPLE_RATE else 0
+    for sample in samples:
+        if -4 <= sample <= 4:
+            continue
+        if residue_budget == 0 or not -128 <= sample <= 128:
+            return False
+        residue_budget -= 1
+    return True
 
 
 def _write_pcm_window(destination: Path, samples: memoryview) -> None:

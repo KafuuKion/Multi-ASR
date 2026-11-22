@@ -85,7 +85,7 @@ class TranscriptionTests(unittest.TestCase):
             source = Path(directory) / "full.mp3"
             source.touch()
             audible = memoryview(array("h", [100] * 16000 + [1] * 16000))
-            silence = memoryview(array("h", [0] * 32000))
+            silence = memoryview(array("h", [0] * 31900 + [55] * 100))  # brief MP3 boundary residue
             events: list[dict] = []
             result = SimpleNamespace(text="speech phantom", language="English", finish_reason="stop", truncated=False, chunks=[
                 {"text": "speech", "start": 0, "end": 1}, {"text": "phantom", "start": 1, "end": 2},

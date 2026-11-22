@@ -1,0 +1,23 @@
+backend/src/multi_asr_backend/transcription.py
+  s_ac3ce0cb4aa87b::t_d72af051946f8e 322-331
+tests/backend/test_transcription.py
+  s_ac3ce0cb4aa87b::t_d72af051946f8e 88
+.gitignore
+  s_ac3ce0cb4aa87b::t_f44bafcccff9f2 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.52-trip",
+  "base_commit_sha": "def9318994847d63269ca75e498e5c3db0bf674b",
+  "prompts": {},
+  "sessions": {
+    "s_ac3ce0cb4aa87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1333d-c1df-7fe1-bfad-7bcfb020bc48",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}

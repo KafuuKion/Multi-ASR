@@ -319,16 +319,16 @@ def _selection_audio_chunks(
 def _is_digital_silence(samples: memoryview) -> bool:
     if not samples:
         return False
-    # MP3 can introduce a few near-zero samples just before speech starts.
-    # In longer regions tolerate up to 10 ms of low-level codec residue.
-    residue_budget = PCM_SAMPLE_RATE // 100 if len(samples) >= PCM_SAMPLE_RATE else 0
-    for sample in samples:
-        if -4 <= sample <= 4:
-            continue
-        if residue_budget == 0 or not -128 <= sample <= 128:
-            return False
-        residue_budget -= 1
-    return True
+    # MP3 can spread faint codec residue across the boundary of a silent span.
+    # For spans of at least one second, only their outer 40 ms permit it.
+    if len(samples) < PCM_SAMPLE_RATE:
+        return all(-4 <= sample <= 4 for sample in samples)
+    edge = PCM_SAMPLE_RATE // 25
+    return (
+        all(-4 <= sample <= 4 for sample in samples[edge:-edge])
+        and all(-256 <= sample <= 256 for sample in samples[:edge])
+        and all(-256 <= sample <= 256 for sample in samples[-edge:])
+    )
 
 
 def _write_pcm_window(destination: Path, samples: memoryview) -> None:

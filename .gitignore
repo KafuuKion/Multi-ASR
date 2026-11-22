@@ -40,3 +40,4 @@ logs/
 # Local packaged application
 dist/
 /__deprecated/app-bundles/
+/__deprecated/batch-release-candidate-*/

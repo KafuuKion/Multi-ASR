@@ -78,10 +78,10 @@ def build_project_parser() -> argparse.ArgumentParser:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = Parser(prog="multi-asr", description="Local Multi-ASR commands. Successful commands emit JSONL; exit codes: 0 success, 2 input/runtime error, 130 cancellation. Model downloads only occur for an explicit models download command.", epilog="Use <command> --help for options, or backend <protocol-command> for the complete backend interface. --dry-run may appear before or after the command and never runs it.")
+    parser = Parser(prog="multi-asr", description="Local Multi-ASR commands. Successful commands emit JSONL; exit codes: 0 success, 1 batch file failure, 2 input/runtime error, 130 cancellation. Model downloads only occur for an explicit models download command.", epilog="Use <command> --help for options, or backend <protocol-command> for the complete backend interface. --dry-run may appear before or after the command and never runs it.")
     parser.add_argument("--dry-run", action="store_true", help="Print a parsed plan without executing or writing")
     subparsers = parser.add_subparsers(dest="command")
-    summaries = {"doctor": "Check runtime without loading a model", "transcribe": "Transcribe a media selection using a downloaded model", "align": "Align confirmed text using the local aligner", "export": "Export backend transcript JSON", "waveform": "Extract media waveform", "models": "list / download / delete catalog models", "media": "probe / prepare-playback", "karaoke": "export / render subtitles and video", "recording": "convert archived recordings", "realtime": "start streaming session; audio.append and controls arrive as JSONL on stdin", "project": "inspect / create / import-text / export / edit original-file projects", "backend": "Forward a public backend protocol command unchanged"}
+    summaries = {"doctor": "Check runtime without loading a model", "transcribe": "Transcribe a media selection using a downloaded model", "batch": "Transcribe a directory of MP3 files with resumable outputs", "align": "Align confirmed text using the local aligner", "export": "Export backend transcript JSON", "waveform": "Extract media waveform", "models": "list / download / delete catalog models", "media": "probe / prepare-playback", "karaoke": "export / render subtitles and video", "recording": "convert archived recordings", "realtime": "start streaming session; audio.append and controls arrive as JSONL on stdin", "project": "inspect / create / import-text / export / edit original-file projects", "backend": "Forward a public backend protocol command unchanged"}
     for command, help_text in summaries.items():
         subparsers.add_parser(command, help=help_text, add_help=False)
     return parser
@@ -141,6 +141,16 @@ def main(argv: Sequence[str] | None = None, *, dispatcher: Callable[[Sequence[st
         if not arguments or arguments[0] in {"--help", "-h"}:
             build_parser().print_help()
             return 0
+        if arguments[0] == "batch":
+            from . import batch
+
+            parser = Parser(
+                prog="multi-asr batch",
+                description="Transcribe complete MP3 files using a downloaded local model.",
+                epilog="JSONL reports each file and the batch summary. Exit 1 if any file failed, 2 for a batch setup error, or 130 after cancellation.",
+            )
+            batch.add_arguments(parser)
+            return batch.run(parser.parse_args(arguments[1:]), dry_run=dry_run, emit=write_event)
         if arguments[0] == "project":
             args = build_project_parser().parse_args(arguments[1:])
             if dry_run:

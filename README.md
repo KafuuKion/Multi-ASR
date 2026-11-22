@@ -2,6 +2,8 @@
 
 Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标是在 Apple Silicon Mac 上提供可播放、可编辑、可追溯的文件转录、麦克风近实时转录和ニコカラ制作。
 
+Apple Silicon Mac可用独立CLI递归转写MP3。批处理支持自定义格式、命名和并发，重跑时校验并跳过已完成文件。目标Mac的安装与命令见[批量发布说明](docs/BATCH_RELEASE.md)。
+
 ## 目标语言
 
 - 中文：普通话、上海话/吴语
@@ -39,6 +41,7 @@ Multi-ASR 是面向 macOS 的本地多语言语音与歌词制作项目，目标
 - [完整形态功能补齐进度与恢复入口](docs/IMPLEMENTATION_PROGRESS.md)
 - [稳定性、兼容性与用户预期审查](docs/OPTIMIZATION_REVIEW.md)
 - [用户CLI](docs/CLI.md)
+- [批量发布与目标Mac安装](docs/BATCH_RELEASE.md)
 - [项目章程](docs/PROJECT_CHARTER.md)
 - [项目地图](docs/PROJECT_MAP.md)
 - [决策记录](docs/DECISIONS.md)

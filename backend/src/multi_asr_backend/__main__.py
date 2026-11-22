@@ -54,6 +54,10 @@ def _add_transcription_arguments(parser: argparse.ArgumentParser, *, worker: boo
         default=120.0,
         help="Application-level chunk duration used for progressive segment output",
     )
+    parser.add_argument(
+        "--max-chunk-seconds", type=float,
+        help="Decode a full MP3 in bounded windows of 30 to 300 seconds",
+    )
     if worker:
         parser.add_argument("--task-id", required=True)
         parser.add_argument("--working-directory", required=True)
@@ -194,6 +198,8 @@ def _worker_command(args: argparse.Namespace, task_id: str, working_directory: P
     ]
     if args.end_seconds is not None:
         command.extend(["--end-seconds", str(args.end_seconds)])
+    if getattr(args, "max_chunk_seconds", None) is not None:
+        command.extend(["--max-chunk-seconds", str(args.max_chunk_seconds)])
     if args.language is not None:
         command.extend(["--language", args.language])
     if args.audio_stream_index is not None:
@@ -210,6 +216,7 @@ def _run_transcription_worker(args: argparse.Namespace) -> int:
             end_seconds=args.end_seconds,
             language=args.language,
             chunk_seconds=args.chunk_seconds,
+            max_chunk_seconds=args.max_chunk_seconds,
             audio_stream_index=args.audio_stream_index,
             task_id=args.task_id,
             working_directory=args.working_directory,

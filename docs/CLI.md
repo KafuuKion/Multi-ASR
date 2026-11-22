@@ -1,6 +1,6 @@
 # Multi-ASR命令行
 
-更新日期：2026-10-23
+更新日期：2026-11-22
 
 CLI复用原生应用的Python后端、固定模型目录和原文件时间轴。入口为项目内`scripts/multi-asr`，不会自动安装环境、下载模型或打开应用。`--help`查看参数，`--dry-run`只校验参数并输出计划，不读取工程输入、不写文件、不调用模型。真正执行转写和对齐需要事先准备模型。2026-10-23已完成短样本真实后端流程，公开CLI的短转录结果另留在data/results/public-cli-model-check-20261023.json；这些不代表真实准确率通过。
 
@@ -26,6 +26,7 @@ scripts/multi-asr align '/path/to/media.mkv' --audio-stream-index 2 --text '已�
 | `media probe/prepare-playback` | 检查媒体；按所选音轨准备兼容播放WAV |
 | `waveform` | 提取选轨和选区波形 |
 | `transcribe`、`align` | 文件转写、字词对齐，复用后端事件与取消 |
+| `batch` | 递归全文转写MP3，可配置并发、格式和命名，保留逐文件结果与续跑记录 |
 | `export` | 从后端转录JSON导出文本和字幕 |
 | `recording convert` | WAV/M4A/FLAC录音转换 |
 | `karaoke export/render` | 歌词ASS/LRC/JSON导出及MP4/MOV成片 |
@@ -34,6 +35,8 @@ scripts/multi-asr align '/path/to/media.mkv' --audio-stream-index 2 --text '已�
 | `backend <公开协议命令>` | 透传全部稳定后端能力，拒绝私有worker入口 |
 
 实际模型名由`--model-id`指定，CLI不会根据档位自动下载或升级。原生四档选择规则及未验证模型的明确确认属于原生应用流程。`models delete`只接受模型目录中的稳定ID，执行前应先确认目标。
+
+批量转写从指定输入目录递归读取MP3，默认在输出目录保留层级和文件名，输出TXT。`scripts/multi-asr batch --input-dir '/path/to/mp3' --output-dir '/path/to/transcripts' --format txt --jobs 1`可直接运行，先加`--dry-run`可查看输入输出映射。可选格式、命名模板、并发设置和异机安装见[批量发布说明](BATCH_RELEASE.md)。
 
 ## 工程编辑
 

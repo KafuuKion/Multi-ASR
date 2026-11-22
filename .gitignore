@@ -27,6 +27,8 @@ __deprecated/backend-runtime/
 models/
 data/private/
 outputs/
+.multi-asr-batch/
+.multi-asr-work-*/
 
 # Logs and temporary files
 logs/

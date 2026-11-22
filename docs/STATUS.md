@@ -1,8 +1,12 @@
 # Multi-ASR 项目状态
 
-更新时间：2026-10-28（Asia/Singapore）
+更新时间：2026-11-22（Asia/Singapore）
 
 ## 当前阶段
+
+v0.2.0面向另一台Apple Silicon Mac交付批量MP3全文转写。`multi-asr batch`支持串行或并行、指定输出目录和名称模板、TXT/带时间TXT/JSON/SRT/VTT、逐文件失败隔离及校验续跑。长MP3单次解码至末尾，限制每个模型输入窗口，跳过数字静音且保留原文件时间轴。目标Mac可从终端或有命令权限的agent调用。安装与接口见[BATCH_RELEASE.md](BATCH_RELEASE.md)。
+
+## 2026-10-28阶段结果
 
 2026-10-28无窗口收尾已完成，最新约束为避免抢用窗口焦点。基线b129c49干净；本轮修复导出事务与取消、JSON时间轴/音轨/语言往返、歌词保存/恢复退出竞争、实时历史迟到覆盖及缓存测试隔离。96cd53c源码后端238项、Swift194项限定回归全部通过，共432项，前后源码指纹一致；同源码release包补建、严格签名和包身份核对通过。全程未启动App、操作屏幕、录音或加载/下载模型。详细结果与恢复入口见[HEADLESS_PROGRESS.md](HEADLESS_PROGRESS.md)和[汇总索引](../data/results/headless-completion-20261028.json)。
 

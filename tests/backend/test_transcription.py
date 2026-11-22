@@ -4,6 +4,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import wave
+from array import array
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -19,6 +21,89 @@ from multi_asr_backend.transcription import (  # noqa: E402
 
 
 class TranscriptionTests(unittest.TestCase):
+    def test_bounded_mp3_decodes_the_whole_stream_once_and_reuses_one_wav(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source, scratch = root / "continuous.mp3", root / "scratch"
+            scratch.mkdir()
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-filter_threads", "1", "-f", "lavfi", "-i",
+                "sine=frequency=380:sample_rate=44100:duration=62.37", "-c:a", "libmp3lame",
+                "-q:a", "5", "-threads", "1", str(source),
+            ], check=True)
+            reference = subprocess.check_output([
+                "ffmpeg", "-v", "error", "-threads", "1", "-i", str(source), "-map", "0:0",
+                "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "s16le", "pipe:1",
+            ])
+            events: list[dict] = []
+            samples = bytearray()
+            frame_counts = []
+
+            def transcribe(path, **_kwargs):
+                self.assertEqual([Path(path)], list(scratch.iterdir()))
+                with wave.open(path, "rb") as window:
+                    frames = window.getnframes()
+                    frame_counts.append(frames)
+                    samples.extend(window.readframes(frames))
+                return SimpleNamespace(text="part", language="English", chunks=[], finish_reason="stop", truncated=False)
+
+            with patch("multi_asr_backend.transcription._resolve_model", return_value={"localPath": "/fake-model"}):
+                completed = run_transcription(source, max_chunk_seconds=30, working_directory=scratch,
+                                              emit=events.append, transcriber=transcribe)
+
+            self.assertEqual(samples, reference)
+            self.assertEqual(frame_counts[:2], [480_000, 480_000])
+            self.assertEqual(len(frame_counts), 3)
+            self.assertEqual(completed["decodedAudioSeconds"], len(reference) / 32_000)
+            self.assertEqual(completed["text"], "part part part")
+            segments = [event for event in events if event["event"] == "transcription.segment"]
+            self.assertEqual([event["startSeconds"] for event in segments], [0, 30, 60])
+            self.assertEqual(segments[-1]["endSeconds"], completed["decodedAudioSeconds"])
+
+    def test_bounded_mp3_refuses_to_mark_truncated_model_output_complete(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "full.mp3"
+            source.touch()
+            events: list[dict] = []
+            result = SimpleNamespace(text="incomplete", language="English", chunks=[], finish_reason="length", truncated=True)
+            with (
+                patch("multi_asr_backend.transcription.build_file_probe_result", return_value={
+                    "file": {"audioStreamCount": 1, "durationSeconds": 40.0}, "streams": [{"index": 0, "type": "audio"}],
+                }),
+                patch("multi_asr_backend.transcription._resolve_model", return_value={"localPath": "/fake-model"}),
+                patch("multi_asr_backend.transcription._bounded_audio_chunks", return_value=(
+                    item for item in [(0, 30, memoryview(array("h", [25])))]
+                )),
+            ):
+                with self.assertRaises(TranscriptionError) as raised:
+                    run_transcription(source, max_chunk_seconds=30, emit=events.append, transcriber=lambda *_a, **_kw: result)
+            self.assertEqual(raised.exception.code, "transcription_truncated")
+            self.assertEqual([event["event"] for event in events], ["transcription.started"])
+
+    def test_bounded_mp3_suppresses_only_near_zero_pcm_and_keeps_tail_timeline(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "full.mp3"
+            source.touch()
+            audible = memoryview(array("h", [100] * 16000 + [1] * 16000))
+            silence = memoryview(array("h", [0] * 32000))
+            events: list[dict] = []
+            result = SimpleNamespace(text="speech phantom", language="English", finish_reason="stop", truncated=False, chunks=[
+                {"text": "speech", "start": 0, "end": 1}, {"text": "phantom", "start": 1, "end": 2},
+            ])
+            with (
+                patch("multi_asr_backend.transcription.build_file_probe_result", return_value={
+                    "file": {"audioStreamCount": 1, "durationSeconds": 6.0}, "streams": [{"index": 0, "type": "audio"}],
+                }),
+                patch("multi_asr_backend.transcription._resolve_model", return_value={"localPath": "/fake-model"}),
+                patch("multi_asr_backend.transcription._bounded_audio_chunks", return_value=(
+                    item for item in [(0, 2, audible), (2, 4, silence), (4, 6, audible)]
+                )),
+            ):
+                completed = run_transcription(source, max_chunk_seconds=30, emit=events.append, transcriber=lambda *_a, **_kw: result)
+            self.assertEqual(completed["text"], "speech speech")
+            self.assertEqual(completed["decodedAudioSeconds"], 6)
+            self.assertEqual([e["startSeconds"] for e in events if e["event"] == "transcription.segment"], [0, 4])
+
     def test_transcription_emits_original_timeline_segments(self) -> None:
         events: list[dict] = []
         with tempfile.TemporaryDirectory() as directory:
